@@ -19,6 +19,7 @@ import { useMaintenanceItems } from '@/hooks/useMaintenance';
 import { Badge } from '@/components/ui/Badge';
 import { StatCard } from '@/components/ui/StatCard';
 import { MorningHeroBanner } from '@/components/morning/MorningHeroBanner';
+import { VisionBoardCard } from '@/components/morning/VisionBoardCard';
 import { DailyQuoteCard } from '@/components/morning/DailyQuoteCard';
 import { HcmcWeatherCard } from '@/components/morning/HcmcWeatherCard';
 import { MarketSnapshotCards } from '@/components/morning/MarketSnapshotCards';
@@ -136,6 +137,9 @@ export default function DashboardPage() {
         timeStr={timeStr}
         displayName={displayName}
       />
+
+      {/* 2027 Vision Board */}
+      <VisionBoardCard />
 
       {/* Bento Row 1: Weather + Sparkline (Left 7 cols) | Quote + Habit Check-in (Right 5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
