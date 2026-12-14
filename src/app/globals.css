@@ -296,6 +296,22 @@
   background: var(--text-muted);
 }
 
+@keyframes clockFlipIn {
+  0% {
+    transform: perspective(260px) rotateX(-68deg);
+    opacity: 0.45;
+  }
+  100% {
+    transform: perspective(260px) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-clock-flip {
+  animation: clockFlipIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
