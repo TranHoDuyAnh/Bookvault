@@ -12,7 +12,6 @@ import {
   Settings,
   Tv,
   CalendarHeart,
-  Wallet,
   Wrench,
   Activity,
 } from 'lucide-react';
@@ -26,7 +25,6 @@ export function MobileNav({ onOpenAddModal }: { onOpenAddModal: () => void }) {
     { name: 'Trang chủ', href: '/app/dashboard', icon: LayoutDashboard },
     { name: 'Tủ sách', href: '/app/library', icon: Library },
     { name: 'Giải trí', href: '/app/entertainment', icon: Tv },
-    { name: 'Chi tiêu', href: '/app/budget', icon: Wallet },
   ];
 
   const moreItems = [

@@ -12,7 +12,6 @@ import {
   LogOut,
   Tv,
   CalendarHeart,
-  Wallet,
   Wrench,
   Activity,
   PanelLeftClose,
@@ -38,7 +37,6 @@ export function Sidebar({ onOpenAddModal }: SidebarProps) {
   ];
 
   const lifestyleNavItems = [
-    { name: 'Ngân sách tuần', href: '/app/budget', icon: Wallet },
     { name: 'Bảo trì cuộc sống', href: '/app/maintenance', icon: Wrench },
     { name: 'Nhịp sống', href: '/app/rhythm', icon: Activity },
     { name: 'Giải trí & Văn hoá', href: '/app/entertainment', icon: Tv },
