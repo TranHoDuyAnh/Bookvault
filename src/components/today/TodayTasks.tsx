@@ -7,6 +7,7 @@ import { PartyPopper } from 'lucide-react';
 import { useMaintenanceItems, useCompleteMaintenanceItem } from '@/hooks/useMaintenance';
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { groupMaintenanceForToday } from '@/lib/today';
+import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CompleteMaintenanceModal } from '@/components/maintenance/CompleteMaintenanceModal';
 import { TaskRow } from './TaskRow';
@@ -55,7 +56,7 @@ function Group({
   );
 }
 
-export function TodayTasks() {
+export function TodayTasks({ bare = false }: { bare?: boolean }) {
   const { data: items = [], isLoading, isError, refetch } = useMaintenanceItems();
   const { quickComplete, quickSnooze } = useQuickActions();
   const completeMutation = useCompleteMaintenanceItem();
@@ -80,7 +81,10 @@ export function TodayTasks() {
   };
 
   return (
-    <section aria-labelledby="today-tasks-title" className="rounded-xl border border-border bg-card">
+    <section
+      aria-labelledby="today-tasks-title"
+      className={cn(!bare && 'rounded-xl border border-border bg-card')}
+    >
       <div className="flex items-center justify-between px-4 pt-4">
         <h2 id="today-tasks-title" className="text-base font-semibold text-foreground">
           Cần làm

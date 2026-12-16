@@ -6,6 +6,7 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { cn } from '@/lib/utils';
 import type { MyLibraryItem } from '@/types/database';
 
 function ReadingRow({ book }: { book: MyLibraryItem }) {
@@ -64,7 +65,7 @@ function ReadingRow({ book }: { book: MyLibraryItem }) {
             value={custom}
             onChange={(e) => setCustom(e.target.value.replace(/\D/g, ''))}
             placeholder="Số trang"
-            className="h-8 w-24 rounded-md border border-input bg-card px-2 text-[13px] text-foreground placeholder:text-text-muted"
+            className="h-11 md:h-8 w-24 rounded-md border border-input bg-card px-2 text-base md:text-[13px] text-foreground placeholder:text-text-muted"
           />
           <Button type="submit" variant="ghost" size="sm" disabled={!custom}>
             Ghi
@@ -75,7 +76,7 @@ function ReadingRow({ book }: { book: MyLibraryItem }) {
   );
 }
 
-export function TodayReading() {
+export function TodayReading({ bare = false }: { bare?: boolean }) {
   const { data: books = [], isLoading } = useLibrary({ status: 'READING' });
   const reading = useMemo(
     () => [...books].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
@@ -85,7 +86,10 @@ export function TodayReading() {
   if (!isLoading && reading.length === 0) return null;
 
   return (
-    <section aria-labelledby="today-reading-title" className="rounded-xl border border-border bg-card p-4">
+    <section
+      aria-labelledby="today-reading-title"
+      className={cn(!bare && 'rounded-xl border border-border bg-card p-4')}
+    >
       <div className="mb-3 flex items-center justify-between">
         <h2 id="today-reading-title" className="text-base font-semibold text-foreground">
           Đang đọc

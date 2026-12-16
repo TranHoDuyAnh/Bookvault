@@ -4,7 +4,7 @@ self.addEventListener('push', (event) => {
   let payload = {
     title: 'HomeBase',
     body: 'Bạn có nhắc nhở mới.',
-    url: '/app/maintenance',
+    url: '/app/today',
     tag: 'homebase-reminder',
   };
 
@@ -15,21 +15,30 @@ self.addEventListener('push', (event) => {
     payload.body = event.data.text();
   }
 
+  // Show the number of open items on the home-screen icon (iOS 16.4+ installed web apps).
+  const badgeUpdate =
+    typeof payload.badgeCount === 'number' && self.navigator && self.navigator.setAppBadge
+      ? (payload.badgeCount > 0
+          ? self.navigator.setAppBadge(payload.badgeCount)
+          : self.navigator.clearAppBadge()
+        ).catch(() => {})
+      : Promise.resolve();
+
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
+    Promise.all([badgeUpdate, self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: '/icon',
       badge: '/apple-icon',
       tag: payload.tag,
       renotify: true,
-      data: { url: payload.url || '/app/maintenance' },
-    })
+      data: { url: payload.url || '/app/today' },
+    })])
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/app/maintenance';
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/app/today';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

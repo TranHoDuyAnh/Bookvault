@@ -24,6 +24,18 @@ export function Modal({
   maxWidth = 'lg',
 }: ModalProps) {
   const titleId = React.useId();
+  const [viewportHeight, setViewportHeight] = React.useState<number | null>(null);
+
+  // iOS keeps the layout viewport fixed when the keyboard opens; track the visible
+  // height so the sheet stays above the keyboard.
+  React.useEffect(() => {
+    if (!isOpen || typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const update = () => setViewportHeight(vv.height);
+    update();
+    vv.addEventListener('resize', update);
+    return () => vv.removeEventListener('resize', update);
+  }, [isOpen]);
   const dialogRef = React.useRef<HTMLDivElement>(null);
 
   // Move focus into the dialog on open and give it back on close.
@@ -63,7 +75,10 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div
+      className="fixed inset-x-0 top-0 z-50 flex items-end justify-center sm:items-center sm:p-6 sm:overflow-y-auto"
+      style={{ height: viewportHeight ?? '100dvh' }}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 transition-opacity"
@@ -79,11 +94,13 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-50 w-full focus:outline-none rounded-xl bg-popover text-popover-foreground border border-border p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto flex flex-col',
+          'relative z-50 w-full focus:outline-none animate-sheet-up sm:animate-none rounded-t-2xl sm:rounded-xl bg-popover text-popover-foreground border border-border px-5 pt-3 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-xl sm:my-8 max-h-[92%] sm:max-h-[90vh] overflow-y-auto flex flex-col',
           maxWidthClasses[maxWidth],
           className
         )}
       >
+        <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden="true" />
+
         {(title || description) && (
           <div className="mb-5 pr-8">
             {title && (
@@ -102,7 +119,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-md p-1.5 text-text-muted hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          className="absolute right-3 top-3 sm:right-4 sm:top-4 flex h-10 w-10 sm:h-auto sm:w-auto items-center justify-center rounded-md sm:p-1.5 text-text-muted hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           aria-label="Đóng"
         >
           <X className="h-4 w-4" />

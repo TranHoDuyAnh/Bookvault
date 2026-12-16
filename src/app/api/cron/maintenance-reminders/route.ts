@@ -174,6 +174,7 @@ export async function GET(request: Request) {
       body: bodyText,
       url: targetUrl,
       tag: 'homebase-daily-reminders',
+      badgeCount: dueMaint.filter((e) => e.daysUntilDue <= 0).length,
     };
 
     let userSent = false;

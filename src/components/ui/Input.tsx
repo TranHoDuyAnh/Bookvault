@@ -35,7 +35,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={type}
             className={cn(
-              'flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-text-muted transition-colors duration-150 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50',
+              'flex h-11 md:h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-base md:text-sm text-foreground placeholder:text-text-muted transition-colors duration-150 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50',
               leftIcon && 'pl-9',
               rightIcon && 'pr-9',
               error && 'border-destructive focus:border-destructive focus:ring-destructive/20',

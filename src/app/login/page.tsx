@@ -51,7 +51,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-background px-4 py-12">
+    <div className="min-h-dvh flex flex-col justify-center items-center bg-background px-4 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center justify-center">

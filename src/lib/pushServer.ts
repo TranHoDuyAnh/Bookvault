@@ -5,6 +5,8 @@ export interface WebPushPayload {
   body: string;
   url?: string;
   tag?: string;
+  /** Number shown on the home-screen icon (installed web apps). */
+  badgeCount?: number;
 }
 
 export interface StoredPushSubscription {

@@ -19,7 +19,7 @@ function todayHcmcIso(): string {
   }).format(new Date());
 }
 
-export function TodayHabits() {
+export function TodayHabits({ bare = false }: { bare?: boolean }) {
   const { data: habits = [], isLoading: habitsLoading } = useRhythmHabits();
   const { data: logs = [], isLoading: logsLoading } = useRhythmLogs();
   const setStatus = useSetRhythmLogStatus();
@@ -47,7 +47,10 @@ export function TodayHabits() {
   if (!habitsLoading && active.length === 0) return null;
 
   return (
-    <section aria-labelledby="today-habits-title" className="rounded-xl border border-border bg-card p-4">
+    <section
+      aria-labelledby="today-habits-title"
+      className={cn(!bare && 'rounded-xl border border-border bg-card p-4')}
+    >
       <div className="flex items-center justify-between">
         <h2 id="today-habits-title" className="text-base font-semibold text-foreground">
           Thói quen
@@ -80,7 +83,7 @@ export function TodayHabits() {
                 onClick={() => toggle(habit.id)}
                 aria-pressed={done}
                 className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors',
+                  'inline-flex h-11 md:h-9 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors',
                   done
                     ? 'border-transparent bg-success-subtle text-success'
                     : rest

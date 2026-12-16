@@ -5,18 +5,24 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
 import { CommandPalette } from './CommandPalette';
+import { QuickAddSheet } from './QuickAddSheet';
+import { PullToRefreshIndicator } from './PullToRefreshIndicator';
 import { BookSearchModal } from '@/components/books/BookSearchModal';
 import { AddBookModal } from '@/components/books/AddBookModal';
+import { useAppBadge } from '@/hooks/useAppBadge';
 import type { Book } from '@/types/database';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
+  useAppBadge();
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addPrefill, setAddPrefill] = useState<Partial<Book> | undefined>(undefined);
 
   const openPalette = useCallback(() => setIsPaletteOpen(true), []);
   const closePalette = useCallback(() => setIsPaletteOpen(false), []);
+  const openQuickAdd = useCallback(() => setIsQuickAddOpen(true), []);
   const openAdd = useCallback(() => {
     setAddPrefill(undefined);
     setIsAddOpen(true);
@@ -29,7 +35,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-dvh bg-background text-foreground">
       <Sidebar onOpenPalette={openPalette} />
 
       <div className="flex flex-1 flex-col overflow-x-clip min-w-0 pb-24 lg:pb-8">
@@ -40,7 +46,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <MobileNav onOpenPalette={openPalette} />
+      <MobileNav onOpenQuickAdd={openQuickAdd} />
+
+      <PullToRefreshIndicator />
+
+      <QuickAddSheet
+        isOpen={isQuickAddOpen}
+        onClose={() => setIsQuickAddOpen(false)}
+        onAddBook={openAdd}
+        onOpenSearch={openPalette}
+      />
 
       <CommandPalette
         isOpen={isPaletteOpen}

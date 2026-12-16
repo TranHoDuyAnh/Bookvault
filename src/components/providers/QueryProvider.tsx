@@ -10,7 +10,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000, // 1 minute
-            refetchOnWindowFocus: false,
+            // iOS home-screen apps resume from the background without a reload;
+            // refetching stale queries on focus keeps Today fresh.
+            refetchOnWindowFocus: true,
+            refetchOnReconnect: true,
           },
         },
       })

@@ -18,6 +18,10 @@
 
 Thông báo: chuông trong app và web push. Cron hằng ngày (`vercel.json`, 01:00 UTC = 08:00 giờ VN) gửi một thông báo tổng hợp (bảo trì, ngày quan trọng, thói quen chưa check-in) dẫn tới trang Hôm nay.
 
+## Dùng trên iPhone
+
+Thiết kế ưu tiên iPhone. Mở trang bằng Safari, chọn Chia sẻ → **Thêm vào Màn hình chính**, rồi đăng nhập trong app đó (phiên Safari và phiên app là riêng). Thông báo đẩy và số trên biểu tượng chỉ hoạt động khi đã cài vào Màn hình chính (iOS 16.4 trở lên) và đã bật thông báo trong Cài đặt. Nút `+` ở thanh dưới mở bảng Thêm nhanh; kéo xuống ở đầu trang để làm mới; vuốt hàng việc sang phải để xong, sang trái để hoãn 1 ngày.
+
 ## Công nghệ
 
 - Next.js 16 (App Router), React 19, TypeScript

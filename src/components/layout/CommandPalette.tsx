@@ -278,7 +278,7 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
   let lastGroup = '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:p-4 sm:pt-[10vh]">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
@@ -301,7 +301,7 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
               setActive(0);
             }}
             placeholder="Tìm, hoặc gõ: +20 · xong cắt tóc · ISBN"
-            className="h-12 w-full bg-transparent text-sm text-foreground placeholder:text-text-muted focus:outline-none"
+            className="h-12 w-full bg-transparent text-base md:text-sm text-foreground placeholder:text-text-muted focus:outline-none"
           />
         </div>
 

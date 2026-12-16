@@ -7,7 +7,7 @@ import { Menu, Plus, Settings, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS, isNavActive } from '@/config/nav';
 
-export function MobileNav({ onOpenPalette }: { onOpenPalette: () => void }) {
+export function MobileNav({ onOpenQuickAdd }: { onOpenQuickAdd: () => void }) {
   const pathname = usePathname();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
@@ -56,7 +56,7 @@ export function MobileNav({ onOpenPalette }: { onOpenPalette: () => void }) {
 
           <button
             type="button"
-            onClick={onOpenPalette}
+            onClick={onOpenQuickAdd}
             aria-label="Thêm nhanh hoặc tìm kiếm"
             className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md active:scale-95 transition-transform"
           >
