@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Search, LayoutGrid, List } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, LayoutGrid, List, Plus } from 'lucide-react';
 import { useLibrary } from '@/hooks/useLibrary';
 import { BookGrid } from '@/components/books/BookGrid';
 import { BookList } from '@/components/books/BookList';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Button } from '@/components/ui/Button';
+import { AddBookModal } from '@/components/books/AddBookModal';
 import type { BookStatus } from '@/types/database';
 
 type SortOption = 'recently_added' | 'title' | 'author' | 'rating' | 'progress';
@@ -17,9 +19,17 @@ export default function LibraryPage() {
   const [statusFilter, setStatusFilter] = useState<BookStatus | 'ALL'>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('recently_added');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isAddOpen, setIsAddOpen] = useState(false);
+
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const { data: books = [], isLoading } = useLibrary({
-    search: search.trim() || undefined,
+    search: debouncedSearch || undefined,
     status: statusFilter,
     sortBy,
   });
@@ -39,6 +49,11 @@ export default function LibraryPage() {
         title="Thư viện của tôi"
         description={`Quản lý ấn bản vật lý và bộ sưu tập sách cá nhân (${books.length} cuốn)`}
         actions={
+          <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setIsAddOpen(true)}>
+            <Plus className="h-3.5 w-3.5" />
+            Thêm sách
+          </Button>
           <div className="flex items-center gap-1 bg-secondary p-1 rounded-lg border border-border">
             <button
               type="button"
@@ -66,6 +81,7 @@ export default function LibraryPage() {
             >
               <List className="h-4 w-4" />
             </button>
+          </div>
           </div>
         }
       />
@@ -122,10 +138,12 @@ export default function LibraryPage() {
 
       {/* Books Display */}
       {viewMode === 'grid' ? (
-        <BookGrid books={books} isLoading={isLoading} />
+        <BookGrid books={books} isLoading={isLoading} onAddBook={() => setIsAddOpen(true)} />
       ) : (
-        <BookList books={books} isLoading={isLoading} />
+        <BookList books={books} isLoading={isLoading} onAddBook={() => setIsAddOpen(true)} />
       )}
+    
+      <AddBookModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
     </div>
   );
 }

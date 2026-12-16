@@ -35,7 +35,12 @@ export default function LoginPage() {
       }
 
       toast.success('Đăng nhập thành công!');
-      router.push('/app/dashboard');
+      const requested = new URLSearchParams(window.location.search).get('redirect');
+      const target =
+        requested && requested.startsWith('/app') && !requested.startsWith('//')
+          ? requested
+          : '/app/dashboard';
+      router.push(target);
       router.refresh();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Email hoặc mật khẩu không chính xác.';

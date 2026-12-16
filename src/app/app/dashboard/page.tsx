@@ -22,7 +22,6 @@ import { MorningHeroBanner } from '@/components/morning/MorningHeroBanner';
 import { VisionBoardCard } from '@/components/morning/VisionBoardCard';
 import { DailyQuoteCard } from '@/components/morning/DailyQuoteCard';
 import { HcmcWeatherCard } from '@/components/morning/HcmcWeatherCard';
-import { MarketSnapshotCards } from '@/components/morning/MarketSnapshotCards';
 import { HabitCheckinBentoCard } from '@/components/morning/HabitCheckinBentoCard';
 import { UpcomingDatesBentoCard } from '@/components/morning/UpcomingDatesBentoCard';
 import { CurrentlyReadingBentoCard } from '@/components/morning/CurrentlyReadingBentoCard';
@@ -152,20 +151,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bento Row 2: Currently Reading (5 cols) | Upcoming Dates (4 cols) | Compact Market Tab Card (3 cols) */}
+      {/* Bento Row 2: Currently Reading (7 cols) | Upcoming Dates (5 cols) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-7">
           <CurrentlyReadingBentoCard books={currentlyReading} isLoading={booksLoading} />
         </div>
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-5">
           <UpcomingDatesBentoCard />
-        </div>
-        <div className="md:col-span-2 lg:col-span-3">
-          <MarketSnapshotCards
-            gold={morningData?.gold}
-            fuel={morningData?.fuel || []}
-            isLoading={morningLoading}
-          />
         </div>
       </div>
 

@@ -2,18 +2,16 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Plus, BookOpen } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Search, BookOpen } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useUser } from '@/hooks/useUser';
 
 interface HeaderProps {
   onOpenSearchModal: () => void;
-  onOpenAddModal: () => void;
 }
 
-export function Header({ onOpenSearchModal, onOpenAddModal }: HeaderProps) {
+export function Header({ onOpenSearchModal }: HeaderProps) {
   const { user, profile } = useUser();
 
   useEffect(() => {
@@ -62,15 +60,6 @@ export function Header({ onOpenSearchModal, onOpenAddModal }: HeaderProps) {
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <ThemeToggle />
         <NotificationBell />
-
-        <Button
-          onClick={onOpenAddModal}
-          size="sm"
-          className="hidden sm:inline-flex"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Thêm sách
-        </Button>
 
         <Link
           href="/app/settings"

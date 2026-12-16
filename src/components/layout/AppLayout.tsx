@@ -21,22 +21,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* Desktop Sidebar */}
-      <Sidebar
-        onOpenAddModal={() => {
-          setAddPrefill(undefined);
-          setIsAddOpen(true);
-        }}
-      />
+      <Sidebar />
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-x-clip min-w-0 pb-24 lg:pb-8">
-        <Header
-          onOpenSearchModal={() => setIsSearchOpen(true)}
-          onOpenAddModal={() => {
-            setAddPrefill(undefined);
-            setIsAddOpen(true);
-          }}
-        />
+        <Header onOpenSearchModal={() => setIsSearchOpen(true)} />
 
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 max-w-7xl w-full mx-auto">
           {children}
@@ -44,12 +33,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <MobileNav
-        onOpenAddModal={() => {
-          setAddPrefill(undefined);
-          setIsAddOpen(true);
-        }}
-      />
+      <MobileNav />
 
       {/* Global Instant Bookstore Search Modal */}
       <BookSearchModal

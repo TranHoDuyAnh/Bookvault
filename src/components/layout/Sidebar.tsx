@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Library,
   Settings,
-  Plus,
   LogOut,
   Tv,
   CalendarHeart,
@@ -20,13 +19,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/useUser';
 import { signOut } from '@/services/auth';
-import { Button } from '@/components/ui/Button';
 
-interface SidebarProps {
-  onOpenAddModal: () => void;
-}
-
-export function Sidebar({ onOpenAddModal }: SidebarProps) {
+export function Sidebar() {
   const pathname = usePathname();
   const { user, profile } = useUser();
   const [collapsed, setCollapsed] = useState(false);
@@ -95,19 +89,6 @@ export function Sidebar({ onOpenAddModal }: SidebarProps) {
             </button>
           </div>
         )}
-
-        {/* Quick Actions */}
-        <div className="space-y-1.5">
-          <Button
-            onClick={onOpenAddModal}
-            size={collapsed ? 'icon' : 'sm'}
-            className={cn('w-full', collapsed && 'mx-auto')}
-            title="Thêm sách mới"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Thêm sách mới</span>}
-          </Button>
-        </div>
 
         {/* Section 1: Books */}
         <div className="space-y-1">

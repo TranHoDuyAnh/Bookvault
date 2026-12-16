@@ -29,20 +29,6 @@ export interface MorningWeatherData {
   advice: string;
 }
 
-export interface MorningGoldData {
-  name: string;
-  buy: number; // VND per chi
-  sell: number; // VND per chi
-  source: string;
-  sjcBuy?: number | null;
-  sjcSell?: number | null;
-}
-
-export interface MorningFuelItem {
-  name: string;
-  zone1Price: number; // VND per liter (TP.HCM)
-}
-
 export interface MorningPhotoItem {
   url: string;
   title: string;
@@ -58,8 +44,6 @@ export interface MorningQuoteData {
 export interface MorningBriefResponse {
   updatedAt: string;
   weather: MorningWeatherData | null;
-  gold: MorningGoldData | null;
-  fuel: MorningFuelItem[];
   photos: MorningPhotoItem[];
   quote: MorningQuoteData | null;
 }
@@ -187,81 +171,6 @@ async function fetchHcmcWeather(): Promise<MorningWeatherData | null> {
     hourly,
     advice: buildWeatherAdvice(temp, hourly, aqi),
   };
-}
-
-async function fetchPnjGold9999(): Promise<MorningGoldData | null> {
-  try {
-    // zone=11 is TP.HCM on PNJ Edge API
-    const res = await fetch('https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=11', {
-      next: { revalidate: 1800 },
-    });
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    const list: Array<{ masp?: string; tensp?: string; giaban?: number; giamua?: number }> =
-      json?.data || [];
-
-    const ring9999 =
-      list.find((item) => item.masp === 'N24K') ||
-      list.find((item) => item.tensp?.toLowerCase().includes('nhẫn trơn'));
-
-    const sjc = list.find((item) => item.masp === 'SJC');
-
-    if (!ring9999 || !ring9999.giaban || !ring9999.giamua) return null;
-
-    return {
-      name: ring9999.tensp || 'Nhẫn Trơn PNJ 999.9',
-      buy: ring9999.giamua * 1000,
-      sell: ring9999.giaban * 1000,
-      source: 'PNJ TP.HCM',
-      sjcBuy: sjc?.giamua ? sjc.giamua * 1000 : null,
-      sjcSell: sjc?.giaban ? sjc.giaban * 1000 : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchFuelPrices(): Promise<MorningFuelItem[]> {
-  try {
-    const res = await fetch('https://webgia.com/gia-xang-dau/petrolimex/', {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; HomeBase/1.0)',
-      },
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) return [];
-
-    const html = await res.text();
-    const rowRegex =
-      /<tr><th><a[^>]*>([^<]+)<\/a><\/th><td[^>]*>([\d.,]+)<\/td><td[^>]*>([\d.,]+)<\/td><\/tr>/gi;
-
-    const results: MorningFuelItem[] = [];
-    let match: RegExpExecArray | null;
-
-    while ((match = rowRegex.exec(html)) !== null) {
-      const name = match[1].trim();
-      const zone1Raw = match[2].replace(/\./g, '').replace(',', '.');
-      const zone1Price = parseInt(zone1Raw, 10);
-
-      if (!name || isNaN(zone1Price)) continue;
-
-      // Keep the most relevant fuel types for daily commuters
-      const lower = name.toLowerCase();
-      if (
-        lower.includes('ron 95') ||
-        lower.includes('e5 ron 92') ||
-        lower.includes('dầu do 0,05s') ||
-        lower.includes('dầu do 0,001s')
-      ) {
-        results.push({ name, zone1Price });
-      }
-    }
-
-    return results.slice(0, 4);
-  } catch {
-    return [];
-  }
 }
 
 const UNSPLASH_PERIOD_QUERIES: Record<DayPeriod, string> = {
@@ -428,10 +337,8 @@ async function fetchDailyQuote(): Promise<MorningQuoteData | null> {
 export async function GET(request: NextRequest) {
   const period = resolveCurrentHcmcPeriod(request.nextUrl.searchParams.get('period'));
 
-  const [weatherRes, goldRes, fuelRes, photosRes, quoteRes] = await Promise.allSettled([
+  const [weatherRes, photosRes, quoteRes] = await Promise.allSettled([
     fetchHcmcWeather(),
-    fetchPnjGold9999(),
-    fetchFuelPrices(),
     fetchDailyPhotos(period),
     fetchDailyQuote(),
   ]);
@@ -439,8 +346,6 @@ export async function GET(request: NextRequest) {
   const payload: MorningBriefResponse = {
     updatedAt: new Date().toISOString(),
     weather: weatherRes.status === 'fulfilled' ? weatherRes.value : null,
-    gold: goldRes.status === 'fulfilled' ? goldRes.value : null,
-    fuel: fuelRes.status === 'fulfilled' ? fuelRes.value : [],
     photos: photosRes.status === 'fulfilled' ? photosRes.value : [],
     quote: quoteRes.status === 'fulfilled' ? quoteRes.value : null,
   };

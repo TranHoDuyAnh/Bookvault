@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Library,
-  Plus,
   Menu,
   X,
   Settings,
@@ -17,7 +16,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function MobileNav({ onOpenAddModal }: { onOpenAddModal: () => void }) {
+export function MobileNav() {
   const pathname = usePathname();
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
@@ -31,24 +30,11 @@ export function MobileNav({ onOpenAddModal }: { onOpenAddModal: () => void }) {
     { name: 'Bảo trì cuộc sống', href: '/app/maintenance', icon: Wrench },
     { name: 'Nhịp sống', href: '/app/rhythm', icon: Activity },
     { name: 'Ngày quan trọng', href: '/app/dates', icon: CalendarHeart },
-    { name: 'Giải trí & Văn hoá', href: '/app/entertainment', icon: Tv },
     { name: 'Cài đặt tài khoản', href: '/app/settings', icon: Settings },
   ];
 
   return (
     <>
-      {/* Mobile Floating Action Button (+) */}
-      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 lg:hidden">
-        <button
-          type="button"
-          onClick={onOpenAddModal}
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover active:scale-95 transition-all cursor-pointer border border-border"
-          aria-label="Thêm sách"
-        >
-          <Plus className="h-5 w-5" />
-        </button>
-      </div>
-
       {/* Bottom Navigation Bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-border bg-sidebar backdrop-blur-2xl px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[var(--glass-highlight)]">
         <div className="flex items-center justify-around">
