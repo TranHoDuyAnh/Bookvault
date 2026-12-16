@@ -234,3 +234,82 @@ export interface RhythmLog {
   note: string | null;
   created_at: string;
 }
+
+// ================= WORKOUT LOG =================
+
+export type WorkoutKind = 'STRENGTH' | 'CIRCUIT';
+export type WorkoutSlot = 'MORNING' | 'EVENING' | 'ANY';
+
+/** One exercise inside a template. Time-based exercises set `seconds`. */
+export interface WorkoutItem {
+  name: string;
+  sets: number;
+  repMin: number | null;
+  repMax: number | null;
+  seconds: number | null;
+  weightKg: number | null;
+  restSeconds: number;
+  notes: string;
+}
+
+export interface WorkoutTemplate {
+  id: string;
+  user_id: string;
+  name: string;
+  kind: WorkoutKind;
+  rounds: number;
+  slot: WorkoutSlot;
+  /** ISO weekdays, 1 = Monday ... 7 = Sunday */
+  weekdays: number[];
+  notes: string | null;
+  items: WorkoutItem[];
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Snapshot of the template stored with each session. */
+export interface WorkoutPlan {
+  kind: WorkoutKind;
+  rounds: number;
+  notes: string | null;
+  items: WorkoutItem[];
+}
+
+export interface WorkoutSession {
+  id: string;
+  user_id: string;
+  template_id: string | null;
+  name: string;
+  session_date: string;
+  started_at: string;
+  finished_at: string | null;
+  plan: WorkoutPlan;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkoutSet {
+  id: string;
+  user_id: string;
+  session_id: string;
+  item_name: string;
+  set_index: number;
+  reps: number | null;
+  seconds: number | null;
+  weight_kg: number | null;
+  created_at: string;
+}
+
+export interface BodyMetric {
+  id: string;
+  user_id: string;
+  metric_date: string;
+  weight_kg: number | null;
+  waist_cm: number | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
