@@ -56,10 +56,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // If user is authenticated and trying to access auth pages -> redirect to /app/dashboard
+  // If user is authenticated and trying to access auth pages -> redirect to /app/today
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = '/app/dashboard';
+    url.pathname = '/app/today';
     return NextResponse.redirect(url);
   }
 

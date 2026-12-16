@@ -51,10 +51,7 @@ export async function getUserLibrary(
 
   const { data, error } = await query;
 
-  if (error) {
-    console.error('Error fetching user library:', error);
-    return [];
-  }
+  if (error) throw new Error(`Không tải được thư viện: ${error.message}`);
 
   const libraryItems: MyLibraryItem[] = data || [];
 
@@ -92,10 +89,8 @@ export async function getUserBookById(userBookId: string): Promise<MyLibraryItem
     .eq('id', userBookId)
     .maybeSingle();
 
-  if (error || !data) {
-    console.error('Error fetching user book:', error);
-    return null;
-  }
+  if (error) throw new Error(`Không tải được sách: ${error.message}`);
+  if (!data) return null;
 
   const item = data as MyLibraryItem;
 
@@ -230,7 +225,8 @@ export async function getLibraryStats(userId: string): Promise<LibraryStats> {
     .select('status, rating, current_page')
     .eq('user_id', userId);
 
-  if (error || !data) {
+  if (error) throw new Error(`Không tải được thống kê: ${error.message}`);
+  if (!data) {
     return {
       totalBooks: 0,
       owned: 0,
@@ -258,7 +254,7 @@ export async function getLibraryStats(userId: string): Promise<LibraryStats> {
     averageRating: 0,
   };
 
-  data.forEach((item: any) => {
+  (data as Array<{ status: BookStatus; rating: number | null; current_page: number | null }>).forEach((item) => {
     if (item.status === 'OWNED') stats.owned++;
     else if (item.status === 'READING') stats.reading++;
     else if (item.status === 'READ') stats.read++;

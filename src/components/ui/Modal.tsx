@@ -23,6 +23,17 @@ export function Modal({
   className,
   maxWidth = 'lg',
 }: ModalProps) {
+  const titleId = React.useId();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+
+  // Move focus into the dialog on open and give it back on close.
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => previous?.focus?.();
+  }, [isOpen]);
+
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -55,17 +66,20 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal Box */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
         className={cn(
-          'relative z-50 w-full rounded-2xl bg-popover backdrop-blur-2xl text-popover-foreground border border-border p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto flex flex-col',
+          'relative z-50 w-full focus:outline-none rounded-xl bg-popover text-popover-foreground border border-border p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto flex flex-col',
           maxWidthClasses[maxWidth],
           className
         )}
@@ -73,7 +87,7 @@ export function Modal({
         {(title || description) && (
           <div className="mb-5 pr-8">
             {title && (
-              <h3 className="text-lg font-semibold leading-snug text-foreground">
+              <h3 id={titleId} className="text-lg font-semibold leading-snug text-foreground">
                 {title}
               </h3>
             )}

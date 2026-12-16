@@ -92,18 +92,41 @@ export async function GET(request: Request) {
   }
 
   const today = new Date();
+  const todayHcmcIso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(today);
   let usersNotified = 0;
   let sent = 0;
 
   for (const [userId, userSubs] of subsByUser.entries()) {
-    const [{ data: maintRows }, { data: dateRows }] = await Promise.all([
+    const [{ data: maintRows }, { data: dateRows }, { data: habitRows }, { data: logRows }] = await Promise.all([
       admin
         .from('maintenance_items')
         .select('*')
         .eq('user_id', userId)
         .eq('is_active', true),
       admin.from('important_dates').select('*').eq('user_id', userId),
+      admin
+        .from('rhythm_habits')
+        .select('id, title')
+        .eq('user_id', userId)
+        .eq('is_active', true),
+      admin
+        .from('rhythm_logs')
+        .select('habit_id')
+        .eq('user_id', userId)
+        .eq('log_date', todayHcmcIso),
     ]);
+
+    const loggedHabitIds = new Set(
+      ((logRows || []) as Array<{ habit_id: string }>).map((l) => l.habit_id)
+    );
+    const pendingHabits = ((habitRows || []) as Array<{ id: string; title: string }>).filter(
+      (h) => !loggedHabitIds.has(h.id)
+    );
 
     const dueMaint = ((maintRows || []) as MaintenanceItem[])
       .map((item) => evaluateMaintenanceItem(item, today))
@@ -115,7 +138,7 @@ export async function GET(request: Request) {
       today
     );
 
-    const totalCount = dueMaint.length + upcomingDates.length;
+    const totalCount = dueMaint.length + upcomingDates.length + (pendingHabits.length > 0 ? 1 : 0);
     if (totalCount === 0) continue;
 
     const snippets: string[] = [];
@@ -134,20 +157,20 @@ export async function GET(request: Request) {
       snippets.push(`${d.date.title} (${when})`);
     });
 
+    if (pendingHabits.length > 0) {
+      snippets.push(`${pendingHabits.length} thói quen chưa check-in`);
+    }
+
     const extraCount = totalCount - snippets.length;
     const bodyText =
       snippets.join(' • ') +
       (extraCount > 0 ? ` và ${extraCount} nhắc nhở khác` : '');
 
-    const targetUrl =
-      dueMaint.length > 0 && upcomingDates.length === 0
-        ? '/app/maintenance'
-        : upcomingDates.length > 0 && dueMaint.length === 0
-        ? '/app/dates'
-        : '/app/dashboard';
+    // One digest per day; the Today page shows everything in one place.
+    const targetUrl = '/app/today';
 
     const payload = {
-      title: `HomeBase • ${totalCount} nhắc nhở hôm nay`,
+      title: `HomeBase • Hôm nay có ${totalCount} mục cần chú ý`,
       body: bodyText,
       url: targetUrl,
       tag: 'homebase-daily-reminders',

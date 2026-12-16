@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'HomeBase — Trung Tâm Cuộc Sống',
     short_name: 'HomeBase',
     description: 'Trung tâm quản lý cuộc sống cá nhân: bản tin TP.HCM, tủ sách, giải trí và ngày quan trọng.',
-    start_url: '/app/dashboard',
+    start_url: '/app/today',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

@@ -624,7 +624,7 @@ export function AddBookModal({ isOpen, onClose, initialData }: AddBookModalProps
                 value={coverUrl}
                 onChange={(e) => setCoverUrl(e.target.value)}
               />
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 Mẹo: Tìm ảnh bìa trên Tiki, Fahasa hoặc Goodreads → chuột phải chọn &quot;Copy image address&quot; rồi dán vào đây.
               </p>
             </div>

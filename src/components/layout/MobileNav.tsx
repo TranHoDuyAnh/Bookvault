@@ -3,67 +3,83 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutDashboard,
-  Library,
-  Menu,
-  X,
-  Settings,
-  Tv,
-  CalendarHeart,
-  Wrench,
-  Activity,
-} from 'lucide-react';
+import { Menu, Plus, Settings, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NAV_ITEMS, isNavActive } from '@/config/nav';
 
-export function MobileNav() {
+export function MobileNav({ onOpenPalette }: { onOpenPalette: () => void }) {
   const pathname = usePathname();
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
-  const mainItems = [
-    { name: 'Trang chủ', href: '/app/dashboard', icon: LayoutDashboard },
-    { name: 'Tủ sách', href: '/app/library', icon: Library },
-    { name: 'Giải trí', href: '/app/entertainment', icon: Tv },
+  const primary = NAV_ITEMS.filter((i) => i.primaryMobile);
+  const more = [
+    ...NAV_ITEMS.filter((i) => !i.primaryMobile),
+    { name: 'Cài đặt', href: '/app/settings', icon: Settings },
   ];
+  const moreActive = more.some((i) => isNavActive(pathname, i.href));
 
-  const moreItems = [
-    { name: 'Bảo trì cuộc sống', href: '/app/maintenance', icon: Wrench },
-    { name: 'Nhịp sống', href: '/app/rhythm', icon: Activity },
-    { name: 'Ngày quan trọng', href: '/app/dates', icon: CalendarHeart },
-    { name: 'Cài đặt tài khoản', href: '/app/settings', icon: Settings },
-  ];
+  const tabClass = (active: boolean) =>
+    cn(
+      'flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-xs transition-colors',
+      active ? 'text-primary font-semibold' : 'text-text-muted hover:text-foreground font-medium'
+    );
+
+  const [first, ...rest] = primary;
 
   return (
     <>
-      {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-border bg-sidebar backdrop-blur-2xl px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[var(--glass-highlight)]">
+      <nav
+        aria-label="Điều hướng chính"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-border bg-sidebar px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]"
+      >
         <div className="flex items-center justify-around">
-          {mainItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== '/app/dashboard' && pathname.startsWith(item.href));
+          <Link
+            href={first.href}
+            aria-current={isNavActive(pathname, first.href) ? 'page' : undefined}
+            className={tabClass(isNavActive(pathname, first.href))}
+          >
+            <first.icon className="h-5 w-5" />
+            <span>{first.name}</span>
+          </Link>
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex flex-col items-center gap-1 rounded-md px-2.5 py-1 text-[11px] transition-colors',
-                  isActive
-                    ? 'text-foreground font-semibold'
-                    : 'text-text-muted hover:text-foreground font-medium'
-                )}
-              >
-                <item.icon className={cn('h-5 w-5', isActive && 'stroke-[2.25]')} />
-                <span>{item.name}</span>
-              </Link>
-            );
-          })}
+          {rest.slice(0, 1).map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isNavActive(pathname, item.href) ? 'page' : undefined}
+              className={tabClass(isNavActive(pathname, item.href))}
+            >
+              <item.icon className="h-5 w-5" />
+              <span>{item.name}</span>
+            </Link>
+          ))}
 
           <button
             type="button"
-            onClick={() => setIsMoreMenuOpen(true)}
-            className="flex flex-col items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-text-muted hover:text-foreground cursor-pointer"
+            onClick={onOpenPalette}
+            aria-label="Thêm nhanh hoặc tìm kiếm"
+            className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md active:scale-95 transition-transform"
+          >
+            <Plus className="h-6 w-6" />
+          </button>
+
+          {rest.slice(1).map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isNavActive(pathname, item.href) ? 'page' : undefined}
+              className={tabClass(isNavActive(pathname, item.href))}
+            >
+              <item.icon className="h-5 w-5" />
+              <span>{item.shortName ?? item.name}</span>
+            </Link>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setIsMoreOpen(true)}
+            aria-haspopup="dialog"
+            className={tabClass(moreActive)}
           >
             <Menu className="h-5 w-5" />
             <span>Thêm</span>
@@ -71,18 +87,21 @@ export function MobileNav() {
         </div>
       </nav>
 
-      {/* More Hubs Drawer Modal */}
-      {isMoreMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-black/50 backdrop-blur-[2px] flex items-end">
-          <div className="w-full bg-card text-card-foreground rounded-t-2xl p-5 space-y-4 max-h-[80vh] overflow-y-auto border-t border-border shadow-lg">
+      {isMoreOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden bg-black/50 flex items-end" onClick={() => setIsMoreOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu HomeBase"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-card text-card-foreground rounded-t-xl p-5 space-y-4 max-h-[80vh] overflow-y-auto border-t border-border shadow-lg pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+          >
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-semibold text-base text-foreground">
-                Menu HomeBase
-              </h3>
+              <h3 className="font-semibold text-base text-foreground">Menu HomeBase</h3>
               <button
                 type="button"
-                onClick={() => setIsMoreMenuOpen(false)}
-                className="p-1.5 rounded-md text-text-muted hover:bg-accent hover:text-foreground"
+                onClick={() => setIsMoreOpen(false)}
+                className="p-2 rounded-md text-text-muted hover:bg-accent hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
@@ -90,12 +109,12 @@ export function MobileNav() {
             </div>
 
             <div className="grid grid-cols-1 gap-2">
-              {moreItems.map((item) => (
+              {more.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setIsMoreMenuOpen(false)}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-border bg-secondary/40 hover:bg-accent transition-colors text-sm font-medium text-foreground"
+                  onClick={() => setIsMoreOpen(false)}
+                  className="flex items-center gap-3 p-3 min-h-11 rounded-lg border border-border bg-secondary/40 hover:bg-accent transition-colors text-sm font-medium text-foreground"
                 >
                   <item.icon className="h-4 w-4 text-text-secondary shrink-0" />
                   <span className="truncate">{item.name}</span>

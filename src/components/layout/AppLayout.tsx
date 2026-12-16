@@ -1,17 +1,27 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
+import { CommandPalette } from './CommandPalette';
 import { BookSearchModal } from '@/components/books/BookSearchModal';
 import { AddBookModal } from '@/components/books/AddBookModal';
 import type { Book } from '@/types/database';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addPrefill, setAddPrefill] = useState<Partial<Book> | undefined>(undefined);
+
+  const openPalette = useCallback(() => setIsPaletteOpen(true), []);
+  const closePalette = useCallback(() => setIsPaletteOpen(false), []);
+  const openAdd = useCallback(() => {
+    setAddPrefill(undefined);
+    setIsAddOpen(true);
+  }, []);
+  const openLookup = useCallback(() => setIsSearchOpen(true), []);
 
   const handleOpenAddWithPrefill = (prefill?: Partial<Book>) => {
     setAddPrefill(prefill);
@@ -20,29 +30,32 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Desktop Sidebar */}
-      <Sidebar />
+      <Sidebar onOpenPalette={openPalette} />
 
-      {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-x-clip min-w-0 pb-24 lg:pb-8">
-        <Header onOpenSearchModal={() => setIsSearchOpen(true)} />
+        <Header onOpenPalette={openPalette} />
 
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 max-w-5xl w-full mx-auto">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileNav />
+      <MobileNav onOpenPalette={openPalette} />
 
-      {/* Global Instant Bookstore Search Modal */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={closePalette}
+        onAddBook={openAdd}
+        onLookupBook={openLookup}
+      />
+
+      {/* Bookstore lookup: reached from the command palette */}
       <BookSearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onOpenAddModal={handleOpenAddWithPrefill}
       />
 
-      {/* Multi-step Add Book Modal */}
       <AddBookModal
         isOpen={isAddOpen}
         onClose={() => {

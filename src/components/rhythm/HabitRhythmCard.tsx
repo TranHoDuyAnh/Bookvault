@@ -60,7 +60,7 @@ export function HabitRhythmCard({
   return (
     <div
       className={cn(
-        'rounded-2xl border bg-card backdrop-blur-xl p-4 sm:p-5 shadow-[var(--glass-shadow)] transition-all duration-150 space-y-3.5',
+        'rounded-2xl border bg-card p-4 sm:p-5 shadow-[var(--glass-shadow)] transition-all duration-150 space-y-3.5',
         isFiltered ? 'border-primary ring-1 ring-primary/30' : 'border-border'
       )}
     >

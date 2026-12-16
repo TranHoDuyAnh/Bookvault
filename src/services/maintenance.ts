@@ -206,3 +206,30 @@ export async function snoozeMaintenanceItem(
   target.setDate(target.getDate() + daysToSnooze);
   return updateMaintenanceItem(id, { snoozed_until: toISODate(target) });
 }
+
+/**
+ * Reverts a completion: removes the log and restores the item's schedule fields
+ * to what they were before `completeMaintenanceItem` ran.
+ */
+export async function undoCompleteMaintenanceItem(params: {
+  before: MaintenanceItem;
+  logId: string;
+}): Promise<void> {
+  const supabase = createClient();
+  const { before, logId } = params;
+
+  const { error: logError } = await supabase
+    .from('maintenance_logs')
+    .delete()
+    .eq('id', logId);
+  if (logError) throw new Error(logError.message);
+
+  await updateMaintenanceItem(before.id, {
+    last_done_at: before.last_done_at,
+    next_due_at: before.next_due_at,
+    snoozed_until: before.snoozed_until,
+    last_odo: before.last_odo,
+    current_odo: before.current_odo,
+    provider_name: before.provider_name,
+  });
+}

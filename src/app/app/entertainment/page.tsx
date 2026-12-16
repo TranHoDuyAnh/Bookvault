@@ -79,7 +79,7 @@ export default function EntertainmentPage() {
       </div>
 
       {/* Filters & Compact Search */}
-      <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-4 space-y-3 shadow-[var(--glass-shadow)]">
+      <div className="rounded-2xl border border-border bg-card p-4 space-y-3 shadow-[var(--glass-shadow)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {TYPE_TABS.map((tab) => (

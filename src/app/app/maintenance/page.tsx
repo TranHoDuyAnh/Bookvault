@@ -561,7 +561,7 @@ export default function MaintenancePage() {
                         className="h-4 w-4 rounded accent-primary pointer-events-none"
                       />
                     </div>
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted">
                       Mỗi {tpl.interval_value}{' '}
                       {tpl.interval_unit === 'DAY'
                         ? 'ngày'

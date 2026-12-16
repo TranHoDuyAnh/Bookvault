@@ -9,6 +9,7 @@ import {
   getMaintenanceItems,
   getMaintenanceLogs,
   snoozeMaintenanceItem,
+  undoCompleteMaintenanceItem,
   updateMaintenanceItem,
   type CompleteMaintenanceInput,
   type CreateMaintenanceItemInput,
@@ -126,6 +127,19 @@ export function useSnoozeMaintenanceItem() {
       snoozeMaintenanceItem(id, days),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['maintenance-items'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useUndoCompleteMaintenance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { before: MaintenanceItem; logId: string }) =>
+      undoCompleteMaintenanceItem(params),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] });
+      queryClient.invalidateQueries({ queryKey: ['maintenance-logs'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });

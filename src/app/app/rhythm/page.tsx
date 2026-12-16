@@ -211,7 +211,7 @@ export default function RhythmPage() {
             <Skeleton className="h-36 w-full rounded-2xl" />
           </div>
         ) : habits.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card backdrop-blur-xl p-8 text-center space-y-4">
+          <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-4">
             <div className="space-y-1 max-w-md mx-auto">
               <h3 className="text-base font-semibold text-foreground">
                 Chưa có mục tiêu nhịp sống nào

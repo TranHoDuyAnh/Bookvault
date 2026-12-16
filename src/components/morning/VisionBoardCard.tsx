@@ -275,7 +275,7 @@ export function VisionBoardCard() {
             role="dialog"
             aria-modal="true"
             aria-label="Xem toàn màn hình Tầm nhìn 2027"
-            className="fixed inset-0 z-[100] flex flex-col bg-black/95 backdrop-blur-md select-none"
+            className="fixed inset-0 z-[100] flex flex-col bg-black/95 select-none"
           >
             {/* Top Bar */}
             <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3 border-b border-white/10 bg-black/60">
@@ -382,7 +382,7 @@ export function VisionBoardCard() {
             </div>
 
             {/* Bottom Helper Hint */}
-            <div className="relative z-20 px-4 py-2 text-center text-[11px] text-white/60 border-t border-white/10 bg-black/60">
+            <div className="relative z-20 px-4 py-2 text-center text-xs text-white/60 border-t border-white/10 bg-black/60">
               Chụm 2 ngón hoặc chạm đúp để phóng to • Kéo để di chuyển • Bấm nút Xoay để xem ngang toàn màn hình
             </div>
           </div>,
@@ -394,7 +394,7 @@ export function VisionBoardCard() {
     <>
       <section
         aria-label="Tầm nhìn 2027"
-        className="overflow-hidden rounded-2xl border border-border bg-card backdrop-blur-xl shadow-[var(--glass-shadow)]"
+        className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--glass-shadow)]"
       >
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 border-b border-border/70">
@@ -407,7 +407,7 @@ export function VisionBoardCard() {
                 <h2 className="text-sm font-semibold text-foreground truncate">
                   Tầm nhìn 2027
                 </h2>
-                <span className="hidden sm:inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                <span className="hidden sm:inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-xs font-medium uppercase tracking-wider text-text-muted">
                   Vision Board
                 </span>
               </div>
@@ -471,7 +471,7 @@ export function VisionBoardCard() {
               <span
                 className={cn(
                   'pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full',
-                  'bg-black/65 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/95',
+                  'bg-black/65 border border-white/15 px-2.5 py-1 text-xs font-medium text-white/95',
                   'sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 shadow-lg'
                 )}
               >

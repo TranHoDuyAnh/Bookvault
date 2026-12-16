@@ -126,7 +126,7 @@ export function MaintenanceCard({
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-2xl border bg-card backdrop-blur-xl text-card-foreground shadow-[var(--glass-shadow)] transition-all duration-150 flex flex-col justify-between',
+        'group relative overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-[var(--glass-shadow)] transition-all duration-150 flex flex-col justify-between',
         urgencyStyles.cardBorder
       )}
     >
@@ -174,7 +174,7 @@ export function MaintenanceCard({
 
         {/* Cycle Progress Bar */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-text-muted">
+          <div className="flex items-center justify-between text-xs text-text-muted">
             <span>
               Lần cuối:{' '}
               <strong className="font-medium text-text-secondary">
@@ -209,14 +209,14 @@ export function MaintenanceCard({
           <div className="space-y-2 pt-0.5">
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
               {item.vehicle_name && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium">
                   {item.vehicle_name}
                 </span>
               )}
               {kmRemaining !== null && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium',
+                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium',
                     kmRemaining <= 0
                       ? 'bg-destructive-subtle text-destructive'
                       : kmRemaining <= 200
@@ -231,18 +231,18 @@ export function MaintenanceCard({
                 </span>
               )}
               {item.provider_name && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
+                <span className="inline-flex items-center gap-1 text-xs text-text-muted">
                   <MapPin className="h-3 w-3" />
                   {item.provider_name}
                 </span>
               )}
               {item.estimated_cost !== null && item.estimated_cost > 0 && (
-                <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums">
                   ~{formatCurrency(item.estimated_cost)}
                 </span>
               )}
               {item.auto_renew && (
-                <Badge variant="outline" className="text-[10px] py-0 px-2">
+                <Badge variant="outline" className="text-xs py-0 px-2">
                   Tự động gia hạn
                 </Badge>
               )}

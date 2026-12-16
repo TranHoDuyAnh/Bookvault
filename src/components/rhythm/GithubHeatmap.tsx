@@ -80,7 +80,7 @@ export function GithubHeatmap({
   const palette = PALETTES[paletteKey];
 
   return (
-    <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-5 sm:p-6 shadow-[var(--glass-shadow)] space-y-4">
+    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-[var(--glass-shadow)] space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
@@ -94,7 +94,7 @@ export function GithubHeatmap({
               <button
                 type="button"
                 onClick={onClearHabitFilter}
-                className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-text-secondary hover:bg-accent hover:text-foreground cursor-pointer"
+                className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-text-secondary hover:bg-accent hover:text-foreground cursor-pointer"
               >
                 Xem tất cả
               </button>
@@ -113,7 +113,7 @@ export function GithubHeatmap({
         </div>
 
         {/* Palette switcher */}
-        <div className="inline-flex rounded-xl border border-border bg-secondary/60 p-0.5 text-[11px]">
+        <div className="inline-flex rounded-xl border border-border bg-secondary/60 p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setPaletteKey('github')}
@@ -149,7 +149,7 @@ export function GithubHeatmap({
             {columns.map((col) => (
               <div
                 key={col.weekStart}
-                className="w-[15px] sm:w-[16px] shrink-0 text-[10px] text-text-muted capitalize whitespace-nowrap"
+                className="w-[15px] sm:w-[16px] shrink-0 text-xs text-text-muted capitalize whitespace-nowrap"
               >
                 {col.monthLabel || ''}
               </div>
@@ -159,7 +159,7 @@ export function GithubHeatmap({
           {/* Grid rows */}
           <div className="flex gap-1.5">
             {/* Weekday labels */}
-            <div className="flex flex-col justify-between py-0.5 pr-1 text-[10px] text-text-muted select-none">
+            <div className="flex flex-col justify-between py-0.5 pr-1 text-xs text-text-muted select-none">
               {DAY_LABELS.map((lbl, idx) => (
                 <span key={idx} className="h-[12px] sm:h-[13px] leading-none">
                   {lbl}
@@ -234,7 +234,7 @@ export function GithubHeatmap({
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-1.5 text-[11px] text-text-muted select-none">
+        <div className="flex items-center gap-1.5 text-xs text-text-muted select-none">
           <span className="mr-1 inline-flex items-center gap-1">
             <span className={cn('inline-block h-2.5 w-2.5 rounded-[2px]', palette.rest)} />
             Nghỉ

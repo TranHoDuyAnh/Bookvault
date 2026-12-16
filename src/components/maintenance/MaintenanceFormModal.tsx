@@ -327,8 +327,8 @@ export function MaintenanceFormModal({
                   }
                   className={
                     form.lastDoneAt === p.value
-                      ? 'rounded-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground cursor-pointer'
-                      : 'rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-text-secondary hover:bg-accent cursor-pointer'
+                      ? 'rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground cursor-pointer'
+                      : 'rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-text-secondary hover:bg-accent cursor-pointer'
                   }
                 >
                   {p.label}
@@ -374,7 +374,7 @@ export function MaintenanceFormModal({
                       manualDueOverride: !prev.manualDueOverride,
                     }))
                   }
-                  className="shrink-0 text-[11px] text-text-muted underline hover:text-foreground cursor-pointer"
+                  className="shrink-0 text-xs text-text-muted underline hover:text-foreground cursor-pointer"
                 >
                   {form.manualDueOverride ? 'Tự tính' : 'Chỉnh tay'}
                 </button>

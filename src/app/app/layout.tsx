@@ -1,4 +1,5 @@
 import React from 'react';
+import { AuthProvider } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 
 export default function ApplicationLayout({
@@ -6,5 +7,9 @@ export default function ApplicationLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AppLayout>{children}</AppLayout>;
+  return (
+    <AuthProvider>
+      <AppLayout>{children}</AppLayout>
+    </AuthProvider>
+  );
 }

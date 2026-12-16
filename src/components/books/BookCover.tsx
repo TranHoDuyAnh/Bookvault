@@ -40,7 +40,7 @@ export function BookCover({
   const palette = COLOR_PALETTES[paletteIndex];
 
   const sizeClasses = {
-    sm: 'w-14 h-20 text-[10px]',
+    sm: 'w-14 h-20 text-xs',
     md: 'w-24 h-36 sm:w-28 sm:h-40 text-xs',
     lg: 'w-36 h-52 sm:w-44 sm:h-64 text-sm',
     xl: 'w-48 h-72 sm:w-60 sm:h-88 text-base',
@@ -81,7 +81,7 @@ export function BookCover({
           )}
         >
           <div className="flex items-center justify-between border-b border-white/15 pb-1.5 opacity-80">
-            <span className="text-[9px] uppercase tracking-wider font-medium line-clamp-1">
+            <span className="text-xs uppercase tracking-wider font-medium line-clamp-1">
               {author || 'HomeBase'}
             </span>
             <BookOpen className="h-3 w-3 opacity-70 shrink-0" />
@@ -94,7 +94,7 @@ export function BookCover({
           </div>
 
           <div className="border-t border-white/15 pt-1 opacity-75">
-            <p className="text-[9px] line-clamp-1">
+            <p className="text-xs line-clamp-1">
               {author || 'Ấn bản cá nhân'}
             </p>
           </div>

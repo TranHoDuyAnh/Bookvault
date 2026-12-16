@@ -47,7 +47,7 @@ export function NotificationBell() {
 
         {totalCount > 0 && (
           <span
-            className={`absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
+            className={`absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
               urgentCount > 0
                 ? 'bg-destructive text-white dark:text-zinc-950'
                 : 'bg-primary text-primary-foreground'
@@ -123,7 +123,7 @@ export function NotificationBell() {
                           {item.description}
                         </p>
                         {item.dueDate && (
-                          <p className="text-[11px] text-text-muted pt-0.5 tabular-nums">
+                          <p className="text-xs text-text-muted pt-0.5 tabular-nums">
                             Hạn: {formatDateVN(item.dueDate)}
                           </p>
                         )}

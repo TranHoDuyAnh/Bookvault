@@ -39,7 +39,7 @@ export default function LoginPage() {
       const target =
         requested && requested.startsWith('/app') && !requested.startsWith('//')
           ? requested
-          : '/app/dashboard';
+          : '/app/today';
       router.push(target);
       router.refresh();
     } catch (err: unknown) {

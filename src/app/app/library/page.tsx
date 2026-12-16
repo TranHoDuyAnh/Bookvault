@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { ErrorState } from '@/components/common/ErrorState';
 import { AddBookModal } from '@/components/books/AddBookModal';
 import type { BookStatus } from '@/types/database';
 
@@ -28,7 +29,7 @@ export default function LibraryPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data: books = [], isLoading } = useLibrary({
+  const { data: books = [], isLoading, isError, refetch } = useLibrary({
     search: debouncedSearch || undefined,
     status: statusFilter,
     sortBy,
@@ -137,7 +138,9 @@ export default function LibraryPage() {
       </div>
 
       {/* Books Display */}
-      {viewMode === 'grid' ? (
+      {isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : viewMode === 'grid' ? (
         <BookGrid books={books} isLoading={isLoading} onAddBook={() => setIsAddOpen(true)} />
       ) : (
         <BookList books={books} isLoading={isLoading} onAddBook={() => setIsAddOpen(true)} />

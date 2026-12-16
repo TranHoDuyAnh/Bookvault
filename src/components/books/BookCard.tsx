@@ -50,7 +50,7 @@ export function BookCard({ book }: { book: MyLibraryItem }) {
         <div className="mt-3 space-y-2 pt-2.5 border-t border-border text-xs text-text-muted">
           {showProgress && (
             <div>
-              <div className="flex justify-between items-center text-[11px] mb-1 tabular-nums">
+              <div className="flex justify-between items-center text-xs mb-1 tabular-nums">
                 <span className="flex items-center gap-1 text-text-secondary">
                   <BookOpen className="h-3 w-3" />
                   {book.current_page}/{book.total_pages || '?'} tr
@@ -73,7 +73,7 @@ export function BookCard({ book }: { book: MyLibraryItem }) {
                 <span>{book.rating.toFixed(1)}</span>
               </div>
             ) : (
-              <span className="text-[11px] text-text-muted">Chưa đánh giá</span>
+              <span className="text-xs text-text-muted">Chưa đánh giá</span>
             )}
           </div>
         </div>

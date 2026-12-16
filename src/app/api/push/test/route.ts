@@ -48,7 +48,7 @@ export async function POST() {
       const res = await sendWebPush(sub, {
         title: 'HomeBase — Thông báo thử nghiệm',
         body: 'Kết nối thành công! Tất cả nhắc nhở từ HomeBase sẽ hiển thị tại đây.',
-        url: '/app/dashboard',
+        url: '/app/today',
         tag: 'homebase-test',
       });
 

@@ -119,12 +119,12 @@ export function ImportantDateCard({
               <Calendar className="h-3.5 w-3.5 text-text-muted shrink-0" />
               <span className="text-xs text-text-muted">{formattedDate}</span>
               {item.is_recurring && (
-                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                <Badge variant="outline" className="text-xs px-1.5 py-0">
                   Hàng năm
                 </Badge>
               )}
               {milestoneLabel && (
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
+                <Badge variant="secondary" className="text-xs px-1.5 py-0 font-medium">
                   {milestoneLabel}
                 </Badge>
               )}

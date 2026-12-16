@@ -10,6 +10,7 @@ import {
   getLibraryStats,
   type LibraryFilters,
 } from '@/services/library';
+import { updateBookProgress } from '@/services/reading';
 import { useUser } from './useUser';
 import type { UserBook, BookStatus } from '@/types/database';
 
@@ -104,6 +105,25 @@ export function useDeleteUserBook() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['library-stats'] });
+    },
+  });
+}
+
+/** Quick "+N pages" logging; also marks the book READ/READING like the detail page does. */
+export function useLogReadingProgress() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      userBookId: string;
+      currentPage: number;
+      totalPages?: number | null;
+      currentStatus?: BookStatus;
+    }) => updateBookProgress(input),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['library'] });
+      queryClient.invalidateQueries({ queryKey: ['library-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['book-detail', variables.userBookId] });
     },
   });
 }
