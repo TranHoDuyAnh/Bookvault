@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ChevronRight, Copy, Dumbbell, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { Activity, ChevronRight, Copy, Dumbbell, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import {
   useDeleteWorkoutTemplate,
   useOpenWorkout,
@@ -15,22 +15,22 @@ import {
 } from '@/hooks/useFitness';
 import { WEEKDAY_LABELS, fitnessDate, fitnessWeekDates, formatFitnessDate, formatFitnessTime, summarizeSets } from '@/lib/fitness';
 import { WORKOUT_PRESETS } from '@/lib/fitnessPresets';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { WeightCard } from '@/components/fitness/WeightCard';
 import { TemplateFormModal, type TemplateDraft } from '@/components/fitness/TemplateFormModal';
+import { WorkoutWeek, SLOT_LABEL } from '@/components/fitness/WorkoutWeek';
+import { WorkoutHero } from '@/components/fitness/WorkoutHero';
 import type { WorkoutTemplate } from '@/types/database';
 
-const SLOT_LABEL = { MORNING: 'Sáng', EVENING: 'Tối', ANY: '' } as const;
+const SLOT_ORDER = { MORNING: 0, ANY: 1, EVENING: 2 } as const;
 
 export default function FitnessPage() {
   const router = useRouter();
   const { data: templates = [], isLoading, isError, refetch } = useWorkoutTemplates();
-  const { data: open } = useOpenWorkout();
+  const { data: open, isLoading: openLoading } = useOpenWorkout();
   const { data: recent, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useRecentWorkouts(14);
   const saveTemplate = useSaveWorkoutTemplate();
   const deleteTemplate = useDeleteWorkoutTemplate();
@@ -48,9 +48,14 @@ export default function FitnessPage() {
     if (sessions) sessions.push(session);
     else historyByDate.set(session.session_date, [session]);
   }
-  const weekCount = week.reduce((count, date) => count + (historyByDate.get(date)?.length ?? 0), 0);
+  const completedToday = historyByDate.get(today) ?? [];
+  const upcoming = templates
+    .filter((template) => template.is_active && template.weekdays.includes(todayDow)
+      && !completedToday.some((session) => session.template_id === template.id))
+    .sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot])[0];
 
   const start = async (template: WorkoutTemplate) => {
+    if (startWorkout.isPending || openLoading) return;
     if (open) {
       toast.info('Bạn còn một buổi tập đang dở.');
       router.push(`/app/fitness/session/${open.id}`);
@@ -67,216 +72,155 @@ export default function FitnessPage() {
   const unusedPresets = WORKOUT_PRESETS.filter((p) => !templates.some((t) => t.name === p.name));
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Thể hình"
-        description={recent && `${weekCount} buổi đã tập tuần này`}
-        actions={
-          <Button size="sm" onClick={() => setEditing({ draft: null })}>
-            <Plus className="h-3.5 w-3.5" /> Buổi tập mới
-          </Button>
-        }
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-[clamp(1.65rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Thể hình</h1>
+        <Button variant="outline" onClick={() => setEditing({ draft: null })}>
+          <Plus aria-hidden="true" className="size-4" /> Buổi tập mới
+        </Button>
+      </header>
+
+      <WorkoutHero
+        today={today}
+        open={open}
+        upcoming={upcoming}
+        completed={completedToday[0]}
+        loading={isLoading || historyLoading || openLoading}
+        scheduleError={isError}
+        starting={startWorkout.isPending || openLoading}
+        onStart={start}
       />
 
-      {open && (
-        <Link
-          href={`/app/fitness/session/${open.id}`}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-primary/30 bg-accent px-4 py-3"
-        >
-          <span>
-            <span className="block text-sm font-semibold text-foreground">Đang tập dở: {open.name}</span>
-            <span className="block text-xs text-text-muted">
-              {formatFitnessDate(open.session_date)} · {formatFitnessTime(new Date(open.started_at))}
-            </span>
-          </span>
-          <Play className="h-5 w-5 text-primary" aria-hidden="true" />
-        </Link>
-      )}
-
-      {templates.some((t) => t.is_active && t.weekdays.length > 0) && (
-        <section aria-labelledby="schedule-title" className="rounded-xl border border-border bg-card p-4">
-          <h2 id="schedule-title" className="mb-2 text-base font-semibold text-foreground">Lịch tập tuần này</h2>
-          <ul className="divide-y divide-border">
-            {week.map((date, i) => {
-              const scheduled = templates.filter((t) => t.is_active && t.weekdays.includes(i + 1));
-              return (
-                <li key={date} className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]">
-                  <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                    <time dateTime={date} className="font-medium text-foreground">{formatFitnessDate(date)}</time>
-                    {date === today && <span className="text-xs font-medium text-primary">Hôm nay</span>}
-                  </div>
-                  {scheduled.length ? (
-                    <ul className="space-y-1 text-sm text-text-secondary">
-                      {scheduled.map((t) => {
-                        const completed = historyByDate.get(date)?.find((s) => s.template_id === t.id);
-                        const inProgress = open?.template_id === t.id && open.session_date === date;
-                        return (
-                          <li key={t.id} className="flex flex-wrap items-baseline gap-x-2">
-                            <Link
-                              href={completed || inProgress ? `/app/fitness/session/${completed?.id ?? open?.id}` : `#workout-${t.id}`}
-                              className="underline-offset-4 hover:underline"
-                            >
-                              {t.name}{SLOT_LABEL[t.slot] && ` · ${SLOT_LABEL[t.slot]}`}
-                            </Link>
-                            {completed && <span className="text-xs font-medium text-success">Đã tập</span>}
-                            {!completed && inProgress && <span className="text-xs font-medium text-primary">Đang tập</span>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : <span className="text-xs text-text-muted">Không có lịch tập</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {isError ? (
-        <ErrorState
-          title="Không tải được buổi tập"
-          description="Kiểm tra kết nối rồi thử lại."
-          onRetry={() => refetch()}
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-5">
+        <WorkoutWeek
+          week={week}
+          today={today}
+          templates={templates}
+          historyByDate={historyByDate}
+          open={open}
+          historyLoading={historyLoading}
+          historyError={historyError}
+          scheduleLoading={isLoading}
+          scheduleError={isError}
         />
-      ) : isLoading ? (
-        <Skeleton className="h-32 w-full" />
-      ) : templates.length === 0 ? (
-        <EmptyState
-          icon={<Dumbbell className="h-6 w-6 stroke-[1.5]" />}
-          title="Chưa có buổi tập nào"
-          description="Tạo buổi tập đầu tiên hoặc dùng mẫu dựa trên chương trình của bạn bên dưới."
-        />
-      ) : (
-        <section aria-label="Buổi tập" className="space-y-3">
-          {templates.map((t) => {
-            const isToday = t.is_active && t.weekdays.includes(todayDow);
-            return (
-              <article key={t.id} id={`workout-${t.id}`} className="scroll-mt-20 rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-foreground">{t.name}</h3>
-                    <p className="text-xs text-text-muted">
-                      {t.kind === 'CIRCUIT' ? `${t.rounds} vòng` : 'Tạ'} · {t.items.length} bài
-                      {SLOT_LABEL[t.slot] ? ` · ${SLOT_LABEL[t.slot]}` : ''}
-                      {t.weekdays.length > 0 && ` · ${t.weekdays.map((d) => WEEKDAY_LABELS[d]).join(' ')}`}
-                    </p>
-                    {isToday && (
-                      <span className="mt-1 inline-block rounded-full bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">
-                        Hôm nay
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0">
-                    <button
-                      type="button"
-                      aria-label={`Sửa ${t.name}`}
-                      onClick={() => setEditing({ id: t.id, draft: t })}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted active:bg-accent"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Nhân bản ${t.name}`}
-                      onClick={() => setEditing({ draft: { ...t, name: `${t.name} (bản sao)` } })}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted active:bg-accent"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Xoá ${t.name}`}
-                      onClick={() => setDeleting(t)}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted active:bg-destructive-subtle active:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                <Button className="mt-3 w-full" onClick={() => start(t)} disabled={startWorkout.isPending}>
-                  <Play className="h-4 w-4" /> Bắt đầu
-                </Button>
-              </article>
-            );
-          })}
-        </section>
-      )}
-
-      {!isError && unusedPresets.length > 0 && (
-        <section aria-label="Mẫu gợi ý" className="space-y-2">
-          <h2 className="text-sm font-semibold text-text-secondary">Mẫu theo chương trình của bạn</h2>
-          {unusedPresets.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              onClick={() => setEditing({ draft: p })}
-              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-dashed border-input px-4 py-3 text-left active:bg-accent"
-            >
-              <span>
-                <span className="block text-sm font-medium text-foreground">{p.name}</span>
-                <span className="block text-xs text-text-muted">
-                  {p.kind === 'CIRCUIT' ? `${p.rounds} vòng` : 'Tạ'} · {p.items.length} bài · chạm để xem và lưu
-                </span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
-            </button>
-          ))}
-        </section>
-      )}
-
-      <WeightCard />
-
-      <section aria-labelledby="history-title" className="rounded-xl border border-border bg-card p-4">
-        <h2 id="history-title" className="mb-2 text-base font-semibold text-foreground">
-          Lịch sử tập luyện
-        </h2>
-        {historyLoading ? (
-          <Skeleton className="h-24 w-full" />
-        ) : historyError ? (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted" role="alert">
-            Không tải được lịch sử tập luyện.
-            <Button size="sm" variant="outline" onClick={() => refetchHistory()}>Thử lại</Button>
-          </div>
-        ) : !recent || historyByDate.size === 0 ? (
-          <p className="text-sm text-text-muted">Chưa có buổi nào hoàn thành.</p>
-        ) : (
-          <div className="divide-y divide-border">
-            {Array.from(historyByDate).sort(([a], [b]) => b.localeCompare(a)).map(([date, sessions]) => (
-              <section key={date} className="py-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  <time dateTime={date}>{formatFitnessDate(date)}</time>
-                </h3>
-                <ul>
-                  {sessions.map((s) => {
-                    const sum = summarizeSets(recent.sets.filter((set) => set.session_id === s.id));
-                    const minutes = s.finished_at
-                      ? Math.max(1, Math.round((Date.parse(s.finished_at) - Date.parse(s.started_at)) / 60_000))
-                      : null;
-                    return (
-                      <li key={s.id}>
-                        <Link href={`/app/fitness/session/${s.id}`} className="flex items-center justify-between gap-3 rounded-md py-2 hover:bg-accent">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-foreground">{s.name}</p>
-                            <p className="text-xs tabular-nums text-text-muted">
-                              <time dateTime={s.started_at}>{formatFitnessTime(new Date(s.started_at))}</time>
-                              {minutes !== null && ` · ${minutes} phút`}
+        <WeightCard />
+        <section aria-labelledby="history-title" className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5">
+          <h2 id="history-title" className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
+            <Activity aria-hidden="true" className="size-4 text-text-muted" /> Lịch sử tập luyện
+          </h2>
+          {historyLoading ? (
+            <Skeleton className="h-24 w-full" />
+          ) : historyError ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted" role="alert">
+              Không tải được lịch sử tập luyện.
+              <Button size="sm" variant="outline" onClick={() => refetchHistory()}>Thử lại</Button>
+            </div>
+          ) : !recent || historyByDate.size === 0 ? (
+            <p className="text-sm text-text-muted">Chưa có buổi nào hoàn thành.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {Array.from(historyByDate).sort(([a], [b]) => b.localeCompare(a)).map(([date, sessions]) => (
+                <section key={date} className="py-2.5 first:pt-0">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    <time dateTime={date}>{formatFitnessDate(date)}</time>
+                  </h3>
+                  <ul>
+                    {sessions.map((s) => {
+                      const sum = summarizeSets(recent.sets.filter((set) => set.session_id === s.id));
+                      const minutes = s.finished_at
+                        ? Math.max(1, Math.round((Date.parse(s.finished_at) - Date.parse(s.started_at)) / 60_000))
+                        : null;
+                      return (
+                        <li key={s.id}>
+                          <Link href={`/app/fitness/session/${s.id}`} className="flex min-h-12 items-center justify-between gap-2 rounded-lg py-2 hover:bg-accent">
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-foreground">{s.name}</p>
+                              <p className="text-xs tabular-nums text-text-muted">
+                                <time dateTime={s.started_at}>{formatFitnessTime(new Date(s.started_at))}</time>
+                                {minutes !== null && ` · ${minutes} phút`}
+                              </p>
+                            </div>
+                            <p className="ml-auto shrink-0 text-right text-xs tabular-nums text-text-secondary">
+                              {sum.totalSets} set
+                              {sum.volumeKg > 0 && <span className="block text-text-muted">{sum.volumeKg.toLocaleString('vi-VN')} kg tổng tạ</span>}
                             </p>
-                          </div>
-                          <p className="ml-auto shrink-0 text-right text-xs tabular-nums text-text-secondary">
-                            {sum.totalSets} set
-                            {sum.volumeKg > 0 && <span className="block text-text-muted">{sum.volumeKg.toLocaleString('vi-VN')} kg tổng tạ</span>}
-                          </p>
-                          <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-muted" />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-        )}
-      </section>
+                            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-muted" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section id="workout-library" aria-labelledby="workout-library-title" className="min-w-0 scroll-mt-20 rounded-3xl border border-border bg-card p-4 sm:p-5">
+          <h2 id="workout-library-title" className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
+            <Dumbbell aria-hidden="true" className="size-4 text-text-muted" /> Buổi tập của bạn
+          </h2>
+          {isError ? (
+            <ErrorState title="Không tải được buổi tập" onRetry={() => refetch()} />
+          ) : isLoading ? (
+            <Skeleton className="h-24 w-full" />
+          ) : templates.length === 0 ? (
+            <p className="text-sm text-text-muted">Chưa có mẫu đã lưu. Tạo buổi tập mới hoặc chọn một mẫu bên dưới.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {templates.map((template) => (
+                <li key={template.id} id={`workout-${template.id}`} className="scroll-mt-20 space-y-1 py-2.5 first:pt-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 py-1">
+                      <h3 className="break-words text-sm font-semibold text-foreground">{template.name}</h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+                        {[
+                          template.kind === 'CIRCUIT' ? `${template.rounds} vòng` : 'Tập tạ',
+                          `${template.items.length} bài`,
+                          SLOT_LABEL[template.slot],
+                          template.weekdays.map((day) => WEEKDAY_LABELS[day]).join(', '),
+                        ].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => start(template)} disabled={startWorkout.isPending || openLoading}>
+                      <Play aria-hidden="true" className="size-3.5" /> Bắt đầu
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-x-1">
+                    <Button size="sm" variant="ghost" aria-label={`Sửa ${template.name}`} onClick={() => setEditing({ id: template.id, draft: template })}>
+                      <Pencil aria-hidden="true" className="size-3.5" /> Sửa
+                    </Button>
+                    <Button size="sm" variant="ghost" aria-label={`Nhân bản ${template.name}`} onClick={() => setEditing({ draft: { ...template, name: `${template.name} (bản sao)` } })}>
+                      <Copy aria-hidden="true" className="size-3.5" /> Nhân bản
+                    </Button>
+                    <Button size="sm" variant="ghost" aria-label={`Xoá ${template.name}`} onClick={() => setDeleting(template)}>
+                      <Trash2 aria-hidden="true" className="size-3.5" /> Xoá
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!isLoading && !isError && unusedPresets.length > 0 && (
+            <div className="mt-3 border-t border-border pt-3">
+              <h3 className="mb-2 text-xs font-semibold text-text-muted">Mẫu gợi ý</h3>
+              <ul className="space-y-1.5">
+                {unusedPresets.map((preset) => (
+                  <li key={preset.key}>
+                    <button type="button" onClick={() => setEditing({ draft: preset })} className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-xl bg-secondary px-3 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+                      <span>
+                        <span className="block text-sm font-medium text-foreground">{preset.name}</span>
+                        <span className="block text-xs text-text-muted">{preset.items.length} bài · {preset.kind === 'CIRCUIT' ? `${preset.rounds} vòng` : 'Tập tạ'}</span>
+                      </span>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text-muted" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      </div>
 
       <TemplateFormModal
         isOpen={!!editing}

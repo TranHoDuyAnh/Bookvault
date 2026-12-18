@@ -1,76 +1,95 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { ChevronRight, Plus, Weight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBodyMetrics, useRecordWeight } from '@/hooks/useFitness';
 import {
   fitnessDate, formatFitnessDate, formatFitnessTime, groupWeightByDate, movingAverage,
-  shiftFitnessDate, WEIGHT_HISTORY_DAYS,
+  shiftFitnessDate, WEIGHT_HISTORY_DAYS, type DatedValue,
 } from '@/lib/fitness';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-const INPUT_CLASS = 'h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base text-foreground md:text-sm';
+const INPUT_CLASS = 'h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-base text-foreground';
 const weightFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
-function WeightChart({ raw, trend }: { raw: { date: string; value: number }[]; trend: { date: string; value: number }[] }) {
-  const W = 320;
-  const H = 96;
-  const PAD = 8;
-
-  const values = [...raw, ...trend].map((p) => p.value);
+function WeightChart({ daily, trend }: { daily: DatedValue[]; trend: DatedValue[] }) {
+  const width = 360;
+  const height = 86;
+  const pad = 6;
+  const values = [...daily, ...trend].map((point) => point.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = Math.max(0.5, max - min);
+  const first = daily[0].date;
+  const last = daily[daily.length - 1].date;
+  const start = Date.parse(first);
+  const duration = Date.parse(last) - start;
 
-  const first = raw[0].date;
-  const last = raw[raw.length - 1].date;
-  const t0 = Date.parse(first);
-  const t1 = Date.parse(last);
-  const range = Math.max(1, t1 - t0);
-
-  const x = (date: string) => PAD + ((Date.parse(date) - t0) / range) * (W - PAD * 2);
-  const y = (v: number) => H - PAD - ((v - min) / span) * (H - PAD * 2);
-
-  const line = trend.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const x = (date: string) => pad + ((Date.parse(date) - start) / duration) * (width - pad * 2);
+  const y = (value: number) => (height / 2) - ((value - (min + max) / 2) / span) * (height - pad * 2);
+  const line = trend.map((point, i) => `${i === 0 ? 'M' : 'L'}${x(point.date)},${y(point.value)}`).join(' ');
+  const fill = `${line} L${x(last)},${height} H${x(first)} Z`;
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-24 w-full"
-      role="img"
-      aria-label={`Biểu đồ cân nặng từ ${min.toFixed(1)} đến ${max.toFixed(1)} kg`}
-    >
-      {raw.map((p) => (
-        <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r="2.5" className="fill-text-disabled" />
-      ))}
-      {trend.length > 1 && <path d={line} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />}
-    </svg>
+    <figure>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="block h-[4.5rem] w-full text-primary"
+        role="img"
+        aria-label={`Cân nặng từ ${shortDate(first)} đến ${shortDate(last)}, trong khoảng ${weightFormat.format(min)} đến ${weightFormat.format(max)} kg`}
+      >
+        <defs>
+          <linearGradient id="weight-trend-fill" x2="0" y2="1">
+            <stop stopColor="currentColor" stopOpacity=".22" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`M0 ${height / 2} H${width}`} fill="none" strokeDasharray="3 4" className="stroke-border" />
+        <path d={fill} fill="url(#weight-trend-fill)" />
+        <path d={line} fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-primary" />
+        {daily.map((point) => (
+          <circle key={point.date} cx={x(point.date)} cy={y(point.value)} r="2.7" className="fill-text-muted">
+            <title>{shortDate(point.date)} · {weightFormat.format(point.value)} kg</title>
+          </circle>
+        ))}
+      </svg>
+      <figcaption className="mt-1 flex items-center justify-between gap-2 text-[11px] tabular-nums text-text-muted">
+        <time dateTime={first}>{shortDate(first)}</time>
+        <span>Đường trung bình 7 ngày</span>
+        <time dateTime={last}>{shortDate(last)}</time>
+      </figcaption>
+    </figure>
   );
 }
 
 export function WeightCard() {
   const { data: metrics, isLoading, isError, refetch } = useBodyMetrics();
   const record = useRecordWeight();
+  const [panel, setPanel] = useState<'entry' | 'history' | null>(null);
   const [input, setInput] = useState('');
   const [measuredAt, setMeasuredAt] = useState<string | null>(null);
-  const [visibleDays, setVisibleDays] = useState(7);
 
-  const now = new Date();
-  const today = fitnessDate(now);
-  const earliest = shiftFitnessDate(today, -WEIGHT_HISTORY_DAYS);
-  const currentDateTime = `${today}T${formatFitnessTime(now)}`;
   const days = useMemo(() => groupWeightByDate(metrics ?? []), [metrics]);
   const points = useMemo(() => days.map(({ date, value }) => ({ date, value })).reverse(), [days]);
   const trend = useMemo(() => movingAverage(points, 7), [points]);
-
   const latest = days[0]?.entries[0];
   const latestTrend = trend.at(-1)?.value;
-  const weekAgo = trend.length > 1 ? trend.filter((p) => Date.parse(today) - Date.parse(p.date) >= 6 * 86_400_000).at(-1)?.value : undefined;
-  const delta = latestTrend !== undefined && weekAgo !== undefined ? Math.round((latestTrend - weekAgo) * 10) / 10 : null;
+  const now = new Date();
+  const today = fitnessDate(now);
+  const earliest = shiftFitnessDate(today, -WEIGHT_HISTORY_DAYS);
 
-  const save = async (e: React.FormEvent) => {
+  const closePanel = () => {
+    if (!record.isPending) setPanel(null);
+  };
+
+  const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (record.isPending) return;
     const kg = Number(input.replace(',', '.'));
     if (!Number.isFinite(kg) || kg < 20 || kg > 400) {
       toast.error('Nhập cân nặng hợp lệ (kg).');
@@ -86,6 +105,7 @@ export function WeightCard() {
       await record.mutateAsync({ measuredAt: date, weightKg: Math.round(kg * 100) / 100 });
       setInput('');
       setMeasuredAt(null);
+      setPanel(null);
       toast.success('Đã lưu cân nặng.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không lưu được.');
@@ -93,117 +113,133 @@ export function WeightCard() {
   };
 
   return (
-    <section aria-labelledby="weight-title" className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="weight-title" className="text-base font-semibold text-foreground">
-            Cân nặng
-          </h2>
-          {latest && (
-            <div className="mt-0.5">
-              <p className="text-sm text-text-secondary">
-                <span className="text-2xl font-semibold tabular-nums text-foreground">{weightFormat.format(Number(latest.weight_kg))}</span> kg
-              </p>
-              <p className="text-xs text-text-muted">
-                <time dateTime={latest.metric_date}>{formatFitnessDate(latest.metric_date)}</time>
-                {latest.measured_at && (
-                  <> · <time dateTime={latest.measured_at}>{formatFitnessTime(new Date(latest.measured_at))}</time></>
-                )}
-              </p>
+    <section aria-labelledby="weight-title" className="min-w-0 self-stretch rounded-3xl border border-border bg-card p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="weight-title" className="flex items-center gap-2 text-base font-bold text-foreground">
+          <Weight aria-hidden="true" className="size-4 text-text-muted" /> Cân nặng
+        </h2>
+        <Button variant="secondary" size="sm" onClick={() => setPanel('entry')}>
+          <Plus aria-hidden="true" className="size-4" /> Ghi cân
+        </Button>
+      </div>
+
+      {latest ? (
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <div>
+            <p className="text-sm text-text-secondary">
+              <span className="text-[2.35rem] font-bold leading-none tracking-[-0.065em] tabular-nums text-foreground">{weightFormat.format(Number(latest.weight_kg))}</span> kg
+            </p>
+            <p className="mt-1.5 text-xs text-text-muted">
+              <time dateTime={latest.metric_date}>{formatFitnessDate(latest.metric_date)}</time>
+              {latest.measured_at && (
+                <> · <time dateTime={latest.measured_at}>{formatFitnessTime(new Date(latest.measured_at))}</time></>
+              )}
+            </p>
+          </div>
+          {latestTrend !== undefined && points.length > 1 && (
+            <div className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs text-text-secondary">
+              <span className="font-semibold tabular-nums text-foreground">{weightFormat.format(latestTrend)} kg</span> · TB 7 ngày
             </div>
           )}
         </div>
-        {delta !== null && (
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium tabular-nums text-text-secondary">
-            {delta > 0 ? '+' : ''}
-            {delta} kg / tuần
-          </span>
-        )}
-      </div>
+      ) : isLoading ? (
+        <Skeleton className="h-20 w-full" />
+      ) : !isError && (
+        <p className="py-4 text-sm text-text-muted">Chưa có lần cân nào.</p>
+      )}
 
-      {isLoading ? (
-        <Skeleton className="mt-3 h-24 w-full" />
-      ) : isError ? (
+      {points.length >= 2 && (
+        <div className="mt-4"><WeightChart daily={points.slice(-45)} trend={trend.slice(-45)} /></div>
+      )}
+      {isError && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text-muted">
           Không tải được lịch sử cân.
           <Button variant="outline" size="sm" onClick={() => refetch()}>Thử lại</Button>
         </div>
-      ) : null}
-
-      <form onSubmit={save} className="mt-4 space-y-2">
-        <label htmlFor="weight-input" className="text-sm font-medium text-foreground">Cân nặng (kg)</label>
-        <div className="flex items-center gap-2">
-          <input
-            id="weight-input"
-            inputMode="decimal"
-            value={input}
-            onChange={(e) => setInput(e.target.value.replace(/[^\d.,]/g, ''))}
-            placeholder="Ví dụ 70,5"
-            className={INPUT_CLASS}
-          />
-          <Button className="shrink-0" type="submit" disabled={!input || record.isPending}>
-            Lưu lần cân
-          </Button>
-        </div>
-        {measuredAt !== null && (
-          <div className="space-y-1">
-            <label htmlFor="weight-time" className="text-sm font-medium text-foreground">Ngày giờ cân (giờ Việt Nam)</label>
-            <input
-              id="weight-time"
-              type="datetime-local"
-              value={measuredAt}
-              min={`${earliest}T00:00`}
-              required
-              onChange={(e) => setMeasuredAt(e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-text-muted">
-          {measuredAt === null && <span>Tự ghi ngày giờ lúc lưu (giờ Việt Nam)</span>}
-          <button
-            type="button"
-            className="min-h-10 font-medium text-primary underline underline-offset-4"
-            onClick={() => setMeasuredAt(measuredAt === null ? currentDateTime : null)}
-          >
-            {measuredAt === null ? 'Chọn ngày giờ cân' : 'Dùng ngày giờ lúc lưu'}
-          </button>
-        </div>
-      </form>
-
-      {points.length >= 2 && (
-        <div className="mt-3 border-t border-border pt-3">
-          <WeightChart raw={points.slice(-45)} trend={trend.slice(-45)} />
-          <p className="text-xs text-text-muted">Chấm là trung bình từng ngày, đường là trung bình 7 ngày ({latestTrend?.toFixed(1)} kg).</p>
-        </div>
+      )}
+      {latest && (
+        <button
+          type="button"
+          onClick={() => setPanel('history')}
+          className="mt-3 flex min-h-11 w-full cursor-pointer items-center gap-2 border-t border-border pt-2 text-left text-sm font-medium text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="flex-1">Lịch sử cân nặng</span>
+          <span className="text-right text-xs font-normal text-text-muted">{days[0].entries.length} lần ngày {shortDate(latest.metric_date)}</span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text-muted" />
+        </button>
       )}
 
-      <div className="mt-4 border-t border-border pt-3">
-        <h3 className="text-sm font-semibold text-foreground">Lịch sử cân nặng</h3>
-        {!isLoading && !isError && days.length === 0 && <p className="mt-2 text-sm text-text-muted">Chưa có lần cân nào.</p>}
-        <ul className="divide-y divide-border">
-          {days.slice(0, visibleDays).map(({ date, entries }) => (
-            <li key={date} className="py-2.5">
-              <time dateTime={date} className="text-sm font-medium text-foreground">{formatFitnessDate(date)}</time>
-              <ul className="mt-1 space-y-1">
-                {entries.map((entry) => (
-                  <li key={entry.id} className="flex items-center justify-between gap-3 text-sm tabular-nums">
-                    {entry.measured_at ? (
-                      <time dateTime={entry.measured_at} className="text-text-secondary">{formatFitnessTime(new Date(entry.measured_at))}</time>
-                    ) : <span className="text-text-muted">Không có giờ cân</span>}
-                    <span className="font-semibold text-foreground">{weightFormat.format(Number(entry.weight_kg))} kg</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-        {visibleDays < days.length && (
-          <Button variant="outline" size="sm" className="mt-2" onClick={() => setVisibleDays(visibleDays + 7)}>
-            Xem các ngày trước
-          </Button>
-        )}
-      </div>
+      {panel === 'entry' && (
+        <Modal isOpen onClose={closePanel} title="Ghi cân nặng" maxWidth="sm">
+          <form onSubmit={save} className="space-y-3">
+            <div className="space-y-1">
+              <label htmlFor="weight-input" className="text-sm font-medium text-foreground">Cân nặng (kg)</label>
+              <input
+                id="weight-input"
+                inputMode="decimal"
+                value={input}
+                onChange={(e) => setInput(e.target.value.replace(/[^\d.,]/g, ''))}
+                placeholder="Ví dụ 70,5"
+                disabled={record.isPending}
+                className={INPUT_CLASS}
+              />
+            </div>
+            {measuredAt !== null ? (
+              <div className="space-y-1">
+                <label htmlFor="weight-time" className="text-sm font-medium text-foreground">Ngày giờ cân (giờ Việt Nam)</label>
+                <input
+                  id="weight-time"
+                  type="datetime-local"
+                  value={measuredAt}
+                  min={`${earliest}T00:00`}
+                  required
+                  disabled={record.isPending}
+                  onChange={(e) => setMeasuredAt(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            ) : (
+              <p className="text-xs text-text-muted">Tự ghi ngày giờ lúc lưu (giờ Việt Nam).</p>
+            )}
+            <button
+              type="button"
+              disabled={record.isPending}
+              className="min-h-10 cursor-pointer text-sm font-medium text-primary underline underline-offset-4"
+              onClick={() => {
+                const current = new Date();
+                setMeasuredAt(measuredAt === null ? `${fitnessDate(current)}T${formatFitnessTime(current)}` : null);
+              }}
+            >
+              {measuredAt === null ? 'Chọn ngày giờ cân' : 'Dùng ngày giờ lúc lưu'}
+            </button>
+            <Button className="w-full" type="submit" disabled={!input || record.isPending}>
+              {record.isPending ? 'Đang lưu…' : 'Lưu lần cân'}
+            </Button>
+          </form>
+        </Modal>
+      )}
+
+      {panel === 'history' && (
+        <Modal isOpen onClose={closePanel} title="Lịch sử cân nặng" maxWidth="sm">
+          <ul className="divide-y divide-border">
+            {days.map(({ date, entries }) => (
+              <li key={date} className="py-3 first:pt-0">
+                <time dateTime={date} className="text-sm font-semibold text-foreground">{formatFitnessDate(date)}</time>
+                <ul className="mt-1.5 space-y-1">
+                  {entries.map((entry) => (
+                    <li key={entry.id} className="flex items-center justify-between gap-3 text-sm tabular-nums">
+                      {entry.measured_at ? (
+                        <time dateTime={entry.measured_at} className="text-text-secondary">{formatFitnessTime(new Date(entry.measured_at))}</time>
+                      ) : <span className="text-text-muted">Không có giờ cân</span>}
+                      <span className="font-semibold text-foreground">{weightFormat.format(Number(entry.weight_kg))} kg</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
     </section>
   );
 }
