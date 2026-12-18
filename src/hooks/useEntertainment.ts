@@ -1,23 +1,17 @@
 'use client';
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getMediaEntries, createMediaEntry, updateMediaEntry, deleteMediaEntry, getMediaStats } from '@/services/entertainment';
+import { getMediaEntries, createMediaEntry, updateMediaEntry, deleteMediaEntry } from '@/services/entertainment';
 import { useUser } from './useUser';
-import type { MediaEntry, MediaType, MediaStatus } from '@/types/database';
+import type { MediaEntry } from '@/types/database';
 
-export function useMediaEntries(filters?: { type?: MediaType | 'ALL'; status?: MediaStatus | 'ALL' }) {
+const mediaKey = (userId?: string) => ['media-entries', userId] as const;
+
+export function useMediaEntries() {
   const { user } = useUser();
   return useQuery({
-    queryKey: ['media-entries', user?.id, filters],
-    queryFn: () => (user?.id ? getMediaEntries(user.id, filters) : Promise.resolve([])),
-    enabled: !!user?.id,
-  });
-}
-
-export function useMediaStats() {
-  const { user } = useUser();
-  return useQuery({
-    queryKey: ['media-stats', user?.id],
-    queryFn: () => (user?.id ? getMediaStats(user.id) : Promise.resolve(null)),
+    queryKey: mediaKey(user?.id),
+    queryFn: () => (user?.id ? getMediaEntries(user.id) : Promise.resolve([])),
     enabled: !!user?.id,
   });
 }
@@ -30,9 +24,11 @@ export function useCreateMediaEntry() {
       if (!user) throw new Error('Bạn cần đăng nhập.');
       return createMediaEntry({ ...data, user_id: user.id });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['media-entries'] });
-      queryClient.invalidateQueries({ queryKey: ['media-stats'] });
+    onSuccess: async (entry) => {
+      const queryKey = mediaKey(entry.user_id);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MediaEntry[]>(queryKey, (current) => [entry, ...(current ?? []).filter((item) => item.id !== entry.id)]);
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 }
@@ -40,25 +36,26 @@ export function useCreateMediaEntry() {
 export function useUpdateMediaEntry() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Partial<MediaEntry> }) => {
-      return updateMediaEntry(id, updates);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['media-entries'] });
-      queryClient.invalidateQueries({ queryKey: ['media-stats'] });
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<MediaEntry> }) => updateMediaEntry(id, updates),
+    onSuccess: async (entry) => {
+      const queryKey = mediaKey(entry.user_id);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MediaEntry[]>(queryKey, (current) => current?.map((item) => item.id === entry.id ? entry : item));
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 }
 
 export function useDeleteMediaEntry() {
   const queryClient = useQueryClient();
+  const { user } = useUser();
   return useMutation({
-    mutationFn: async (id: string) => {
-      return deleteMediaEntry(id);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['media-entries'] });
-      queryClient.invalidateQueries({ queryKey: ['media-stats'] });
+    mutationFn: (id: string) => deleteMediaEntry(id),
+    onSuccess: async (_, id) => {
+      const queryKey = mediaKey(user?.id);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MediaEntry[]>(queryKey, (current) => current?.filter((item) => item.id !== id));
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

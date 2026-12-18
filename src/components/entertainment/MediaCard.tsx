@@ -1,134 +1,66 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Trash2, Edit2, Star } from 'lucide-react';
-import { useDeleteMediaEntry } from '@/hooks/useEntertainment';
-import { EditMediaModal } from './EditMediaModal';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { Badge } from '@/components/ui/Badge';
-import type { MediaEntry } from '@/types/database';
-import { toast } from 'sonner';
+import { useState } from 'react';
+import { Clapperboard, Film, Gamepad2, Headphones, Star, Tv, Video } from 'lucide-react';
+import { MEDIA_STATUSES, MEDIA_TYPES, formatMediaDate } from '@/lib/entertainment';
+import { cn } from '@/lib/utils';
+import type { MediaEntry, MediaType } from '@/types/database';
 
-const TYPE_EMOJIS: Record<string, string> = {
-  MOVIE: '🎬',
-  SERIES: '📺',
-  GAME: '🎮',
-  PODCAST: '🎙️',
-  ANIME: '⛩️',
-  DOCUMENTARY: '🎥',
-};
+const POSTER_STYLES = {
+  MOVIE: { Icon: Clapperboard, color: 'from-[#722c3d] to-[#21101b]' },
+  SERIES: { Icon: Tv, color: 'from-[#384c78] to-[#191b3c]' },
+  ANIME: { Icon: Film, color: 'from-[#72405f] to-[#291f45]' },
+  GAME: { Icon: Gamepad2, color: 'from-[#1b675d] to-[#102b31]' },
+  PODCAST: { Icon: Headphones, color: 'from-[#986039] to-[#41233a]' },
+  DOCUMENTARY: { Icon: Video, color: 'from-[#73602f] to-[#41301f]' },
+} satisfies Record<MediaType, { Icon: typeof Film; color: string }>;
 
-const TYPE_LABELS: Record<string, string> = {
-  MOVIE: 'Phim',
-  SERIES: 'Series',
-  GAME: 'Game',
-  PODCAST: 'Podcast',
-  ANIME: 'Anime',
-  DOCUMENTARY: 'Tài liệu',
-};
-
-const STATUS_BADGE: Record<string, { label: string; variant: 'info' | 'warning' | 'success' | 'destructive' | 'secondary' }> = {
-  WISHLIST: { label: 'Muốn xem', variant: 'info' },
-  IN_PROGRESS: { label: 'Đang xem/chơi', variant: 'warning' },
-  COMPLETED: { label: 'Đã xong', variant: 'success' },
-  DROPPED: { label: 'Bỏ dở', variant: 'destructive' },
-};
-
-export function MediaCard({ item }: { item: MediaEntry }) {
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const deleteMutation = useDeleteMediaEntry();
-
-  const handleDelete = async () => {
-    try {
-      await deleteMutation.mutateAsync(item.id);
-      toast.success('Đã xoá!');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi khi xoá.';
-      toast.error(message);
-    }
-  };
-
-  const statusInfo = STATUS_BADGE[item.status] || { label: item.status, variant: 'secondary' as const };
-
+export function MediaPoster({ item, className }: { item: MediaEntry; className?: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const { Icon, color } = POSTER_STYLES[item.media_type];
+  const coverUrl = item.poster_url === failedUrl ? null : item.poster_url;
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-2xs space-y-3 flex flex-col h-full">
-      <div className="flex gap-3.5">
-        <div className="w-18 h-26 shrink-0 rounded-md overflow-hidden bg-secondary border border-border flex items-center justify-center">
-          {item.poster_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.poster_url} alt={item.title} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-3xl">{TYPE_EMOJIS[item.media_type] || '🎬'}</span>
-          )}
-        </div>
-        <div className="flex-1 min-w-0 flex flex-col">
-          <div className="flex flex-wrap gap-1.5 items-start mb-1.5">
-            <Badge variant="outline">{TYPE_LABELS[item.media_type] || item.media_type}</Badge>
-            <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
-          </div>
-          <h3 className="font-semibold text-base text-foreground leading-snug truncate">
-            {item.title}{' '}
-            {item.release_year && (
-              <span className="text-text-muted text-xs font-normal tabular-nums">
-                ({item.release_year})
+    <div className={cn('relative isolate grid aspect-[3/4] shrink-0 place-items-center overflow-hidden rounded-2xl bg-linear-to-br text-white', color, className)}>
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_28%_5%,#ffffff30,transparent_60%)]" />
+      <div aria-hidden="true" className="absolute inset-[11%] rounded-[38%] border border-white/15" />
+      <div aria-hidden="true" className="absolute inset-[21%] rounded-[38%] border border-white/20" />
+      <Icon aria-hidden="true" className="size-[28%] stroke-[1.25] text-white/80" />
+      {coverUrl && (
+        // Users can enter arbitrary poster hosts. Load the existing URL directly.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={coverUrl} alt="" loading="lazy" onError={() => setFailedUrl(coverUrl)} className="absolute inset-0 size-full object-cover" />
+      )}
+    </div>
+  );
+}
+
+export function MediaCard({ item, onOpen }: { item: MediaEntry; onOpen: () => void }) {
+  const label = MEDIA_STATUSES[item.status];
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${item.title} · ${label}`}
+        className="group block w-full cursor-pointer rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      >
+        <div className="relative overflow-hidden rounded-2xl">
+          <MediaPoster item={item} className="transition-transform duration-300 motion-safe:group-hover:scale-[1.045]" />
+          <span className="absolute inset-x-2 bottom-2 flex items-end justify-between gap-1">
+            <span className="min-w-0 rounded-md bg-black/80 px-2 py-1 text-[10px] font-semibold leading-tight text-white">{label}</span>
+            {item.rating !== null && item.rating > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-black/80 px-1.5 py-1 text-[11px] font-semibold tabular-nums text-amber-200">
+                <Star aria-label="Sao" className="size-3 fill-current" /> {item.rating}
               </span>
             )}
-          </h3>
-          {item.director_creator && (
-            <p className="text-xs text-text-muted mt-0.5 truncate">{item.director_creator}</p>
-          )}
-          {item.platform && (
-            <p className="text-xs text-text-muted truncate">Nền tảng: {item.platform}</p>
-          )}
-          {item.rating ? (
-            <div className="mt-auto pt-2 flex gap-0.5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  className={`h-3.5 w-3.5 ${
-                    i < item.rating! ? 'text-warning fill-warning' : 'text-text-disabled'
-                  }`}
-                />
-              ))}
-            </div>
-          ) : null}
+          </span>
         </div>
-      </div>
-
-      <div className="flex items-center justify-end gap-1 pt-2 border-t border-border mt-auto">
-        <button
-          type="button"
-          onClick={() => setIsEditOpen(true)}
-          className="p-1.5 rounded-md text-text-muted hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
-          aria-label="Chỉnh sửa"
-        >
-          <Edit2 className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsDeleteOpen(true)}
-          className="p-1.5 rounded-md text-text-muted hover:bg-destructive-subtle hover:text-destructive transition-colors cursor-pointer"
-          aria-label="Xoá"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      {isEditOpen && (
-        <EditMediaModal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} item={item} />
-      )}
-
-      <ConfirmDialog
-        isOpen={isDeleteOpen}
-        onClose={() => setIsDeleteOpen(false)}
-        onConfirm={handleDelete}
-        title="Xoá mục giải trí?"
-        description={`Bạn có chắc muốn xoá "${item.title}"?`}
-        confirmText="Xoá"
-        isDestructive
-        isLoading={deleteMutation.isPending}
-      />
-    </div>
+        <span className="mt-2 block line-clamp-2 text-sm font-bold leading-snug text-foreground">{item.title}</span>
+        <span className="mt-0.5 block text-xs text-text-muted">{[MEDIA_TYPES[item.media_type], item.release_year].filter(Boolean).join(' · ')}</span>
+        {item.status === 'COMPLETED' && item.finished_at && (
+          <time dateTime={item.finished_at} className="mt-0.5 block text-xs tabular-nums text-text-muted">{formatMediaDate(item.finished_at)}</time>
+        )}
+      </button>
+    </li>
   );
 }
