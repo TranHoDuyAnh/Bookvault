@@ -3,8 +3,13 @@ import { describe, it } from 'node:test';
 import {
   countSessionsThisWeek,
   estimateOneRepMax,
+  fitnessDate,
+  fitnessWeekDates,
+  formatFitnessDate,
+  formatFitnessTime,
   formatSeconds,
   formatTarget,
+  groupWeightByDate,
   isoWeekday,
   isPersonalRecord,
   movingAverage,
@@ -12,7 +17,7 @@ import {
   summarizeSets,
 } from '../fitness.ts';
 import { WORKOUT_PRESETS } from '../fitnessPresets.ts';
-import type { WorkoutItem } from '../../types/database.ts';
+import type { BodyMetric, WorkoutItem } from '../../types/database.ts';
 
 const squat: WorkoutItem = {
   name: 'Dumbbell Squat',
@@ -46,6 +51,35 @@ describe('formatting', () => {
     assert.equal(formatTarget(squat, 'STRENGTH'), '3 × 12–15');
     assert.equal(formatTarget({ ...squat, sets: 1, repMin: 50, repMax: 50 }, 'CIRCUIT'), '50 lần');
     assert.equal(formatTarget({ ...squat, repMin: null, repMax: null, seconds: 120, sets: 1 }, 'CIRCUIT'), '2 phút');
+  });
+});
+
+describe('fitness dates', () => {
+  it('uses Vietnam time when the UTC date and workout date differ', () => {
+    const start = new Date('2026-12-13T23:15:00Z');
+    assert.equal(fitnessDate(start), '2026-12-14');
+    assert.equal(formatFitnessTime(start), '06:15');
+    assert.match(formatFitnessDate('2026-12-14'), /Thứ Hai.*14\/12\/2026/i);
+    const week = fitnessWeekDates('2026-12-14');
+    assert.equal(week[0], '2026-12-14');
+    assert.equal(week[6], '2026-12-20');
+    assert.deepEqual(fitnessWeekDates('2026-12-20'), week);
+  });
+
+  it('keeps morning and evening readings and gives each day equal weight in the trend', () => {
+    const reading = (id: string, date: string, kg: number | null, measuredAt: string | null): BodyMetric => ({
+      id, user_id: 'user', metric_date: date, weight_kg: kg, measured_at: measuredAt,
+      waist_cm: null, notes: null, created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
+    });
+    const days = groupWeightByDate([
+      reading('morning', '2026-12-15', 70, '2026-12-14T23:15:00Z'),
+      reading('legacy', '2026-12-14', 72, null),
+      reading('evening', '2026-12-15', 71, '2026-12-15T13:30:00Z'),
+      reading('waist', '2026-12-16', null, null),
+    ]);
+    assert.deepEqual(days.map((day) => day.entries.map((entry) => entry.id)), [['evening', 'morning'], ['legacy']]);
+    assert.equal(days[1].entries[0].measured_at, null);
+    assert.equal(movingAverage(days).at(-1)?.value, 71.25);
   });
 });
 

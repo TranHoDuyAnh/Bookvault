@@ -14,10 +14,10 @@ import {
   getSessionSets,
   getWorkoutSession,
   getWorkoutTemplates,
+  recordWeight,
   saveWorkoutSet,
   startWorkoutSession,
   updateWorkoutTemplate,
-  upsertBodyMetric,
   type SaveSetInput,
   type TemplateInput,
 } from '@/services/fitness';
@@ -172,13 +172,13 @@ export function useBodyMetrics() {
   });
 }
 
-export function useUpsertBodyMetric() {
+export function useRecordWeight() {
   const queryClient = useQueryClient();
   const { user } = useUser();
   return useMutation({
-    mutationFn: async (input: { date: string; weightKg?: number | null; waistCm?: number | null }) => {
+    mutationFn: async (input: { measuredAt: Date; weightKg: number }) => {
       if (!user) throw new Error('Bạn cần đăng nhập.');
-      return upsertBodyMetric({ ...input, userId: user.id });
+      return recordWeight({ ...input, userId: user.id });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['body-metrics'] }),
   });

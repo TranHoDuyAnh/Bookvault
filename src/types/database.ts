@@ -307,6 +307,7 @@ export interface BodyMetric {
   id: string;
   user_id: string;
   metric_date: string;
+  measured_at: string | null;
   weight_kg: number | null;
   waist_cm: number | null;
   notes: string | null;

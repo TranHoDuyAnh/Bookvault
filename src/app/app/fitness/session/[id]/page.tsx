@@ -16,6 +16,8 @@ import {
 } from '@/hooks/useFitness';
 import { lastSessionSets } from '@/services/fitness';
 import {
+  formatFitnessDate,
+  formatFitnessTime,
   formatSeconds,
   formatTarget,
   isPersonalRecord,
@@ -321,6 +323,11 @@ export default function WorkoutSessionPage() {
 
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">{session.name}</h1>
+        <p className="text-sm text-text-muted">
+          <time dateTime={session.session_date}>{formatFitnessDate(session.session_date)}</time>
+          {' · '}
+          <time dateTime={session.started_at}>{formatFitnessTime(new Date(session.started_at))}</time>
+        </p>
         <div
           role="progressbar"
           aria-valuemin={0}

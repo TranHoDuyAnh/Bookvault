@@ -1206,7 +1206,7 @@ create table if not exists public.workout_sets (
   unique (session_id, item_name, set_index)
 );
 
--- One row per day: weight (and optional waist).
+-- Body measurements. Older rows have a date only.
 create table if not exists public.body_metrics (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -1215,8 +1215,7 @@ create table if not exists public.body_metrics (
   waist_cm numeric(5, 1) check (waist_cm is null or (waist_cm >= 30 and waist_cm <= 250)),
   notes text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (user_id, metric_date)
+  updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_workout_templates_user
@@ -1283,6 +1282,22 @@ create policy "Users manage own body_metrics"
   on public.body_metrics for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- ============================================================
+-- 23. MULTIPLE WEIGHT READINGS PER DAY
+-- Existing installs can run this section alone in Supabase SQL Editor.
+-- Legacy rows keep their original dates and have no known measurement time.
+-- ============================================================
+
+begin;
+
+alter table public.body_metrics
+  add column if not exists measured_at timestamptz;
+
+alter table public.body_metrics
+  drop constraint if exists body_metrics_user_id_metric_date_key;
+
+commit;
 
 -- ============================================================
 -- END

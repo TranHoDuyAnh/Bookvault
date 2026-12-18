@@ -1,4 +1,39 @@
-import type { WorkoutItem, WorkoutSet } from '../types/database.ts';
+import type { BodyMetric, WorkoutItem, WorkoutSet } from '../types/database.ts';
+
+const FITNESS_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const fitnessDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: FITNESS_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const fitnessTimeFormat = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: FITNESS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const fitnessDayLabel = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'UTC', weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function fitnessDate(date: Date): string {
+  return fitnessDateFormat.format(date);
+}
+
+export function formatFitnessDate(date: string): string {
+  return fitnessDayLabel.format(new Date(date));
+}
+
+export function formatFitnessTime(date: Date): string {
+  return fitnessTimeFormat.format(date);
+}
+
+export function shiftFitnessDate(date: string, days: number): string {
+  const shifted = new Date(date);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0, 10);
+}
+
+/** Seven date keys in the Monday-based week containing the given date. */
+export function fitnessWeekDates(date: string): string[] {
+  const daysSinceMonday = (new Date(date).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => shiftFitnessDate(date, i - daysSinceMonday));
+}
 
 export type SetLike = Pick<WorkoutSet, 'set_index' | 'reps' | 'seconds' | 'weight_kg'>;
 
@@ -160,6 +195,26 @@ export function summarizeSets(sets: SetLike[]): SessionSummary {
 export interface DatedValue {
   date: string; // yyyy-MM-dd
   value: number;
+}
+
+export const WEIGHT_HISTORY_DAYS = 120;
+
+export function groupWeightByDate(metrics: BodyMetric[]) {
+  const grouped = new Map<string, BodyMetric[]>();
+  for (const metric of metrics) {
+    if (metric.weight_kg === null) continue;
+    const entries = grouped.get(metric.metric_date);
+    if (entries) entries.push(metric);
+    else grouped.set(metric.metric_date, [metric]);
+  }
+  const timestamp = (metric: BodyMetric) => metric.measured_at ? Date.parse(metric.measured_at) : -Infinity;
+  return Array.from(grouped)
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, entries]) => ({
+      date,
+      entries: entries.sort((a, b) => timestamp(b) - timestamp(a) || b.created_at.localeCompare(a.created_at)),
+      value: entries.reduce((sum, entry) => sum + Number(entry.weight_kg), 0) / entries.length,
+    }));
 }
 
 function dayNumber(iso: string): number {

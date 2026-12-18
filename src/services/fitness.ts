@@ -1,4 +1,4 @@
-import { format, subDays } from 'date-fns';
+import { fitnessDate, shiftFitnessDate, WEIGHT_HISTORY_DAYS } from '@/lib/fitness';
 import { createClient } from '@/lib/supabase/client';
 import type {
   BodyMetric,
@@ -258,36 +258,34 @@ export function lastSessionSets(history: WorkoutSet[] | undefined): WorkoutSet[]
 
 // ---------- Body metrics ----------
 
-export async function getBodyMetrics(userId: string, daysBack = 120): Promise<BodyMetric[]> {
+export async function getBodyMetrics(userId: string): Promise<BodyMetric[]> {
   const supabase = createClient();
-  const from = format(subDays(new Date(), daysBack), 'yyyy-MM-dd');
+  const from = shiftFitnessDate(fitnessDate(new Date()), -WEIGHT_HISTORY_DAYS);
   const { data, error } = await supabase
     .from('body_metrics')
     .select('*')
     .eq('user_id', userId)
     .gte('metric_date', from)
-    .order('metric_date', { ascending: true });
+    .order('metric_date', { ascending: false })
+    .order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
   return (data || []) as BodyMetric[];
 }
 
-export async function upsertBodyMetric(input: {
+export async function recordWeight(input: {
   userId: string;
-  date: string;
-  weightKg?: number | null;
-  waistCm?: number | null;
+  measuredAt: Date;
+  weightKg: number;
 }): Promise<BodyMetric> {
   const supabase = createClient();
-  const payload: Record<string, unknown> = {
-    user_id: input.userId,
-    metric_date: input.date,
-  };
-  if (input.weightKg !== undefined) payload.weight_kg = input.weightKg;
-  if (input.waistCm !== undefined) payload.waist_cm = input.waistCm;
-
   const { data, error } = await supabase
     .from('body_metrics')
-    .upsert(payload as never, { onConflict: 'user_id,metric_date' })
+    .insert({
+      user_id: input.userId,
+      metric_date: fitnessDate(input.measuredAt),
+      measured_at: input.measuredAt.toISOString(),
+      weight_kg: input.weightKg,
+    } as never)
     .select('*')
     .single();
   if (error) throw new Error(error.message);
