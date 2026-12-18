@@ -13,14 +13,7 @@ export interface BookCoverProps {
   aspectRatio?: 'book' | 'square';
 }
 
-const COLOR_PALETTES = [
-  { bg: 'bg-zinc-900', text: 'text-zinc-50', border: 'border-zinc-800' },
-  { bg: 'bg-zinc-800', text: 'text-zinc-50', border: 'border-zinc-700' },
-  { bg: 'bg-neutral-800', text: 'text-neutral-50', border: 'border-neutral-700' },
-  { bg: 'bg-stone-800', text: 'text-stone-50', border: 'border-stone-700' },
-  { bg: 'bg-slate-800', text: 'text-slate-50', border: 'border-slate-700' },
-  { bg: 'bg-zinc-700', text: 'text-zinc-50', border: 'border-zinc-600' },
-];
+const COLOR_PALETTES = ['bg-[#395248]', 'bg-[#865139]', 'bg-[#424e69]', 'bg-[#674259]', 'bg-[#726139]', 'bg-[#3b5a60]'];
 
 export function BookCover({
   src,
@@ -30,7 +23,7 @@ export function BookCover({
   size = 'md',
   aspectRatio = 'book',
 }: BookCoverProps) {
-  const [imageError, setImageError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const paletteIndex = title
     ? Math.abs(
@@ -62,42 +55,36 @@ export function BookCover({
       <div className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/30 via-black/10 to-transparent z-10 pointer-events-none" />
       <div className="absolute inset-y-0 left-0 w-[1px] bg-white/20 z-10 pointer-events-none" />
 
-      {src && !imageError ? (
+      {src && src !== failedSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={title}
-          onError={() => setImageError(true)}
+          onError={() => setFailedSrc(src)}
           className="h-full w-full object-cover object-center"
           loading="lazy"
         />
       ) : (
         <div
           className={cn(
-            'flex h-full w-full flex-col justify-between p-2.5 sm:p-3 border text-left',
-            palette.bg,
-            palette.text,
-            palette.border
+            'flex h-full w-full flex-col justify-between border border-white/15 bg-[radial-gradient(ellipse_at_top_right,#ffffff20,transparent_65%)] p-[12%] text-left text-[#fff4e1]',
+            palette
           )}
         >
           <div className="flex items-center justify-between border-b border-white/15 pb-1.5 opacity-80">
-            <span className="text-xs uppercase tracking-wider font-medium line-clamp-1">
-              {author || 'HomeBase'}
+            <span className="text-[9px] font-medium tracking-wide line-clamp-1">
+              {author}
             </span>
             <BookOpen className="h-3 w-3 opacity-70 shrink-0" />
           </div>
 
           <div className="my-auto py-1">
-            <p className="font-semibold leading-tight line-clamp-3">
+            <p className="text-[clamp(0.72rem,2.2vw,1.1rem)] font-semibold leading-tight line-clamp-3 [font-family:Georgia,serif]">
               {title}
             </p>
           </div>
 
-          <div className="border-t border-white/15 pt-1 opacity-75">
-            <p className="text-xs line-clamp-1">
-              {author || 'Ấn bản cá nhân'}
-            </p>
-          </div>
+          <div className="h-px bg-white/25" aria-hidden="true" />
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { format, subDays } from 'date-fns';
+import { RHYTHM_HISTORY_DAYS, rhythmToday, shiftRhythmDate } from '@/lib/rhythm';
 import { createClient } from '@/lib/supabase/client';
 import type {
   RhythmColor,
@@ -22,20 +22,26 @@ export async function getRhythmHabits(userId: string): Promise<RhythmHabit[]> {
 
 export async function getRhythmLogs(
   userId: string,
-  daysBack: number = 370
+  daysBack: number = RHYTHM_HISTORY_DAYS
 ): Promise<RhythmLog[]> {
   const supabase = createClient();
-  const fromDate = format(subDays(new Date(), daysBack), 'yyyy-MM-dd');
-
-  const { data, error } = await supabase
-    .from('rhythm_logs')
-    .select('*')
-    .eq('user_id', userId)
-    .gte('log_date', fromDate)
-    .order('log_date', { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return (data || []) as RhythmLog[];
+  const fromDate = shiftRhythmDate(rhythmToday(), -daysBack);
+  const logs: RhythmLog[] = [];
+  const pageSize = 500;
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase
+      .from('rhythm_logs')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('log_date', fromDate)
+      .order('log_date', { ascending: false })
+      .order('id')
+      .range(start, start + pageSize - 1);
+    if (error) throw new Error(error.message);
+    const page = (data ?? []) as RhythmLog[];
+    logs.push(...page);
+    if (page.length < pageSize) return logs;
+  }
 }
 
 export async function createRhythmHabit(payload: {
@@ -102,9 +108,10 @@ export async function setRhythmLogStatus(params: {
   habitId: string;
   logDate: string;
   status: RhythmLogStatus | null;
+  note?: string | null;
 }): Promise<void> {
   const supabase = createClient();
-  const { userId, habitId, logDate, status } = params;
+  const { userId, habitId, logDate, status, note } = params;
 
   if (status === null) {
     const { error } = await supabase
@@ -124,6 +131,7 @@ export async function setRhythmLogStatus(params: {
       habit_id: habitId,
       log_date: logDate,
       status,
+      ...(note !== undefined && { note }),
     } as never,
     { onConflict: 'habit_id,log_date' }
   );

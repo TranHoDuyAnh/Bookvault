@@ -1,508 +1,183 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { differenceInCalendarDays, format, isValid, parseISO, subDays } from 'date-fns';
-import { vi } from 'date-fns/locale';
-import { CalendarCheck2, ChevronDown } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 import {
-  addIntervalToDate,
-  MAINTENANCE_CATEGORIES,
-  MAINTENANCE_TEMPLATES,
-  RECURRENCE_MODE_LABELS,
-  toISODate,
+  addIntervalToDate, computeNextDueDate, MAINTENANCE_CATEGORIES, MAINTENANCE_TEMPLATES, RECURRENCE_MODE_LABELS, toISODate,
 } from '@/lib/maintenance';
-import type {
-  MaintenanceCategory,
-  MaintenanceIntervalUnit,
-  MaintenanceItem,
-  MaintenanceRecurrenceMode,
-} from '@/types/database';
+import { workDateLabel, workDateOffset } from '@/lib/maintenanceWorkspace';
+import { parseISO } from 'date-fns';
+import type { MaintenanceCategory, MaintenanceIntervalUnit, MaintenanceItem, MaintenanceRecurrenceMode } from '@/types/database';
 import type { CreateMaintenanceItemInput } from '@/services/maintenance';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { cn } from '@/lib/utils';
 
-interface MaintenanceFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  editingItem?: MaintenanceItem | null;
-  onSave: (
-    payload: Omit<CreateMaintenanceItemInput, 'user_id'>,
-    editingId?: string
-  ) => Promise<void>;
-  isSaving?: boolean;
+type Payload = Omit<CreateMaintenanceItemInput, 'user_id'>;
+
+function text(form: FormData, name: string) {
+  return String(form.get(name) ?? '').trim();
 }
-
-interface FormState {
-  title: string;
-  category: MaintenanceCategory;
-  recurrenceMode: MaintenanceRecurrenceMode;
-  intervalValue: string;
-  intervalUnit: MaintenanceIntervalUnit;
-  remindBeforeDays: string;
-  lastDoneAt: string;
-  manualDueOverride: boolean;
-  manualNextDueAt: string;
-  vehicleName: string;
-  intervalKm: string;
-  currentOdo: string;
-  estimatedCost: string;
-  providerName: string;
-  providerContact: string;
-  autoRenew: boolean;
-  notes: string;
-}
-
-function buildInitialState(item?: MaintenanceItem | null): FormState {
-  const today = toISODate(new Date());
-  return {
-    title: item?.title ?? '',
-    category: item?.category ?? 'PERSONAL_CARE',
-    recurrenceMode: item?.recurrence_mode ?? 'AFTER_COMPLETION',
-    intervalValue: item ? String(item.interval_value) : '30',
-    intervalUnit: item?.interval_unit ?? 'DAY',
-    remindBeforeDays: item ? String(item.remind_before_days) : '3',
-    lastDoneAt: item ? item.last_done_at ?? '' : today,
-    manualDueOverride: false,
-    manualNextDueAt:
-      item?.next_due_at ?? toISODate(addIntervalToDate(new Date(), 30, 'DAY')),
-    vehicleName: item?.vehicle_name ?? '',
-    intervalKm: item?.interval_km ? String(item.interval_km) : '',
-    currentOdo: item && item.current_odo !== null ? String(item.current_odo) : '',
-    estimatedCost: item?.estimated_cost ? String(item.estimated_cost) : '',
-    providerName: item?.provider_name ?? '',
-    providerContact: item?.provider_contact ?? '',
-    autoRenew: item?.auto_renew ?? false,
-    notes: item?.notes ?? '',
-  };
-}
-
-function Field({
-  label,
-  className = '',
-  children,
-}: {
-  label: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`space-y-1 ${className}`}>
-      <label className="text-xs font-medium text-text-secondary">{label}</label>
-      {children}
-    </div>
-  );
+function optionalNumber(form: FormData, name: string) {
+  const value = text(form, name);
+  return value === '' ? null : Number(value);
 }
 
 export function MaintenanceFormModal({
-  isOpen,
-  onClose,
-  editingItem,
-  onSave,
-  isSaving = false,
-}: MaintenanceFormModalProps) {
-  const [form, setForm] = useState<FormState>(() => buildInitialState(editingItem));
-  const [showExtras, setShowExtras] = useState(
-    () =>
-      Boolean(
-        editingItem?.provider_name ||
-          editingItem?.provider_contact ||
-          editingItem?.notes ||
-          editingItem?.estimated_cost
-      )
-  );
+  isOpen, onClose, editingItem: item, today, onSave, isSaving = false,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  editingItem?: MaintenanceItem;
+  today: string;
+  onSave: (payload: Payload, editingId?: string) => Promise<void>;
+  isSaving?: boolean;
+}) {
+  const [title, setTitle] = useState(item?.title ?? '');
+  const [category, setCategory] = useState<MaintenanceCategory>(item?.category ?? 'PERSONAL_CARE');
+  const [mode, setMode] = useState<MaintenanceRecurrenceMode>(item?.recurrence_mode ?? 'AFTER_COMPLETION');
+  const [intervalValue, setIntervalValue] = useState(String(item?.interval_value ?? 30));
+  const [unit, setUnit] = useState<MaintenanceIntervalUnit>(item?.interval_unit ?? 'DAY');
+  const [remind, setRemind] = useState(String(item?.remind_before_days ?? 3));
+  const [lastDone, setLastDone] = useState(item?.last_done_at ?? '');
+  const [manualDate, setManualDate] = useState<string | null>(item?.next_due_at ?? null);
+  const [intervalKm, setIntervalKm] = useState(item?.interval_km?.toString() ?? '');
+  const [estimatedCost, setEstimatedCost] = useState(item?.estimated_cost?.toString() ?? '');
+  const [autoRenew, setAutoRenew] = useState(item?.auto_renew ?? false);
+  const [notes, setNotes] = useState(item?.notes ?? '');
 
-  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm((prev) => ({ ...prev, [key]: value }));
-
-  const computedNextDueAt = useMemo(() => {
-    if (form.manualDueOverride && form.manualNextDueAt) return form.manualNextDueAt;
-    if (!form.lastDoneAt) return toISODate(new Date());
-    const base = parseISO(form.lastDoneAt);
-    if (!isValid(base)) return toISODate(new Date());
-    const val = Math.max(1, Number(form.intervalValue) || 1);
-    return toISODate(addIntervalToDate(base, val, form.intervalUnit));
-  }, [
-    form.manualDueOverride,
-    form.manualNextDueAt,
-    form.lastDoneAt,
-    form.intervalValue,
-    form.intervalUnit,
-  ]);
-
-  const duePreview = useMemo(() => {
-    const parsed = parseISO(computedNextDueAt);
-    if (!isValid(parsed)) return null;
-    const diff = differenceInCalendarDays(parsed, new Date());
-    const diffText =
-      diff < 0
-        ? `quá hạn ${Math.abs(diff)} ngày`
-        : diff === 0
-        ? 'hôm nay'
-        : diff === 1
-        ? 'ngày mai'
-        : `còn ${diff} ngày`;
-    return {
-      dateLabel: format(parsed, 'dd/MM/yyyy', { locale: vi }),
-      diff,
-      diffText,
-    };
-  }, [computedNextDueAt]);
+  const interval = Math.max(1, Number(intervalValue) || 1);
+  const suggestion = lastDone && mode !== 'FIXED_CALENDAR'
+    ? toISODate(addIntervalToDate(parseISO(lastDone), interval, unit))
+    : today;
+  const due = manualDate ?? suggestion;
+  const afterFirst = due ? computeNextDueDate({
+    recurrenceMode: mode, intervalValue: interval, intervalUnit: unit, doneAt: due, currentDueAt: due,
+  }) : '';
+  const vehicleFields = mode === 'USAGE_BASED' || category === 'VEHICLE';
 
   const applyTemplate = (key: string) => {
-    const tpl = MAINTENANCE_TEMPLATES.find((t) => t.key === key);
-    if (!tpl) return;
-    setForm((prev) => ({
-      ...prev,
-      title: tpl.title,
-      category: tpl.category,
-      recurrenceMode: tpl.recurrence_mode,
-      intervalValue: String(tpl.interval_value),
-      intervalUnit: tpl.interval_unit,
-      remindBeforeDays: String(tpl.remind_before_days),
-      manualDueOverride: false,
-      intervalKm: tpl.interval_km ? String(tpl.interval_km) : '',
-      estimatedCost: tpl.estimated_cost ? String(tpl.estimated_cost) : '',
-      autoRenew: Boolean(tpl.auto_renew),
-      notes: tpl.notes || '',
-    }));
+    const template = MAINTENANCE_TEMPLATES.find((entry) => entry.key === key);
+    if (!template) return;
+    setTitle(template.title);
+    setCategory(template.category);
+    setMode(template.recurrence_mode);
+    setIntervalValue(String(template.interval_value));
+    setUnit(template.interval_unit);
+    setRemind(String(template.remind_before_days));
+    setIntervalKm(template.interval_km?.toString() ?? '');
+    setEstimatedCost(template.estimated_cost?.toString() ?? '');
+    setAutoRenew(Boolean(template.auto_renew));
+    setNotes(template.notes ?? '');
+    setManualDate(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const odo = form.currentOdo.trim() ? Number(form.currentOdo) : null;
-    await onSave(
-      {
-        title: form.title.trim(),
-        category: form.category,
-        recurrence_mode: form.recurrenceMode,
-        interval_value: Math.max(1, Number(form.intervalValue) || 1),
-        interval_unit: form.intervalUnit,
-        remind_before_days: Math.max(0, Number(form.remindBeforeDays) || 0),
-        last_done_at: form.lastDoneAt || null,
-        next_due_at: computedNextDueAt,
-        vehicle_name: form.vehicleName.trim() || null,
-        interval_km: form.intervalKm.trim() ? Number(form.intervalKm) : null,
-        last_odo: editingItem ? editingItem.last_odo : odo,
-        current_odo: odo,
-        estimated_cost: form.estimatedCost.trim() ? Number(form.estimatedCost) : null,
-        provider_name: form.providerName.trim() || null,
-        provider_contact: form.providerContact.trim() || null,
-        auto_renew: form.autoRenew,
-        notes: form.notes.trim() || null,
-        is_active: editingItem ? editingItem.is_active : true,
-      },
-      editingItem?.id
-    );
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSaving || !title.trim() || !due) return;
+    const fields = new FormData(event.currentTarget);
+    const odo = vehicleFields ? optionalNumber(fields, 'currentOdo') : item?.current_odo ?? null;
+    await onSave({
+      title: title.trim(), category, recurrence_mode: mode, interval_value: interval,
+      interval_unit: unit, remind_before_days: Math.max(0, Number(remind) || 0),
+      last_done_at: lastDone || null, next_due_at: due,
+      vehicle_name: vehicleFields ? text(fields, 'vehicle') || null : item?.vehicle_name ?? null,
+      interval_km: intervalKm ? Number(intervalKm) : null,
+      last_odo: item?.last_odo ?? odo,
+      current_odo: odo,
+      provider_name: text(fields, 'provider') || null,
+      provider_contact: text(fields, 'contact') || null,
+      estimated_cost: estimatedCost !== '' ? Number(estimatedCost) : null,
+      auto_renew: autoRenew,
+      notes: notes.trim() || null,
+      is_active: item?.is_active ?? true,
+    }, item?.id);
   };
-
-  const presets = [
-    { label: 'Hôm nay', value: toISODate(new Date()) },
-    { label: 'Hôm qua', value: toISODate(subDays(new Date(), 1)) },
-    { label: '7 ngày trước', value: toISODate(subDays(new Date(), 7)) },
-    { label: 'Chưa làm bao giờ', value: '' },
-  ];
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={editingItem ? 'Chỉnh sửa mục bảo trì' : 'Thêm mục bảo trì mới'}
-      description="Chỉ cần chọn ngày làm gần nhất, HomeBase sẽ tự tính hạn kế tiếp cho bạn."
-      maxWidth="xl"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {!editingItem && (
-          <div className="flex flex-wrap gap-1.5">
-            {MAINTENANCE_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.key}
-                type="button"
-                onClick={() => applyTemplate(tpl.key)}
-                className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
-              >
-                + {tpl.title}
+    <Modal isOpen={isOpen} onClose={onClose} title={item ? 'Chỉnh sửa việc định kỳ' : 'Thêm việc định kỳ'} maxWidth="xl">
+      <form onSubmit={submit} className="space-y-4">
+        {!item && (
+          <Select aria-label="Điền từ mẫu" defaultValue="" onChange={(event) => applyTemplate(event.target.value)}>
+            <option value="" disabled>Điền từ mẫu…</option>
+            {MAINTENANCE_TEMPLATES.map((template) => <option key={template.key} value={template.key}>{template.title}</option>)}
+          </Select>
+        )}
+        <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+          <Input label="Tên việc" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Ví dụ Giặt chăn ga" required />
+          <Select label="Danh mục" value={category} onChange={(event) => setCategory(event.target.value as MaintenanceCategory)}>
+            {MAINTENANCE_CATEGORIES.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
+          </Select>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold text-foreground">Việc này lặp thế nào?</legend>
+          <div className="grid gap-1.5 sm:grid-cols-3">
+            {(Object.entries(RECURRENCE_MODE_LABELS) as [MaintenanceRecurrenceMode, { label: string; hint: string }][]).map(([value, entry]) => (
+              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}
+                className={cn('min-h-11 cursor-pointer rounded-xl border border-border px-2.5 py-2 text-left text-xs font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', mode === value && 'border-[#829775] bg-[#edf2e5] text-[#344b2b] dark:border-[#79916b] dark:bg-[#293626] dark:text-[#e7f2d8]')}>
+                {entry.label}
               </button>
             ))}
           </div>
-        )}
+          <p className="text-xs leading-relaxed text-text-secondary">{RECURRENCE_MODE_LABELS[mode].hint}</p>
+        </fieldset>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Tên công việc / hạng mục *" className="sm:col-span-2">
-            <Input
-              required
-              placeholder="Ví dụ: Cắt tóc, Giặt chăn ga, Thay nhớt xe..."
-              value={form.title}
-              onChange={(e) => setField('title', e.target.value)}
-            />
-          </Field>
-
-          <Field label="Danh mục">
-            <Select
-              value={form.category}
-              onChange={(e) =>
-                setField('category', e.target.value as MaintenanceCategory)
-              }
-            >
-              {MAINTENANCE_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label="Kiểu lặp lại">
-            <Select
-              value={form.recurrenceMode}
-              onChange={(e) =>
-                setField(
-                  'recurrenceMode',
-                  e.target.value as MaintenanceRecurrenceMode
-                )
-              }
-            >
-              {Object.entries(RECURRENCE_MODE_LABELS).map(([key, meta]) => (
-                <option key={key} value={key}>
-                  {meta.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Mỗi bao lâu">
-            <Input
-              type="number"
-              min={1}
-              required
-              value={form.intervalValue}
-              onChange={(e) => setField('intervalValue', e.target.value)}
-            />
-          </Field>
-          <Field label="Đơn vị">
-            <Select
-              value={form.intervalUnit}
-              onChange={(e) =>
-                setField('intervalUnit', e.target.value as MaintenanceIntervalUnit)
-              }
-            >
-              <option value="DAY">Ngày</option>
-              <option value="WEEK">Tuần</option>
-              <option value="MONTH">Tháng</option>
-              <option value="YEAR">Năm</option>
-            </Select>
-          </Field>
-          <Field label="Nhắc trước (ngày)">
-            <Input
-              type="number"
-              min={0}
-              required
-              value={form.remindBeforeDays}
-              onChange={(e) => setField('remindBeforeDays', e.target.value)}
-            />
-          </Field>
-        </div>
-
-        {/* Last Done Date -> Auto Calculate Next Due */}
-        <div className="rounded-lg border border-border bg-secondary/35 p-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-foreground">
-              Lần gần nhất bạn làm là khi nào?
-            </span>
-            <div className="flex flex-wrap gap-1">
-              {presets.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      lastDoneAt: p.value,
-                      manualDueOverride: false,
-                    }))
-                  }
-                  className={
-                    form.lastDoneAt === p.value
-                      ? 'rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground cursor-pointer'
-                      : 'rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-text-secondary hover:bg-accent cursor-pointer'
-                  }
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Input label="Lặp mỗi" type="number" min={1} max={3650} step={1} value={intervalValue} onChange={(event) => setIntervalValue(event.target.value)} required />
+          <Select label="Đơn vị" value={unit} onChange={(event) => setUnit(event.target.value as MaintenanceIntervalUnit)}>
+            <option value="DAY">Ngày</option><option value="WEEK">Tuần</option><option value="MONTH">Tháng</option><option value="YEAR">Năm</option>
+          </Select>
+          <div className="col-span-2 sm:col-span-1">
+            <Input label="Nhắc trước (ngày)" type="number" min={0} value={remind} onChange={(event) => setRemind(event.target.value)} required />
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-            <Input
-              type="date"
-              value={form.lastDoneAt}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  lastDoneAt: e.target.value,
-                  manualDueOverride: false,
-                }))
-              }
-            />
-            {duePreview && (
-              <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs">
-                <span className="flex items-center gap-1.5 truncate text-text-secondary">
-                  <CalendarCheck2 className="h-4 w-4 shrink-0 text-success" />
-                  Hạn tới:{' '}
-                  <strong className="text-foreground">{duePreview.dateLabel}</strong>
-                  <span
-                    className={
-                      duePreview.diff < 0 ? 'text-destructive font-medium' : 'text-text-muted'
-                    }
-                  >
-                    ({duePreview.diffText})
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      manualNextDueAt: prev.manualDueOverride
-                        ? prev.manualNextDueAt
-                        : computedNextDueAt,
-                      manualDueOverride: !prev.manualDueOverride,
-                    }))
-                  }
-                  className="shrink-0 text-xs text-text-muted underline hover:text-foreground cursor-pointer"
-                >
-                  {form.manualDueOverride ? 'Tự tính' : 'Chỉnh tay'}
-                </button>
-              </div>
+        <div className="space-y-2.5 rounded-xl border border-border bg-secondary/50 p-3">
+          <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
+            <Input label="Lần làm gần nhất" type="date" value={lastDone} onChange={(event) => setLastDone(event.target.value)} />
+            <Input label={item ? 'Hạn theo chu kỳ' : 'Ngày đến hạn đầu tiên'} type="date" value={due} onChange={(event) => setManualDate(event.target.value)} required />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {!item && <Button type="button" variant="ghost" size="sm" onClick={() => setLastDone(today)}>Vừa làm hôm nay</Button>}
+            {!item && <Button type="button" variant="ghost" size="sm" onClick={() => setLastDone(workDateOffset(today, -1))}>Đã làm hôm qua</Button>}
+            {mode !== 'FIXED_CALENDAR' && lastDone && manualDate !== null && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setManualDate(null)}>Tính lại từ lần làm gần nhất</Button>
             )}
           </div>
-
-          {form.manualDueOverride && (
-            <Field label="Ngày đến hạn tùy chỉnh">
-              <Input
-                type="date"
-                required
-                value={form.manualNextDueAt}
-                onChange={(e) => setField('manualNextDueAt', e.target.value)}
-              />
-            </Field>
-          )}
+          {afterFirst && <p className="text-xs text-text-secondary">Nếu làm đúng hạn kỳ này, kỳ sau đến hạn <strong className="text-foreground">{workDateLabel(afterFirst)}</strong>.</p>}
+          {item?.snoozed_until && <p className="text-xs text-text-secondary">Ngày nhắc lại đang lưu <strong className="text-foreground">{workDateLabel(item.snoozed_until)}</strong>.</p>}
         </div>
 
-        {(form.category === 'VEHICLE' || form.recurrenceMode === 'USAGE_BASED') && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-border bg-secondary/40 p-3">
-            <Field label="Tên xe">
-              <Input
-                placeholder="AirBlade 150..."
-                value={form.vehicleName}
-                onChange={(e) => setField('vehicleName', e.target.value)}
-              />
-            </Field>
-            <Field label="Chu kỳ (km)">
-              <Input
-                type="number"
-                min={100}
-                step={100}
-                placeholder="1500"
-                value={form.intervalKm}
-                onChange={(e) => setField('intervalKm', e.target.value)}
-              />
-            </Field>
-            <Field label="Odo hiện tại (km)">
-              <Input
-                type="number"
-                min={0}
-                placeholder="18500"
-                value={form.currentOdo}
-                onChange={(e) => setField('currentOdo', e.target.value)}
-              />
-            </Field>
+        {vehicleFields && (
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Input label="Tên xe" name="vehicle" defaultValue={item?.vehicle_name ?? ''} />
+            <Input label="Chu kỳ (km)" type="number" min={1} step={1} value={intervalKm} onChange={(event) => setIntervalKm(event.target.value)} required={mode === 'USAGE_BASED'} />
+            <Input label="Odo hiện tại (km)" name="currentOdo" type="number" min={0} step={1} defaultValue={item?.current_odo ?? ''} />
           </div>
         )}
 
-        {form.category === 'SUBSCRIPTION' && (
-          <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={form.autoRenew}
-              onChange={(e) => setField('autoRenew', e.target.checked)}
-              className="h-4 w-4 rounded border-input accent-primary"
-            />
-            Dịch vụ tự động trừ tiền gia hạn (Auto-renew)
-          </label>
-        )}
+        <details className="rounded-xl border border-border px-3 py-1">
+          <summary className="group flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            Chi phí, nơi làm &amp; ghi chú <ChevronDown aria-hidden="true" className="size-4 text-text-muted group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-3 pb-3 sm:grid-cols-2">
+            <Input label="Chi phí dự kiến (₫)" type="number" min={0} value={estimatedCost} onChange={(event) => setEstimatedCost(event.target.value)} />
+            <Input label="Nơi thực hiện" name="provider" defaultValue={item?.provider_name ?? ''} />
+            <Input label="Liên hệ / Địa chỉ / Link" name="contact" defaultValue={item?.provider_contact ?? ''} />
+            {category === 'SUBSCRIPTION' && (
+              <label className="flex items-center gap-2 text-sm text-text-secondary"><input type="checkbox" checked={autoRenew} onChange={(event) => setAutoRenew(event.target.checked)} /> Dịch vụ tự gia hạn</label>
+            )}
+            <div className="sm:col-span-2"><Textarea label="Ghi chú" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} /></div>
+          </div>
+        </details>
 
-        {/* Collapsible Extras */}
-        <div className="border-t border-border pt-2">
-          <button
-            type="button"
-            onClick={() => setShowExtras((prev) => !prev)}
-            className="flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-foreground cursor-pointer"
-          >
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${
-                showExtras ? 'rotate-180' : ''
-              }`}
-            />
-            Chi tiết thêm (chi phí, tiệm quen, ghi chú)
-          </button>
-
-          {showExtras && (
-            <div className="mt-3 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Field label="Chi phí dự kiến (₫)">
-                  <Input
-                    type="number"
-                    min={0}
-                    step={1000}
-                    placeholder="150000"
-                    value={form.estimatedCost}
-                    onChange={(e) => setField('estimatedCost', e.target.value)}
-                  />
-                </Field>
-                <Field label="Tiệm quen / Nơi làm">
-                  <Input
-                    placeholder="Tên tiệm, phòng khám..."
-                    value={form.providerName}
-                    onChange={(e) => setField('providerName', e.target.value)}
-                  />
-                </Field>
-                <Field label="SĐT / Địa chỉ / Link">
-                  <Input
-                    placeholder="090..., link gia hạn"
-                    value={form.providerContact}
-                    onChange={(e) => setField('providerContact', e.target.value)}
-                  />
-                </Field>
-              </div>
-              <Field label="Ghi chú">
-                <Textarea
-                  rows={2}
-                  placeholder="Kiểu tóc hay cắt, loại nhớt, hoặc lưu ý riêng..."
-                  value={form.notes}
-                  onChange={(e) => setField('notes', e.target.value)}
-                />
-              </Field>
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-2 pt-1">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button type="submit" disabled={isSaving || !form.title.trim()}>
-            {isSaving
-              ? 'Đang lưu...'
-              : editingItem
-              ? 'Lưu thay đổi'
-              : 'Tạo mục bảo trì'}
-          </Button>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Huỷ</Button>
+          <Button type="submit" disabled={isSaving || !title.trim() || !due}>{isSaving ? 'Đang lưu…' : item ? 'Lưu thay đổi' : 'Thêm việc'}</Button>
         </div>
       </form>
     </Modal>

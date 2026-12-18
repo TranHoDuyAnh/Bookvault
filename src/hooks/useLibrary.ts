@@ -81,11 +81,13 @@ export function useUpdateUserBook() {
     mutationFn: async ({
       userBookId,
       updates,
+      expectedUpdatedAt,
     }: {
       userBookId: string;
       updates: Partial<UserBook>;
+      expectedUpdatedAt?: string;
     }) => {
-      return updateUserBook(userBookId, updates);
+      return updateUserBook(userBookId, updates, expectedUpdatedAt);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['library'] });
@@ -119,11 +121,17 @@ export function useLogReadingProgress() {
       currentPage: number;
       totalPages?: number | null;
       currentStatus?: BookStatus;
+      markFinished?: boolean;
+      expectedUpdatedAt?: string;
     }) => updateBookProgress(input),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['library'] });
-      queryClient.invalidateQueries({ queryKey: ['library-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['book-detail', variables.userBookId] });
-    },
+    onError: (_, variables) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
+      queryClient.invalidateQueries({ queryKey: ['book-detail', variables.userBookId] }),
+    ]),
+    onSuccess: (_, variables) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
+      queryClient.invalidateQueries({ queryKey: ['library-stats'] }),
+      queryClient.invalidateQueries({ queryKey: ['book-detail', variables.userBookId] }),
+    ]),
   });
 }

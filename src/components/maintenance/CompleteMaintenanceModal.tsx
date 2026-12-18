@@ -24,6 +24,7 @@ interface CompleteMaintenanceModalProps {
     notes: string | null;
   }) => Promise<void>;
   isSubmitting?: boolean;
+  initialDate?: string;
 }
 
 export function CompleteMaintenanceModal({
@@ -32,13 +33,14 @@ export function CompleteMaintenanceModal({
   onClose,
   onSubmit,
   isSubmitting = false,
+  initialDate,
 }: CompleteMaintenanceModalProps) {
-  const [doneAt, setDoneAt] = useState(() => toISODate(new Date()));
+  const [doneAt, setDoneAt] = useState(() => initialDate ?? toISODate(new Date()));
   const [cost, setCost] = useState(() =>
     item?.estimated_cost ? String(item.estimated_cost) : ''
   );
   const [odoAtDone, setOdoAtDone] = useState(() =>
-    item?.current_odo ? String(item.current_odo) : ''
+    item?.current_odo != null ? String(item.current_odo) : ''
   );
   const [providerName, setProviderName] = useState(
     () => item?.provider_name || ''
@@ -113,10 +115,9 @@ export function CompleteMaintenanceModal({
 
         {(item.category === 'VEHICLE' || item.recurrence_mode === 'USAGE_BASED') && (
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-text-secondary">
-              Số Odo lúc bảo dưỡng (km)
-            </label>
             <Input
+              label="Số Odo lúc bảo dưỡng (km)"
+              required={item.recurrence_mode === 'USAGE_BASED' && !!item.interval_km}
               type="number"
               min={0}
               placeholder="Ví dụ: 18500"

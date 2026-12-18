@@ -1,3 +1,4 @@
+import { addDays, parseISO } from 'date-fns';
 import { createClient } from '@/lib/supabase/client';
 import { computeNextDueDate, toISODate } from '@/lib/maintenance';
 import type {
@@ -95,17 +96,15 @@ export async function createMaintenanceItemsBulk(
 
 export async function updateMaintenanceItem(
   id: string,
-  updates: Partial<MaintenanceItem>
+  updates: Partial<MaintenanceItem>,
+  expectedUpdatedAt?: string
 ): Promise<MaintenanceItem> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from('maintenance_items')
-    .update(updates as never)
-    .eq('id', id)
-    .select('*')
-    .single();
-
+  let query = supabase.from('maintenance_items').update(updates as never).eq('id', id);
+  if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt);
+  const { data, error } = await query.select('*').maybeSingle();
   if (error) throw new Error(error.message);
+  if (!data) throw new Error('Việc này vừa được cập nhật. Hãy tải lại và thử lại.');
   return data as MaintenanceItem;
 }
 
@@ -139,6 +138,9 @@ export async function completeMaintenanceItem({
   updatedItem: MaintenanceItem;
   log: MaintenanceLog;
 }> {
+  if (item.recurrence_mode === 'USAGE_BASED' && item.interval_km && (odoAtDone == null || !Number.isFinite(odoAtDone) || odoAtDone < 0)) {
+    throw new Error('Nhập số Odo lúc thực hiện để tính mốc km kế tiếp.');
+  }
   const supabase = createClient();
 
   // 1. Insert log
@@ -200,10 +202,10 @@ export async function completeMaintenanceItem({
 
 export async function snoozeMaintenanceItem(
   id: string,
-  daysToSnooze: number
+  daysToSnooze: number,
+  fromDate?: string
 ): Promise<MaintenanceItem> {
-  const target = new Date();
-  target.setDate(target.getDate() + daysToSnooze);
+  const target = addDays(fromDate ? parseISO(fromDate) : new Date(), daysToSnooze);
   return updateMaintenanceItem(id, { snoozed_until: toISODate(target) });
 }
 

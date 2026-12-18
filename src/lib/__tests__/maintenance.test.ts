@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeNextDueDate, evaluateMaintenanceItem } from '../maintenance.ts';
+import { matchesWorkSearch, snoozeBaseDate, workSection } from '../maintenanceWorkspace.ts';
 import type { MaintenanceItem } from '../../types/database.ts';
 
 function makeItem(overrides: Partial<MaintenanceItem> = {}): MaintenanceItem {
@@ -66,6 +67,14 @@ describe('computeNextDueDate', () => {
     });
     assert.equal(next, '2027-01-05');
   });
+
+  it('uses the original day when catching up across a short month', () => {
+    const next = computeNextDueDate({
+      recurrenceMode: 'FIXED_CALENDAR', intervalValue: 1, intervalUnit: 'MONTH',
+      doneAt: '2026-03-04', currentDueAt: '2026-01-31',
+    });
+    assert.equal(next, '2026-03-31');
+  });
 });
 
 describe('evaluateMaintenanceItem', () => {
@@ -93,6 +102,16 @@ describe('evaluateMaintenanceItem', () => {
     assert.equal(e.urgency, 'SNOOZED');
   });
 
+  it('uses the promised reminder to return a snoozed job to Today and count later overdue days', () => {
+    const item = makeItem({ next_due_at: '2026-12-01', snoozed_until: '2026-12-16' });
+    const returning = evaluateMaintenanceItem(item, TODAY);
+    assert.equal(returning.urgency, 'DUE_SOON');
+    assert.equal(returning.effectiveDueDate, '2026-12-16');
+    assert.equal(returning.daysUntilDue, 0);
+    assert.equal(workSection(returning), 'attention');
+    assert.equal(evaluateMaintenanceItem(item, new Date(2026, 11, 17)).daysUntilDue, -1);
+  });
+
   it('marks inactive items PAUSED', () => {
     const e = evaluateMaintenanceItem(makeItem({ is_active: false }), TODAY);
     assert.equal(e.urgency, 'PAUSED');
@@ -105,11 +124,20 @@ describe('evaluateMaintenanceItem', () => {
         interval_km: 1500,
         last_odo: 10000,
         current_odo: 11600,
+        snoozed_until: '2027-04-01',
         next_due_at: '2027-03-01',
       }),
       TODAY
     );
     assert.equal(e.isOdoDue, true);
     assert.equal(e.urgency, 'OVERDUE');
+    assert.equal(e.effectiveDueDate, '2027-03-01');
+  });
+
+  it('keeps future reminders out of the due-today list and matches Vietnamese text without accents', () => {
+    const entry = evaluateMaintenanceItem(makeItem({ next_due_at: '2026-12-18', provider_name: 'Tiệm Ánh Dương' }), TODAY);
+    assert.equal(workSection(entry), 'upcoming');
+    assert.equal(matchesWorkSearch(entry, 'cat toc anh duong'), true);
+    assert.equal(snoozeBaseDate(entry.item.next_due_at, '2026-12-16'), '2026-12-18');
   });
 });

@@ -79,14 +79,16 @@ export function useUpdateMaintenanceItem() {
     mutationFn: async ({
       id,
       updates,
+      expectedUpdatedAt,
     }: {
       id: string;
       updates: Partial<MaintenanceItem>;
-    }) => updateMaintenanceItem(id, updates),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
+      expectedUpdatedAt?: string;
+    }) => updateMaintenanceItem(id, updates, expectedUpdatedAt),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    ]),
   });
 }
 
@@ -112,23 +114,23 @@ export function useCompleteMaintenanceItem() {
       if (!user) throw new Error('Bạn cần đăng nhập.');
       return completeMaintenanceItem({ ...input, userId: user.id });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] });
-      queryClient.invalidateQueries({ queryKey: ['maintenance-logs'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+      queryClient.invalidateQueries({ queryKey: ['maintenance-logs'] }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    ]),
   });
 }
 
 export function useSnoozeMaintenanceItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, days }: { id: string; days: number }) =>
-      snoozeMaintenanceItem(id, days),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
+    mutationFn: async ({ id, days, fromDate }: { id: string; days: number; fromDate?: string }) =>
+      snoozeMaintenanceItem(id, days, fromDate),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    ]),
   });
 }
 

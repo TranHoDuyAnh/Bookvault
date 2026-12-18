@@ -7,18 +7,10 @@ import type { MyLibraryItem } from '@/types/database';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/common/EmptyState';
+import { bookProgress } from '@/lib/library';
 import { formatVND, formatDateVN } from '@/lib/utils';
 
-export function BookList({
-  books,
-  isLoading,
-  onAddBook,
-}: {
-  books?: MyLibraryItem[];
-  isLoading?: boolean;
-  onAddBook?: () => void;
-}) {
+export function BookList({ books, isLoading }: { books: MyLibraryItem[]; isLoading: boolean }) {
   if (isLoading) {
     return (
       <div className="space-y-2.5">
@@ -39,32 +31,21 @@ export function BookList({
     );
   }
 
-  if (!books || books.length === 0) {
-    return (
-      <EmptyState
-        title="Tủ sách chưa có cuốn sách nào"
-        description="Bắt đầu xây dựng tủ sách số cá nhân bằng cách thêm cuốn sách đầu tiên của bạn."
-        actionLabel="Thêm sách mới"
-        onAction={onAddBook}
-      />
-    );
-  }
-
   return (
     <div className="space-y-2.5">
       {books.map((book) => {
-        const primaryImage = book.cover_url;
+        const { page, total, percent } = bookProgress(book);
 
         return (
           <Link
             key={book.id}
             href={`/app/library/${book.id}`}
-            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover:border-ring/60"
+            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors duration-150 hover:border-ring/60"
           >
             <div className="flex items-center gap-4 min-w-0">
               <div className="shrink-0">
                 <BookCover
-                  src={primaryImage}
+                  src={book.cover_url}
                   title={book.title}
                   author={book.author}
                   size="sm"
@@ -101,16 +82,16 @@ export function BookList({
 
             <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2.5 sm:pt-0 border-border shrink-0">
               {book.status === 'READING' && (
-                <div className="text-right hidden sm:block tabular-nums">
+                <div className="tabular-nums sm:text-right">
                   <span className="text-xs font-medium text-foreground">
-                    {book.current_page} / {book.total_pages || '?'} tr ({book.reading_progress}%)
+                    Trang {page}{total ? ` / ${total}` : ''}
                   </span>
-                  <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
+                  {percent !== null && <div aria-hidden="true" className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
                     <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.min(book.reading_progress || 0, 100)}%` }}
+                      className="h-full rounded-full bg-[#99664a] dark:bg-[#e7b98e]"
+                      style={{ width: `${percent}%` }}
                     />
-                  </div>
+                  </div>}
                 </div>
               )}
 

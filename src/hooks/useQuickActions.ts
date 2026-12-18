@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 import { toISODate } from '@/lib/maintenance';
+import { workDateLabel } from '@/lib/maintenanceWorkspace';
 import {
   useCompleteMaintenanceItem,
   useSnoozeMaintenanceItem,
@@ -25,15 +26,16 @@ export function useQuickActions() {
   const updateUserBook = useUpdateUserBook();
 
   const quickComplete = useCallback(
-    async (item: MaintenanceItem) => {
+    async (item: MaintenanceItem, doneAt = toISODate(new Date())) => {
       try {
-        const { log } = await complete.mutateAsync({
+        const { log, updatedItem } = await complete.mutateAsync({
           item,
-          doneAt: toISODate(new Date()),
+          doneAt,
           cost: item.estimated_cost,
           providerName: item.provider_name,
         });
         toast.success(`Đã xong: ${item.title}`, {
+          description: `Hạn kế tiếp ${workDateLabel(updatedItem.next_due_at)}`,
           duration: 6000,
           action: {
             label: 'Hoàn tác',
@@ -53,10 +55,10 @@ export function useQuickActions() {
   );
 
   const quickSnooze = useCallback(
-    async (item: MaintenanceItem, days: number) => {
+    async (item: MaintenanceItem, days: number, fromDate?: string) => {
       try {
-        await snooze.mutateAsync({ id: item.id, days });
-        toast.success(`Đã hoãn "${item.title}" ${days} ngày`, {
+        const updated = await snooze.mutateAsync({ id: item.id, days, fromDate });
+        toast.success(updated.snoozed_until ? `Nhắc lại vào ${workDateLabel(updated.snoozed_until)}` : 'Đã hoãn việc.', {
           duration: 6000,
           action: {
             label: 'Hoàn tác',
@@ -65,6 +67,7 @@ export function useQuickActions() {
                 .mutateAsync({
                   id: item.id,
                   updates: { snoozed_until: item.snoozed_until },
+                  expectedUpdatedAt: updated.updated_at,
                 })
                 .then(() => toast.success('Đã hoàn tác.'))
                 .catch(() => toast.error('Không hoàn tác được.'));
@@ -83,11 +86,12 @@ export function useQuickActions() {
       const total = book.total_pages ?? book.page_count ?? null;
       const target = book.current_page + pages;
       try {
-        await logProgress.mutateAsync({
+        const savedAt = await logProgress.mutateAsync({
           userBookId: book.id,
           currentPage: target,
           totalPages: total,
           currentStatus: book.status,
+          expectedUpdatedAt: book.updated_at,
         });
         const reached = total ? Math.min(target, total) : target;
         toast.success(
@@ -102,6 +106,7 @@ export function useQuickActions() {
                 updateUserBook
                   .mutateAsync({
                     userBookId: book.id,
+                    expectedUpdatedAt: savedAt,
                     updates: {
                       current_page: book.current_page,
                       status: book.status,
@@ -110,14 +115,16 @@ export function useQuickActions() {
                     },
                   })
                   .then(() => toast.success('Đã hoàn tác.'))
-                  .catch(() => toast.error('Không hoàn tác được.'));
+                  .catch(() => toast.error('Không hoàn tác được. Có thể tiến độ đã thay đổi.'));
               },
             },
           }
         );
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Không thể ghi trang.');
+        return false;
       }
+      return true;
     },
     [logProgress, updateUserBook]
   );

@@ -49,35 +49,35 @@ export async function getUserLibrary(
       break;
   }
 
-  const { data, error } = await query;
+  const libraryItems: MyLibraryItem[] = [];
+  const pageSize = 250;
+  const ordered = query.order('id');
 
-  if (error) throw new Error(`Không tải được thư viện: ${error.message}`);
-
-  const libraryItems: MyLibraryItem[] = data || [];
-
-  if (libraryItems.length === 0) {
-    return [];
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await ordered.range(start, start + pageSize - 1);
+    if (error) throw new Error(`Không tải được thư viện: ${error.message}`);
+    const page: MyLibraryItem[] = data ?? [];
+    libraryItems.push(...page);
+    if (page.length < pageSize) break;
   }
 
-  // Fetch cover_url from books table in batch
-  const bookIds = Array.from(new Set(libraryItems.map((item) => item.book_id)));
+  const bookIds = Array.from(new Set(libraryItems.filter((book) => !book.cover_url).map((book) => book.book_id)));
+  const coverByBookId = new Map<string, string | null>();
+  for (let start = 0; start < bookIds.length; start += 100) {
+    const { data: covers } = await supabase
+      .from('books')
+      .select('id, cover_url')
+      .in('id', bookIds.slice(start, start + 100));
 
-  const { data: booksCoverData } = await supabase
-    .from('books')
-    .select('id, cover_url')
-    .in('id', bookIds);
-
-  const coverByBookId: Record<string, string | null> = {};
-  for (const row of (booksCoverData || []) as Array<{ id: string; cover_url?: string | null }>) {
-    coverByBookId[row.id] = row.cover_url ?? null;
+    for (const cover of (covers ?? []) as Array<{ id: string; cover_url?: string | null }>) {
+      coverByBookId.set(cover.id, cover.cover_url ?? null);
+    }
   }
 
-  const result: MyLibraryItem[] = libraryItems.map((item) => ({
-    ...item,
-    cover_url: item.cover_url ?? coverByBookId[item.book_id] ?? null,
+  return libraryItems.map((book) => ({
+    ...book,
+    cover_url: book.cover_url ?? coverByBookId.get(book.book_id) ?? null,
   }));
-
-  return result;
 }
 
 export async function getUserBookById(userBookId: string): Promise<MyLibraryItem | null> {
@@ -175,21 +175,16 @@ export async function addBookToLibrary(
 
 export async function updateUserBook(
   userBookId: string,
-  updates: Partial<UserBook>
+  updates: Partial<UserBook>,
+  expectedUpdatedAt?: string
 ): Promise<UserBook> {
   const supabase = createClient();
+  let query = supabase.from('user_books').update(updates).eq('id', userBookId);
+  if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt);
+  const { data, error } = await query.select('*').maybeSingle();
 
-  const { data, error } = await supabase
-    .from('user_books')
-    .update(updates)
-    .eq('id', userBookId)
-    .select('*')
-    .single();
-
-  if (error) {
-    throw new Error(`Cập nhật thất bại: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Cập nhật thất bại: ${error.message}`);
+  if (!data) throw new Error('Thông tin cuốn sách đã thay đổi.');
   return data;
 }
 

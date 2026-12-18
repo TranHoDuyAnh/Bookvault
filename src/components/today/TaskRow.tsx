@@ -17,12 +17,14 @@ const SWIPE_MAX = 132;
 
 interface TaskRowProps {
   entry: EvaluatedMaintenanceItem;
+  today: string;
+  busy?: boolean;
   onComplete: () => void;
   onSnooze: (days: number) => void;
   onOpenDetail: () => void;
 }
 
-export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowProps) {
+export function TaskRow({ entry, today, busy = false, onComplete, onSnooze, onOpenDetail }: TaskRowProps) {
   const { item, urgency, daysUntilDue, isOdoDue } = entry;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLLIElement>(null);
@@ -49,7 +51,7 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
   }, [menuOpen]);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
+    if (busy || e.pointerType !== 'touch') return;
     drag.current = { startX: e.clientX, startY: e.clientY, active: false, moved: false };
   };
 
@@ -67,7 +69,7 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
         return;
       }
     }
-    setDx(Math.max(-SWIPE_MAX, Math.min(SWIPE_MAX, moveX)));
+    setDx(Math.max(isOdoDue ? 0 : -SWIPE_MAX, Math.min(SWIPE_MAX, moveX)));
   };
 
   const endDrag = (e: React.PointerEvent, cancelled = false) => {
@@ -82,13 +84,13 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
     setDx(0);
     if (cancelled || !d.active) return;
     if (final >= SWIPE_TRIGGER) onComplete();
-    else if (final <= -SWIPE_TRIGGER) onSnooze(1);
+    else if (final <= -SWIPE_TRIGGER && !isOdoDue) onSnooze(1);
     if ((e.currentTarget as HTMLElement).hasPointerCapture?.(e.pointerId)) {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     }
   };
 
-  const category = CATEGORY_MAP[item.category];
+  const category = CATEGORY_MAP[item.category] ?? CATEGORY_MAP.OTHER;
 
   return (
     <li className="relative" ref={menuRef}>
@@ -106,10 +108,10 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
         <span
           className={cn(
             'flex items-center gap-1.5 text-sm font-medium text-warning transition-opacity',
-            dx < 0 ? 'opacity-100' : 'opacity-0'
+            dx < 0 && !isOdoDue ? 'opacity-100' : 'opacity-0'
           )}
         >
-          Hoãn 1 ngày <Clock className="h-5 w-5" />
+          {item.next_due_at > today ? 'Hoãn sau hạn 1 ngày' : 'Hoãn 1 ngày'} <Clock className="h-5 w-5" />
         </span>
       </div>
 
@@ -126,12 +128,13 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
         className={cn(
           'relative flex items-center gap-2 bg-card px-3 py-1 min-h-14',
           dx > SWIPE_TRIGGER && 'bg-success-subtle',
-          dx < -SWIPE_TRIGGER && 'bg-warning-subtle'
+            dx < -SWIPE_TRIGGER && !isOdoDue && 'bg-warning-subtle'
         )}
       >
         <button
           type="button"
           onClick={onComplete}
+          disabled={busy}
           aria-label={`Đánh dấu đã làm: ${item.title}`}
           title={
             item.recurrence_mode === 'USAGE_BASED'
@@ -148,13 +151,13 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
         <button
           type="button"
           onClick={() => {
-            if (suppressClick.current) return;
+            if (busy || suppressClick.current) return;
             onOpenDetail();
           }}
           className="min-w-0 flex-1 py-2 text-left"
           title="Xem chi tiết và ghi nhận kèm chi phí"
         >
-          <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
+          <span className="block wrap-break-word text-sm font-medium text-foreground">{item.title}</span>
           <span className="block truncate text-xs text-text-muted">
             <span
               className={cn(
@@ -162,17 +165,18 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
                 urgency === 'OVERDUE' ? 'text-destructive' : 'text-warning'
               )}
             >
-              {formatDueCountdown(daysUntilDue, isOdoDue)}
+              {urgency === 'SNOOZED' && 'Đã hoãn · '}{formatDueCountdown(daysUntilDue, isOdoDue)}
             </span>
             {' · '}
             {category.shortLabel} · {formatRecurrenceLabel(item)}
           </span>
         </button>
 
-        <div className="relative shrink-0">
+        {!isOdoDue && <div className="relative shrink-0">
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
+            disabled={busy}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label={`Hoãn: ${item.title}`}
@@ -180,7 +184,7 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
           >
             <Clock className="h-4 w-4" />
           </button>
-        </div>
+        </div>}
       </div>
       </div>
       {menuOpen && (
@@ -193,13 +197,14 @@ export function TaskRow({ entry, onComplete, onSnooze, onOpenDetail }: TaskRowPr
               key={opt.days}
               type="button"
               role="menuitem"
+              disabled={busy}
               onClick={() => {
                 setMenuOpen(false);
                 onSnooze(opt.days);
               }}
               className="flex min-h-11 w-full items-center rounded-md px-3 text-sm text-foreground active:bg-accent md:hover:bg-accent"
             >
-              {opt.label}
+                {item.next_due_at > today ? `Sau hạn ${opt.days} ngày` : opt.label}
             </button>
           ))}
         </div>

@@ -1,131 +1,77 @@
 'use client';
 
-import React, { useState } from 'react';
-import { BookOpen, CheckCircle, Plus, Loader2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { BookOpen, Check } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
-import { updateBookProgress } from '@/services/reading';
+import { useLogReadingProgress } from '@/hooks/useLibrary';
+import { bookProgress } from '@/lib/library';
+import { ReadingMeter } from './ReadingMeter';
 import type { MyLibraryItem } from '@/types/database';
-import { toast } from 'sonner';
 
-export function ReadingProgressCard({
-  book,
-  onUpdated,
-  onOpenSessionModal,
-}: {
-  book: MyLibraryItem;
-  onUpdated?: () => void;
-  onOpenSessionModal?: () => void;
-}) {
-  const [currentPage, setCurrentPage] = useState<number>(book.current_page || 0);
-  const [isUpdating, setIsUpdating] = useState(false);
+export function ReadingProgressCard({ book }: { book: MyLibraryItem }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const logProgress = useLogReadingProgress();
+  const { total, page, percent, remaining } = bookProgress(book);
+  const value = draft ?? String(page);
 
-  const totalPages = book.total_pages || 0;
-  const progressPercent =
-    totalPages > 0 ? Number(((currentPage / totalPages) * 100).toFixed(1)) : 0;
-
-  const handleSaveProgress = async (newPage: number) => {
-    setIsUpdating(true);
+  const save = async (newPage: number, markFinished = false) => {
+    if (logProgress.isPending || !Number.isSafeInteger(newPage) || newPage < 0) return;
     try {
-      await updateBookProgress({
+      await logProgress.mutateAsync({
         userBookId: book.id,
         currentPage: newPage,
-        totalPages: book.total_pages,
+        totalPages: total,
         currentStatus: book.status,
+        expectedUpdatedAt: book.updated_at,
+        markFinished,
       });
-      toast.success('Đã cập nhật tiến độ đọc.');
-      onUpdated?.();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi cập nhật tiến độ.';
-      toast.error(message);
-    } finally {
-      setIsUpdating(false);
+      setDraft(null);
+      toast.success(markFinished || (total !== null && newPage >= total) ? 'Đã đánh dấu đọc xong.' : 'Đã cập nhật tiến độ đọc.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không lưu được tiến độ.');
     }
   };
 
-  const handleMarkAsFinished = async () => {
-    if (!book.total_pages) {
-      handleSaveProgress(book.current_page);
-      return;
-    }
-    setCurrentPage(book.total_pages);
-    await handleSaveProgress(book.total_pages);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (value !== '') void save(Number(value));
   };
 
   return (
-    <div className="rounded-lg border border-border bg-card p-5 shadow-2xs space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-text-secondary" />
-          <h4 className="text-base font-semibold text-foreground">
-            Tiến độ đọc sách
-          </h4>
+    <section aria-labelledby="book-progress-title" className="space-y-4 rounded-3xl border border-[#eadac4] bg-[#f8efe2] p-4 dark:border-[#48382e] dark:bg-[#29211c] sm:p-5">
+      <h2 id="book-progress-title" className="flex items-center gap-2 text-base font-bold text-foreground">
+        <BookOpen aria-hidden="true" className="size-4 text-text-muted" /> Tiến độ đọc
+      </h2>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-1.5 text-sm tabular-nums text-text-secondary">
+          <p><span className="text-2xl font-bold text-foreground">{page}</span>{total ? ` / ${total} trang` : ' trang đã đọc'}</p>
+          {percent !== null && <p>{percent}% · Còn {remaining} trang</p>}
         </div>
-        <Badge variant="secondary" className="tabular-nums">
-          {progressPercent}% hoàn thành
-        </Badge>
+        {percent !== null && <ReadingMeter percent={percent} />}
       </div>
-
-      <div className="space-y-1.5">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
-            style={{ width: `${Math.min(progressPercent, 100)}%` }}
-          />
-        </div>
-        <div className="flex justify-between text-xs text-text-muted tabular-nums">
-          <span>Trang {currentPage}</span>
-          <span>Tổng {totalPages > 0 ? `${totalPages} trang` : 'chưa có số trang'}</span>
-        </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-        <div className="flex items-center gap-2">
+      <form onSubmit={submit} className="flex flex-wrap items-end justify-between gap-2.5">
+        <div className="flex items-end gap-2">
           <Input
+            label="Trang đang đọc"
+            inputMode="numeric"
             type="number"
             min={0}
-            max={totalPages || undefined}
-            value={currentPage}
-            onChange={(e) => setCurrentPage(Math.max(0, Number(e.target.value)))}
-            className="w-24 text-center font-medium tabular-nums"
+            max={total ?? undefined}
+            step={1}
+            value={value}
+            onChange={(event) => setDraft(event.target.value)}
+            className="w-27 tabular-nums"
           />
-          <Button
-            size="sm"
-            onClick={() => handleSaveProgress(currentPage)}
-            disabled={isUpdating || currentPage === book.current_page}
-          >
-            {isUpdating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Lưu trang'}
+          <Button type="submit" disabled={logProgress.isPending || value === '' || Number(value) === page}>Lưu trang</Button>
+        </div>
+        {book.status !== 'READ' && (
+          <Button type="button" variant="outline" disabled={logProgress.isPending} onClick={() => save(total ?? page, true)}>
+            <Check aria-hidden="true" className="size-4" /> Đã đọc xong
           </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          {onOpenSessionModal && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={onOpenSessionModal}
-              className="flex-1 sm:flex-initial"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Ghi phiên đọc
-            </Button>
-          )}
-
-          {book.status !== 'READ' && totalPages > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleMarkAsFinished}
-              disabled={isUpdating}
-              className="flex-1 sm:flex-initial"
-            >
-              <CheckCircle className="h-3.5 w-3.5" />
-              Đã đọc xong
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+        )}
+      </form>
+    </section>
   );
 }

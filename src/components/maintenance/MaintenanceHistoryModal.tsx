@@ -8,6 +8,7 @@ import { useMaintenanceLogs } from '@/hooks/useMaintenance';
 import type { MaintenanceItem } from '@/types/database';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 
 interface MaintenanceHistoryModalProps {
   item: MaintenanceItem | null;
@@ -28,7 +29,7 @@ export function MaintenanceHistoryModal({
   isOpen,
   onClose,
 }: MaintenanceHistoryModalProps) {
-  const { data: logs = [], isLoading } = useMaintenanceLogs(item?.id);
+  const { data: logs = [], isLoading, isError, refetch } = useMaintenanceLogs(item?.id);
 
   if (!item) return null;
 
@@ -39,7 +40,7 @@ export function MaintenanceHistoryModal({
       isOpen={isOpen}
       onClose={onClose}
       title={`Lịch sử: ${item.title}`}
-      description={`Tổng ${logs.length} lần thực hiện • Tổng chi phí: ${formatCurrency(
+      description={isError || isLoading ? undefined : `Tổng ${logs.length} lần thực hiện • Tổng chi phí: ${formatCurrency(
         totalCost
       )}`}
       maxWidth="lg"
@@ -48,6 +49,11 @@ export function MaintenanceHistoryModal({
         <div className="space-y-3">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
+        </div>
+      ) : isError ? (
+        <div role="alert" className="space-y-2">
+          <p className="text-sm text-text-muted">Không tải được lịch sử thực hiện.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>Thử lại</Button>
         </div>
       ) : logs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-text-muted">

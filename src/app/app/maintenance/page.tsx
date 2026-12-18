@@ -1,612 +1,281 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { Bell, CalendarClock, CheckCircle2, Plus, Search, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { addIntervalToDate, evaluateMaintenanceItem, MAINTENANCE_CATEGORIES, toISODate, type EvaluatedMaintenanceItem, type MaintenanceTemplate } from '@/lib/maintenance';
+import { matchesWorkSearch, snoozeBaseDate, workDateLabel, WORK_SECTIONS, workSection, type WorkSection, type WorkView } from '@/lib/maintenanceWorkspace';
+import { todayInVietnam } from '@/lib/today';
 import {
-  AlertCircle,
-  Bell,
-  CheckCircle2,
-  Coins,
-  Plus,
-  Search,
-  Sparkles,
-  Wrench,
-} from 'lucide-react';
-import { differenceInCalendarDays, isSameMonth, parseISO, isValid } from 'date-fns';
-import {
-  addIntervalToDate,
-  CATEGORY_MAP,
-  evaluateMaintenanceItem,
-  MAINTENANCE_CATEGORIES,
-  MAINTENANCE_TEMPLATES,
-  toISODate,
-} from '@/lib/maintenance';
-import {
-  useCompleteMaintenanceItem,
-  useCreateMaintenanceItem,
-  useCreateMaintenanceItemsBulk,
-  useDeleteMaintenanceItem,
-  useMaintenanceItems,
-  useMaintenanceLogs,
-  useSnoozeMaintenanceItem,
-  useUpdateMaintenanceItem,
+  useCompleteMaintenanceItem, useCreateMaintenanceItem, useCreateMaintenanceItemsBulk,
+  useDeleteMaintenanceItem, useMaintenanceItems, useMaintenanceLogs, useUpdateMaintenanceItem,
 } from '@/hooks/useMaintenance';
+import { useQuickActions } from '@/hooks/useQuickActions';
+import { useUser } from '@/hooks/useUser';
 import type { MaintenanceCategory, MaintenanceItem } from '@/types/database';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { StatCard } from '@/components/ui/StatCard';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ErrorState } from '@/components/common/ErrorState';
 import { MaintenanceCard } from '@/components/maintenance/MaintenanceCard';
 import { MaintenanceFormModal } from '@/components/maintenance/MaintenanceFormModal';
 import { CompleteMaintenanceModal } from '@/components/maintenance/CompleteMaintenanceModal';
 import { MaintenanceHistoryModal } from '@/components/maintenance/MaintenanceHistoryModal';
-import { CategoryIcon } from '@/components/maintenance/CategoryIcon';
-import { cn } from '@/lib/utils';
+import { MaintenanceSnoozeModal } from '@/components/maintenance/MaintenanceSnoozeModal';
+import { MaintenanceTemplatesModal } from '@/components/maintenance/MaintenanceTemplatesModal';
+import { cn, formatVND } from '@/lib/utils';
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-const URGENCY_RANK = {
-  OVERDUE: 0,
-  DUE_SOON: 1,
-  UPCOMING: 2,
-  SNOOZED: 3,
-  PAUSED: 4,
-};
+const VIEWS = ['attention', 'upcoming', 'snoozed', 'paused', 'all'] as const;
+const VIEW_LABELS = { ...WORK_SECTIONS, all: 'Tất cả' };
+const SECTION_ORDER: WorkSection[] = ['attention', 'upcoming', 'snoozed', 'paused'];
 
 export default function MaintenancePage() {
-  const { data: items = [], isLoading } = useMaintenanceItems();
-  const { data: allLogs = [] } = useMaintenanceLogs();
+  const { loading: authLoading } = useUser();
+  const { data: items = [], isLoading, isError, refetch } = useMaintenanceItems();
+  const { data: logs, isError: logsError } = useMaintenanceLogs();
+  const create = useCreateMaintenanceItem();
+  const bulk = useCreateMaintenanceItemsBulk();
+  const update = useUpdateMaintenanceItem();
+  const remove = useDeleteMaintenanceItem();
+  const complete = useCompleteMaintenanceItem();
+  const { quickComplete } = useQuickActions();
 
-  const createMutation = useCreateMaintenanceItem();
-  const bulkCreateMutation = useCreateMaintenanceItemsBulk();
-  const updateMutation = useUpdateMaintenanceItem();
-  const deleteMutation = useDeleteMaintenanceItem();
-  const completeMutation = useCompleteMaintenanceItem();
-  const snoozeMutation = useSnoozeMaintenanceItem();
-
-  const [selectedCategory, setSelectedCategory] = useState<
-    MaintenanceCategory | 'ALL'
-  >('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [onlyAttention, setOnlyAttention] = useState(false);
-
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<MaintenanceItem | null>(null);
-  const [completingItem, setCompletingItem] = useState<MaintenanceItem | null>(
-    null
-  );
+  const [view, setView] = useState<WorkView>('attention');
+  const [category, setCategory] = useState<MaintenanceCategory | 'all'>('all');
+  const [search, setSearch] = useState('');
+  const [editor, setEditor] = useState<{ item?: MaintenanceItem } | null>(null);
+  const [recording, setRecording] = useState<MaintenanceItem | null>(null);
   const [historyItem, setHistoryItem] = useState<MaintenanceItem | null>(null);
-  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
-  const [selectedTemplates, setSelectedTemplates] = useState<string[]>(() =>
-    MAINTENANCE_TEMPLATES.map((t) => t.key)
-  );
+  const [snoozing, setSnoozing] = useState<MaintenanceItem | null>(null);
+  const [deleting, setDeleting] = useState<MaintenanceItem | null>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [quickSaving, setQuickSaving] = useState(false);
 
-  const evaluatedItems = useMemo(() => {
-    return items
-      .map((item) => evaluateMaintenanceItem(item))
-      .sort((a, b) => {
-        const rankDiff = URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
-        if (rankDiff !== 0) return rankDiff;
-        return a.daysUntilDue - b.daysUntilDue;
-      });
-  }, [items]);
+  const today = todayInVietnam(new Date());
+  const loading = authLoading || isLoading;
+  const busy = quickSaving || complete.isPending || update.isPending || remove.isPending;
+  const evaluated = items.map((item) => evaluateMaintenanceItem(item, today.civil)).sort((a, b) => {
+    const overdue = Number(b.urgency === 'OVERDUE') - Number(a.urgency === 'OVERDUE');
+    return overdue || a.daysUntilDue - b.daysUntilDue;
+  });
+  const due = evaluated.filter((entry) => workSection(entry) === 'attention');
+  const planned = evaluated.filter((entry) => entry.item.is_active && entry.daysUntilDue >= 0 && entry.daysUntilDue <= 30 && entry.item.estimated_cost !== null);
+  const estimate = planned.reduce((sum, { item }) => sum + Number(item.estimated_cost ?? 0), 0);
+  const completedMonth = logs?.filter((log) => log.done_at.slice(0, 7) === today.date.slice(0, 7)).length;
+  const matching = evaluated.filter((entry) => (category === 'all' || entry.item.category === category) && matchesWorkSearch(entry, search));
+  const groups = {
+    attention: matching.filter((entry) => workSection(entry) === 'attention'),
+    upcoming: matching.filter((entry) => workSection(entry) === 'upcoming'),
+    snoozed: matching.filter((entry) => workSection(entry) === 'snoozed'),
+    paused: matching.filter((entry) => workSection(entry) === 'paused'),
+  };
+  const shown = view === 'all' ? SECTION_ORDER : [view];
+  const shownCount = view === 'all' ? matching.length : groups[view].length;
 
-  const stats = useMemo(() => {
-    const active = evaluatedItems.filter((e) => e.urgency !== 'PAUSED');
-    const attentionCount = active.filter(
-      (e) => e.urgency === 'OVERDUE' || e.urgency === 'DUE_SOON'
-    ).length;
-    const overdueCount = active.filter((e) => e.urgency === 'OVERDUE').length;
-    const onTrackCount = active.filter((e) => e.urgency !== 'OVERDUE').length;
-    const healthScore =
-      active.length > 0 ? Math.round((onTrackCount / active.length) * 100) : 100;
-
-    const now = new Date();
-    const upcomingCost30Days = active.reduce((sum, e) => {
-      const due = parseISO(e.item.next_due_at);
-      if (!isValid(due)) return sum;
-      const diff = differenceInCalendarDays(due, now);
-      if (diff <= 30 && e.item.estimated_cost) {
-        return sum + Number(e.item.estimated_cost);
-      }
-      return sum;
-    }, 0);
-
-    const doneThisMonth = allLogs.filter((l) => {
-      const d = parseISO(l.done_at);
-      return isValid(d) && isSameMonth(d, now);
-    }).length;
-
-    return {
-      attentionCount,
-      overdueCount,
-      healthScore,
-      upcomingCost30Days,
-      doneThisMonth,
-    };
-  }, [evaluatedItems, allLogs]);
-
-  const filteredItems = useMemo(() => {
-    return evaluatedItems.filter((e) => {
-      if (selectedCategory !== 'ALL' && e.item.category !== selectedCategory) {
-        return false;
-      }
-      if (
-        onlyAttention &&
-        e.urgency !== 'OVERDUE' &&
-        e.urgency !== 'DUE_SOON'
-      ) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        const hay = [
-          e.item.title,
-          e.item.provider_name,
-          e.item.vehicle_name,
-          e.item.notes,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [evaluatedItems, selectedCategory, onlyAttention, searchQuery]);
-
-  const handleSaveItem = async (
-    payload: Parameters<typeof createMutation.mutateAsync>[0],
-    editingId?: string
-  ) => {
+  const saveItem = async (payload: Parameters<typeof create.mutateAsync>[0], editingId?: string) => {
     try {
-      if (editingId) {
-        await updateMutation.mutateAsync({ id: editingId, updates: payload });
-        toast.success('Đã cập nhật mục bảo trì.');
-      } else {
-        await createMutation.mutateAsync(payload);
-        toast.success('Đã thêm mục bảo trì mới.');
-      }
-      setIsFormOpen(false);
-      setEditingItem(null);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu.');
+      if (editingId) await update.mutateAsync({ id: editingId, updates: payload });
+      else await create.mutateAsync(payload);
+      setEditor(null);
+      if (!editingId) { setSearch(''); setCategory('all'); setView('all'); }
+      toast.success(editingId ? 'Đã cập nhật việc.' : 'Đã thêm việc định kỳ.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không lưu được việc.');
     }
   };
 
-  const handleComplete = async (payload: {
-    doneAt: string;
-    cost: number | null;
-    odoAtDone: number | null;
-    providerName: string | null;
-    rating: number | null;
-    notes: string | null;
-  }) => {
-    if (!completingItem) return;
-    try {
-      await completeMutation.mutateAsync({
-        item: completingItem,
-        ...payload,
-      });
-      toast.success(`Đã hoàn thành "${completingItem.title}" & cập nhật lịch mới!`);
-      setCompletingItem(null);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Có lỗi xảy ra.');
-    }
-  };
-
-  const handleSnooze = async (item: MaintenanceItem, days: number) => {
-    try {
-      await snoozeMutation.mutateAsync({ id: item.id, days });
-      toast.success(`Đã hoãn "${item.title}" thêm ${days} ngày.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể hoãn.');
-    }
-  };
-
-  const handleToggleActive = async (item: MaintenanceItem) => {
-    try {
-      await updateMutation.mutateAsync({
-        id: item.id,
-        updates: { is_active: !item.is_active },
-      });
-      toast.success(
-        item.is_active ? 'Đã tạm ngưng nhắc mục này.' : 'Đã kích hoạt lại mục này.'
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật.');
-    }
-  };
-
-  const handleDelete = async (item: MaintenanceItem) => {
-    if (!window.confirm(`Xóa "${item.title}" và toàn bộ lịch sử của mục này?`)) {
+  const markDone = async (item: MaintenanceItem) => {
+    if (busy) return;
+    if (item.recurrence_mode === 'USAGE_BASED') {
+      setRecording(item);
       return;
     }
+    setQuickSaving(true);
     try {
-      await deleteMutation.mutateAsync(item.id);
-      toast.success('Đã xóa mục bảo trì.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa.');
+      await quickComplete(item, today.date);
+    } finally {
+      setQuickSaving(false);
     }
   };
 
-  const handleBulkImportTemplates = async () => {
-    const chosen = MAINTENANCE_TEMPLATES.filter((t) =>
-      selectedTemplates.includes(t.key)
-    );
-    if (chosen.length === 0) return;
-
-    const today = new Date();
+  const changeSnooze = async (next: string | null) => {
+    if (!snoozing || update.isPending) return;
+    const item = snoozing;
+    if (next && next <= snoozeBaseDate(item.next_due_at, today.date)) return;
     try {
-      await bulkCreateMutation.mutateAsync(
-        chosen.map((tpl) => ({
-          title: tpl.title,
-          category: tpl.category,
-          recurrence_mode: tpl.recurrence_mode,
-          interval_value: tpl.interval_value,
-          interval_unit: tpl.interval_unit,
-          remind_before_days: tpl.remind_before_days,
-          next_due_at: toISODate(
-            addIntervalToDate(today, tpl.interval_value, tpl.interval_unit)
-          ),
-          interval_km: tpl.interval_km ?? null,
-          estimated_cost: tpl.estimated_cost ?? null,
-          auto_renew: Boolean(tpl.auto_renew),
-          notes: tpl.notes ?? null,
-          is_active: true,
-        }))
-      );
-      toast.success(`Đã khởi tạo ${chosen.length} hạng mục bảo trì!`);
-      setIsTemplateModalOpen(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo mẫu.');
+      const changed = await update.mutateAsync({ id: item.id, updates: { snoozed_until: next }, expectedUpdatedAt: item.updated_at });
+      setSnoozing(null);
+      toast.success(next ? `Nhắc lại vào ${workDateLabel(next)}` : 'Đã bỏ hoãn.', {
+        duration: 6000,
+        action: {
+          label: 'Hoàn tác',
+          onClick: () => {
+            update.mutateAsync({ id: item.id, updates: { snoozed_until: item.snoozed_until }, expectedUpdatedAt: changed.updated_at })
+              .then(() => toast.success('Đã hoàn tác.'))
+              .catch(() => toast.error('Việc đã thay đổi, không thể hoàn tác lần hoãn này.'));
+          },
+        },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không cập nhật được ngày nhắc lại.');
     }
   };
 
-  const toggleTemplateKey = (key: string) => {
-    setSelectedTemplates((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
+  const toggleActive = async (item: MaintenanceItem) => {
+    try {
+      await update.mutateAsync({ id: item.id, updates: { is_active: !item.is_active } });
+      toast.success(item.is_active ? 'Đã tạm ngưng nhắc việc.' : 'Đã theo dõi lại.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không cập nhật được việc.');
+    }
   };
+
+  const addTemplates = async (chosen: MaintenanceTemplate[]) => {
+    try {
+      await bulk.mutateAsync(chosen.map((template) => ({
+        title: template.title,
+        category: template.category,
+        recurrence_mode: template.recurrence_mode,
+        interval_value: template.interval_value,
+        interval_unit: template.interval_unit,
+        remind_before_days: template.remind_before_days,
+        interval_km: template.interval_km ?? null,
+        estimated_cost: template.estimated_cost ?? null,
+        auto_renew: template.auto_renew ?? false,
+        notes: template.notes ?? null,
+        next_due_at: toISODate(addIntervalToDate(today.civil, template.interval_value, template.interval_unit)),
+        is_active: true,
+      })));
+      setTemplatesOpen(false);
+      setSearch('');
+      setCategory('all');
+      setView('upcoming');
+      toast.success(`Đã thêm ${chosen.length} việc định kỳ.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không thêm được các mẫu.');
+    }
+  };
+
+  const renderRow = (entry: EvaluatedMaintenanceItem) => (
+    <li key={entry.item.id}>
+      <MaintenanceCard evaluated={entry} isBusy={busy}
+        onComplete={() => markDone(entry.item)}
+        onRecordDetails={() => setRecording(entry.item)}
+        onSnooze={() => setSnoozing(entry.item)}
+        onEdit={() => setEditor({ item: entry.item })}
+        onHistory={() => setHistoryItem(entry.item)}
+        onToggleActive={() => toggleActive(entry.item)}
+        onDelete={() => setDeleting(entry.item)} />
+    </li>
+  );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Bảo trì cuộc sống"
-        description="Nhắc lịch cắt tóc, giặt chăn ga, dọn phòng, bảo dưỡng xe, vệ sinh laptop, khám sức khỏe và gia hạn dịch vụ."
-        actions={
-          <>
-            <Link href="/app/settings#push">
-              <Button variant="ghost" title="Cài đặt thông báo về iPhone">
-                <Bell className="h-4 w-4" />
-                <span className="hidden sm:inline">Nhắc iPhone</span>
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              onClick={() => setIsTemplateModalOpen(true)}
-            >
-              <Sparkles className="h-4 w-4" />
-              Bộ mẫu gợi ý
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingItem(null);
-                setIsFormOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Thêm mục mới
-            </Button>
-          </>
-        }
-      />
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-[clamp(1.7rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Việc</h1>
+        <div className="flex items-center gap-1.5">
+          <Link href="/app/settings#push" aria-label="Cài đặt thông báo" title="Cài đặt thông báo" className={buttonVariants({ size: 'icon', variant: 'ghost' })}><Bell aria-hidden="true" className="size-4" /></Link>
+          <Button size="sm" variant="outline" onClick={() => setTemplatesOpen(true)}><Sparkles aria-hidden="true" className="size-4" /> Dùng mẫu</Button>
+          <Button size="sm" onClick={() => setEditor({})}><Plus aria-hidden="true" className="size-4" /> Thêm việc</Button>
+        </div>
+      </header>
 
-      {/* Overview Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard
-          label="Cần xử lý ngay"
-          value={stats.attentionCount}
-          hint={
-            stats.overdueCount > 0
-              ? `${stats.overdueCount} mục đang quá hạn`
-              : 'Bao gồm việc sắp đến hạn'
-          }
-          icon={<AlertCircle className="h-4 w-4" />}
-          valueClassName={
-            stats.overdueCount > 0 ? 'text-destructive' : undefined
-          }
-          isLoading={isLoading}
-        />
-        <StatCard
-          label="Nhịp bảo trì"
-          value={`${stats.healthScore}%`}
-          hint="Tỷ lệ hạng mục đúng hạn"
-          icon={<Wrench className="h-4 w-4" />}
-          valueClassName={
-            stats.healthScore >= 80 ? 'text-success' : 'text-warning'
-          }
-          isLoading={isLoading}
-        />
-        <StatCard
-          label="Dự chi 30 ngày tới"
-          value={formatCurrency(stats.upcomingCost30Days)}
-          hint="Ước tính từ các mục sắp đến hạn"
-          icon={<Coins className="h-4 w-4" />}
-          isLoading={isLoading}
-        />
-        <StatCard
-          label="Hoàn thành tháng này"
-          value={stats.doneThisMonth}
-          hint="Số lượt bảo trì đã ghi nhận"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          isLoading={isLoading}
-        />
-      </div>
-
-      {/* Filters Bar */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-            <Input
-              placeholder="Tìm tên việc, tiệm quen, xe..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+      {!isError && (
+        <section aria-labelledby="work-summary-title" className="relative isolate flex min-h-40 flex-col justify-center gap-4 overflow-hidden rounded-[1.75rem] bg-[#222d1b] p-5 text-white sm:min-h-49 sm:p-6">
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[url('/maintenance/home-routine.webp')] bg-cover bg-[position:64%_58%]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#192417fc_0%,#192417df_40%,#19241764_100%)] sm:bg-[linear-gradient(90deg,#192417fa_4%,#192417d9_40%,#19241736_100%)]" />
+          <div>
+            <p className="flex items-center gap-2 text-xs font-semibold text-[#e8eecb]"><CalendarClock aria-hidden="true" className="size-4" /> Việc định kỳ</p>
+            <h2 id="work-summary-title" className="mt-1 text-[clamp(1.55rem,4.5vw,2.6rem)] font-bold leading-tight tracking-[-0.04em]">
+              {loading ? 'Đang tải lịch việc…' : due.length ? `${due.length} việc cần làm` : 'Không còn việc cần làm ngay'}
+            </h2>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setOnlyAttention((prev) => !prev)}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer self-start sm:self-auto',
-              onlyAttention
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card text-text-secondary hover:bg-accent'
-            )}
-          >
-            <AlertCircle className="h-3.5 w-3.5" />
-            Chỉ xem việc sắp tới / quá hạn
-          </button>
-        </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('ALL')}
-            className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-              selectedCategory === 'ALL'
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card text-text-secondary hover:bg-accent'
-            )}
-          >
-            Tất cả ({items.length})
-          </button>
-          {MAINTENANCE_CATEGORIES.map((cat) => {
-            const count = items.filter((i) => i.category === cat.value).length;
-            const active = selectedCategory === cat.value;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => setSelectedCategory(cat.value)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-                  active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-text-secondary hover:bg-accent'
-                )}
-              >
-                <CategoryIcon category={cat.value} className="h-3.5 w-3.5" />
-                {cat.shortLabel}
-                {count > 0 && <span className="opacity-75">({count})</span>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Content */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Skeleton className="h-48 w-full rounded-xl" />
-          <Skeleton className="h-48 w-full rounded-xl" />
-          <Skeleton className="h-48 w-full rounded-xl" />
-          <Skeleton className="h-48 w-full rounded-xl" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-card p-8 sm:p-10 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-foreground">
-            <Wrench className="h-5 w-5" />
-          </div>
-          <div className="space-y-1 max-w-md mx-auto">
-            <h3 className="text-base font-semibold text-foreground">
-              Chưa có lịch bảo trì nào
-            </h3>
-            <p className="text-sm text-text-muted">
-              Bắt đầu nhanh với bộ 8 mẫu thiết yếu (cắt tóc, giặt chăn ga, dọn phòng, bảo dưỡng xe, vệ sinh laptop, khám sức khỏe & gia hạn dịch vụ).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button onClick={() => setIsTemplateModalOpen(true)}>
-              <Sparkles className="h-4 w-4" />
-              Khởi tạo từ bộ mẫu gợi ý
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditingItem(null);
-                setIsFormOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Tự tạo mục đầu tiên
-            </Button>
-          </div>
-        </div>
-      ) : filteredItems.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-text-muted">
-          Không tìm thấy mục bảo trì nào khớp với bộ lọc hiện tại.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredItems.map((evaluated) => (
-            <MaintenanceCard
-              key={evaluated.item.id}
-              evaluated={evaluated}
-              onComplete={() => setCompletingItem(evaluated.item)}
-              onSnooze={(days) => handleSnooze(evaluated.item, days)}
-              onEdit={() => {
-                setEditingItem(evaluated.item);
-                setIsFormOpen(true);
-              }}
-              onHistory={() => setHistoryItem(evaluated.item)}
-              onToggleActive={() => handleToggleActive(evaluated.item)}
-              onDelete={() => handleDelete(evaluated.item)}
-              isBusy={
-                completeMutation.isPending ||
-                snoozeMutation.isPending ||
-                updateMutation.isPending
-              }
-            />
-          ))}
-        </div>
+          {!loading && items.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#f4f4e3]">
+              <span><strong className="tabular-nums">{due.filter((entry) => entry.urgency === 'OVERDUE').length}</strong> quá hạn</span>
+              {completedMonth !== undefined && !logsError && <span><strong className="tabular-nums">{completedMonth}</strong> lượt xong tháng này</span>}
+              {planned.length > 0 && <span>Dự chi 30 ngày <strong className="tabular-nums">{formatVND(estimate)}</strong></span>}
+            </div>
+          )}
+        </section>
       )}
 
-      {/* Modals */}
-      <MaintenanceFormModal
-        key={editingItem?.id ?? (isFormOpen ? 'new-open' : 'new-closed')}
-        isOpen={isFormOpen}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditingItem(null);
-        }}
-        editingItem={editingItem}
-        onSave={handleSaveItem}
-        isSaving={createMutation.isPending || updateMutation.isPending}
-      />
-
-      <CompleteMaintenanceModal
-        key={completingItem?.id ?? 'complete-closed'}
-        item={completingItem}
-        isOpen={!!completingItem}
-        onClose={() => setCompletingItem(null)}
-        onSubmit={handleComplete}
-        isSubmitting={completeMutation.isPending}
-      />
-
-      <MaintenanceHistoryModal
-        item={historyItem}
-        isOpen={!!historyItem}
-        onClose={() => setHistoryItem(null)}
-      />
-
-      {/* Bulk Template Picker Modal */}
-      <Modal
-        isOpen={isTemplateModalOpen}
-        onClose={() => setIsTemplateModalOpen(false)}
-        title="Khởi tạo nhanh từ bộ mẫu gợi ý"
-        description="Chọn những việc bạn muốn HomeBase tự động theo dõi và nhắc lịch định kỳ."
-        maxWidth="lg"
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[52vh] overflow-y-auto pr-1">
-            {MAINTENANCE_TEMPLATES.map((tpl) => {
-              const checked = selectedTemplates.includes(tpl.key);
-              const catMeta = CATEGORY_MAP[tpl.category];
-              return (
-                <button
-                  key={tpl.key}
-                  type="button"
-                  onClick={() => toggleTemplateKey(tpl.key)}
-                  className={cn(
-                    'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer',
-                    checked
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-card hover:bg-accent/50'
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border mt-0.5',
-                      catMeta.accentBg,
-                      catMeta.accentText,
-                      catMeta.accentBorder
-                    )}
-                  >
-                    <CategoryIcon category={tpl.category} className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-foreground truncate">
-                        {tpl.title}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        readOnly
-                        className="h-4 w-4 rounded accent-primary pointer-events-none"
-                      />
-                    </div>
-                    <p className="text-xs text-text-muted">
-                      Mỗi {tpl.interval_value}{' '}
-                      {tpl.interval_unit === 'DAY'
-                        ? 'ngày'
-                        : tpl.interval_unit === 'WEEK'
-                        ? 'tuần'
-                        : tpl.interval_unit === 'MONTH'
-                        ? 'tháng'
-                        : 'năm'}
-                      {tpl.interval_km
-                        ? ` / ${tpl.interval_km.toLocaleString('vi-VN')} km`
-                        : ''}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-between pt-2 border-t border-border">
-            <span className="text-xs text-text-muted">
-              Đã chọn {selectedTemplates.length}/{MAINTENANCE_TEMPLATES.length} mục
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsTemplateModalOpen(false)}
-              >
-                Đóng
-              </Button>
-              <Button
-                type="button"
-                onClick={handleBulkImportTemplates}
-                disabled={
-                  selectedTemplates.length === 0 || bulkCreateMutation.isPending
-                }
-              >
-                {bulkCreateMutation.isPending
-                  ? 'Đang khởi tạo...'
-                  : `Thêm ${selectedTemplates.length} mục`}
-              </Button>
-            </div>
-          </div>
+      <section aria-labelledby="work-list-title" className="min-w-0 space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5">
+        <h2 id="work-list-title" className="text-lg font-bold tracking-tight text-foreground">Lịch việc của bạn</h2>
+        <div role="group" aria-label="Lọc theo trạng thái việc" className="flex flex-wrap gap-1.5">
+          {VIEWS.map((filter) => (
+            <button key={filter} type="button" aria-pressed={view === filter} onClick={() => setView(filter)}
+              className={cn('min-h-10 cursor-pointer rounded-xl px-2.5 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:px-3', view === filter ? 'bg-[#405438] text-white dark:bg-[#d5e4af] dark:text-[#27321f]' : 'bg-secondary text-text-secondary hover:bg-accent')}>
+              {VIEW_LABELS[filter]}{!loading && !isError && <span className="ml-1.5 tabular-nums opacity-80">{filter === 'all' ? matching.length : groups[filter].length}</span>}
+            </button>
+          ))}
         </div>
-      </Modal>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
+          <div className="relative">
+            <Input aria-label="Tìm việc" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm việc, tên xe hoặc nơi làm…" className="pr-10" leftIcon={<Search aria-hidden="true" className="size-4" />} />
+            {search && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setSearch('')} className="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center rounded-md text-text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X aria-hidden="true" className="size-4" /></button>}
+          </div>
+          <Select aria-label="Danh mục việc" value={category} onChange={(event) => setCategory(event.target.value as MaintenanceCategory | 'all')}>
+            <option value="all">Mọi danh mục</option>
+            {MAINTENANCE_CATEGORIES.map((meta) => <option key={meta.value} value={meta.value}>{meta.label}</option>)}
+          </Select>
+        </div>
+
+        {isError ? <ErrorState title="Không tải được danh sách việc" onRetry={() => refetch()} />
+          : loading ? <Skeleton className="h-36 w-full rounded-xl" />
+          : shownCount === 0 ? (
+            <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center">
+              <CheckCircle2 aria-hidden="true" className="mx-auto size-5 text-text-muted" />
+              <p className="mt-2 text-sm font-semibold">{items.length === 0 ? 'Chưa có việc định kỳ' : search || category !== 'all' ? 'Không có việc khớp bộ lọc' : `Không có việc trong mục ${VIEW_LABELS[view].toLowerCase()}`}</p>
+              {items.length === 0 ? <Button variant="outline" size="sm" className="mt-3" onClick={() => setTemplatesOpen(true)}>Xem mẫu việc</Button>
+                : search || category !== 'all' ? <Button variant="outline" size="sm" className="mt-3" onClick={() => { setSearch(''); setCategory('all'); }}>Xoá bộ lọc</Button>
+                : view === 'attention' && groups.upcoming.length > 0 ? <Button variant="outline" size="sm" className="mt-3" onClick={() => setView('upcoming')}>Xem việc sắp tới</Button> : null}
+            </div>
+          ) : shown.map((section) => {
+            const entries = groups[section];
+            if (!entries.length) return null;
+            const lists = section === 'attention' ? [
+              ['Quá hạn', entries.filter((entry) => entry.urgency === 'OVERDUE')],
+              ['Đến hạn hôm nay', entries.filter((entry) => entry.urgency !== 'OVERDUE' && entry.daysUntilDue === 0)],
+              ['Gần mốc km', entries.filter((entry) => entry.urgency !== 'OVERDUE' && entry.daysUntilDue > 0)],
+            ] as const : section === 'upcoming' ? [
+              ['7 ngày tới', entries.filter((entry) => entry.daysUntilDue <= 7)],
+              ['Sau 7 ngày', entries.filter((entry) => entry.daysUntilDue > 7)],
+            ] as const : [[WORK_SECTIONS[section], entries]] as const;
+            return lists.map(([label, rows]) => rows.length > 0 && (
+              <div key={label} className="border-t border-border pt-3">
+                <h3 className={cn('mb-2 text-xs font-bold text-text-muted', label === 'Quá hạn' && 'text-destructive')}>{label}</h3>
+                <ul className="divide-y divide-border">{rows.map(renderRow)}</ul>
+              </div>
+            ));
+          })}
+      </section>
+
+      {editor && <MaintenanceFormModal isOpen editingItem={editor.item} today={today.date} onClose={() => setEditor(null)} onSave={saveItem} isSaving={create.isPending || update.isPending} />}
+      {recording && (
+        <CompleteMaintenanceModal isOpen item={recording} initialDate={today.date} onClose={() => { if (!complete.isPending) setRecording(null); }} isSubmitting={complete.isPending}
+          onSubmit={async (payload) => {
+            try {
+              const { updatedItem } = await complete.mutateAsync({ item: recording, ...payload });
+              setRecording(null);
+              toast.success(`Đã ghi nhận. Hạn tới ${workDateLabel(updatedItem.next_due_at)}.`);
+            } catch (error) { toast.error(error instanceof Error ? error.message : 'Không ghi được việc đã làm.'); }
+          }} />
+      )}
+      {historyItem && <MaintenanceHistoryModal isOpen item={historyItem} onClose={() => setHistoryItem(null)} />}
+      {snoozing && <MaintenanceSnoozeModal item={snoozing} today={today.date} busy={update.isPending} onClose={() => { if (!update.isPending) setSnoozing(null); }} onSave={changeSnooze} />}
+      {templatesOpen && <MaintenanceTemplatesModal busy={bulk.isPending} existingTitles={new Set(items.map((item) => item.title))} onAdd={addTemplates} onClose={() => { if (!bulk.isPending) setTemplatesOpen(false); }} />}
+      {deleting && (
+        <ConfirmDialog isOpen onClose={() => setDeleting(null)} isDestructive isLoading={remove.isPending} title="Xoá việc định kỳ?"
+          description={`“${deleting.title}” cùng các lần đã ghi nhận sẽ bị xoá.`} confirmText="Xoá việc"
+          onConfirm={async () => {
+            try { await remove.mutateAsync(deleting.id); toast.success('Đã xoá việc.'); }
+            catch (error) { toast.error(error instanceof Error ? error.message : 'Không xoá được việc.'); }
+          }} />
+      )}
     </div>
   );
 }

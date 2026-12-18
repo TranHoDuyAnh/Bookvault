@@ -43,9 +43,7 @@ export function useCreateRhythmHabit() {
       if (!user) throw new Error('Bạn cần đăng nhập.');
       return createRhythmHabit({ ...input, user_id: user.id });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] }),
   });
 }
 
@@ -65,9 +63,7 @@ export function useCreateRhythmHabitsBulk() {
         }))
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] }),
   });
 }
 
@@ -81,9 +77,7 @@ export function useUpdateRhythmHabit() {
       id: string;
       updates: Partial<RhythmHabit>;
     }) => updateRhythmHabit(id, updates),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] }),
   });
 }
 
@@ -91,10 +85,10 @@ export function useDeleteRhythmHabit() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => deleteRhythmHabit(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] });
-      queryClient.invalidateQueries({ queryKey: ['rhythm-logs'] });
-    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['rhythm-habits'] }),
+      queryClient.invalidateQueries({ queryKey: ['rhythm-logs'] }),
+    ]),
   });
 }
 
@@ -106,12 +100,11 @@ export function useSetRhythmLogStatus() {
       habitId: string;
       logDate: string;
       status: RhythmLogStatus | null;
+      note?: string | null;
     }) => {
       if (!user) throw new Error('Bạn cần đăng nhập.');
       return setRhythmLogStatus({ ...input, userId: user.id });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['rhythm-logs'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rhythm-logs'] }),
   });
 }

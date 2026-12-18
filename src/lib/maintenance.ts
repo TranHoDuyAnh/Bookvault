@@ -116,16 +116,16 @@ export const RECURRENCE_MODE_LABELS: Record<
   { label: string; hint: string }
 > = {
   AFTER_COMPLETION: {
-    label: 'Chu kỳ trượt (sau khi làm)',
-    hint: 'Lần tới = Ngày vừa làm + chu kỳ. Phù hợp cắt tóc, giặt đồ, vệ sinh.',
+    label: 'Sau khi làm',
+    hint: 'Tính lần tới từ ngày thực tế bạn làm xong. Ví dụ cắt tóc mỗi 21 ngày.',
   },
   FIXED_CALENDAR: {
-    label: 'Cố định theo lịch',
-    hint: 'Giữ nguyên ngày cố định hàng tháng/năm. Phù hợp gia hạn dịch vụ, bảo hiểm.',
+    label: 'Theo lịch cố định',
+    hint: 'Tính lần tới từ hạn theo chu kỳ. Phù hợp với gia hạn dịch vụ, bảo hiểm.',
   },
   USAGE_BASED: {
-    label: 'Kết hợp Thời gian + Số km (Odo)',
-    hint: 'Nhắc khi đến hạn ngày hoặc chạy đủ số km (cái nào tới trước).',
+    label: 'Theo ngày hoặc số km',
+    hint: 'Báo đến hạn khi tới ngày hoặc chạy đủ số km, tùy mốc nào tới trước.',
   },
 };
 
@@ -168,21 +168,25 @@ export function computeNextDueDate(params: {
   const safeDone = isValid(doneDate) ? doneDate : new Date();
 
   if (params.recurrenceMode === 'FIXED_CALENDAR' && params.currentDueAt) {
-    let candidate = parseISO(params.currentDueAt);
-    if (!isValid(candidate)) {
-      candidate = safeDone;
+    const candidate = parseISO(params.currentDueAt);
+    const anchor = isValid(candidate) ? candidate : safeDone;
+    const interval = Math.max(1, params.intervalValue);
+    let multiple = 1;
+    let next = addIntervalToDate(anchor, interval, params.intervalUnit);
+    // Always advance from the original due date so a short month does not pull
+    // later dates forward when skipping several missed occurrences.
+    while (isValid(next) && next <= safeDone) {
+      multiple *= 2;
+      next = addIntervalToDate(anchor, interval * multiple, params.intervalUnit);
     }
-    let next = addIntervalToDate(
-      candidate,
-      params.intervalValue,
-      params.intervalUnit
-    );
-    // If fixed schedule is far behind doneDate, advance until > doneDate
-    let guard = 0;
-    while (next <= safeDone && guard < 120) {
-      next = addIntervalToDate(next, params.intervalValue, params.intervalUnit);
-      guard += 1;
+    let low = Math.floor(multiple / 2);
+    let high = multiple;
+    while (low + 1 < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (addIntervalToDate(anchor, interval * mid, params.intervalUnit) <= safeDone) low = mid;
+      else high = mid;
     }
+    next = addIntervalToDate(anchor, interval * high, params.intervalUnit);
     return toISODate(next);
   }
 
@@ -218,17 +222,6 @@ export function evaluateMaintenanceItem(
     };
   }
 
-  const snoozed = item.snoozed_until ? parseISO(item.snoozed_until) : null;
-  const isSnoozed =
-    snoozed !== null && isValid(snoozed) && startOfDay(snoozed) > todayStart;
-
-  const effectiveDueStr =
-    isSnoozed && item.snoozed_until ? item.snoozed_until : item.next_due_at;
-  const effectiveDueDate = parseISO(effectiveDueStr);
-  const daysUntilDue = isValid(effectiveDueDate)
-    ? differenceInCalendarDays(effectiveDueDate, todayStart)
-    : 0;
-
   let kmRemaining: number | null = null;
   let isOdoDue = false;
   if (
@@ -241,6 +234,17 @@ export function evaluateMaintenanceItem(
     kmRemaining = targetOdo - item.current_odo;
     isOdoDue = kmRemaining <= 0;
   }
+
+  const snoozed = item.snoozed_until ? parseISO(item.snoozed_until) : null;
+  const originalDue = parseISO(item.next_due_at);
+  const holdsUntil = snoozed && isValid(snoozed) && !isOdoDue ? snoozed : null;
+  const isSnoozed = !!holdsUntil && startOfDay(holdsUntil) > todayStart;
+  const movedLater = !!holdsUntil && (!isValid(originalDue) || holdsUntil > originalDue);
+  const effectiveDueStr = (isSnoozed || movedLater) && item.snoozed_until ? item.snoozed_until : item.next_due_at;
+  const effectiveDueDate = parseISO(effectiveDueStr);
+  const daysUntilDue = isValid(effectiveDueDate)
+    ? differenceInCalendarDays(effectiveDueDate, todayStart)
+    : 0;
 
   let urgency: MaintenanceUrgency = 'UPCOMING';
   if (isSnoozed && !isOdoDue) {

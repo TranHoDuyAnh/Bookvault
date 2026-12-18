@@ -1,6 +1,7 @@
 import {
   addDays,
   format,
+  parseISO,
   startOfDay,
   startOfWeek,
   subDays,
@@ -9,44 +10,75 @@ import {
 import { vi } from 'date-fns/locale';
 import type { RhythmColor, RhythmHabit, RhythmLog } from '@/types/database';
 
+export const RHYTHM_HISTORY_DAYS = 370;
+
+const vietnamDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function rhythmToday(now = new Date()): string {
+  return vietnamDate.format(now);
+}
+
+export function shiftRhythmDate(date: string, days: number): string {
+  return format(addDays(parseISO(date), days), 'yyyy-MM-dd');
+}
+
+export function rhythmWeekDates(date: string): string[] {
+  const monday = startOfWeek(parseISO(date), { weekStartsOn: 1 });
+  return Array.from({ length: 7 }, (_, index) => format(addDays(monday, index), 'yyyy-MM-dd'));
+}
+
+export function rhythmDateLabel(date: string): string {
+  return format(parseISO(date), 'EEEE, dd/MM/yyyy', { locale: vi });
+}
+
+export function summarizeRhythmWeek(habits: RhythmHabit[], logs: RhythmLog[], date: string, today: string) {
+  const week = rhythmWeekDates(date);
+  const from = week[0];
+  const to = week[6] < today ? week[6] : today;
+  const counts = new Map<string, { done: number; rest: number }>();
+  for (const log of logs) {
+    if (log.log_date < from || log.log_date > to) continue;
+    const count = counts.get(log.habit_id) ?? { done: 0, rest: 0 };
+    if (log.status === 'DONE') count.done++;
+    else count.rest++;
+    counts.set(log.habit_id, count);
+  }
+  return habits.map((habit) => {
+    const { done, rest } = counts.get(habit.id) ?? { done: 0, rest: 0 };
+    return { habit, done, rest, target: Math.max(1, habit.weekly_target - rest) };
+  });
+}
+
 export const RHYTHM_COLORS: Record<
   RhythmColor,
-  { label: string; dot: string; bar: string; cellDone: string; cellRest: string }
+  { label: string; dot: string; bar: string }
 > = {
   emerald: {
     label: 'Xanh GitHub',
     dot: 'bg-emerald-500',
     bar: 'bg-emerald-500',
-    cellDone: 'bg-[#30a14e] dark:bg-[#39d353]',
-    cellRest: 'bg-emerald-400/25 ring-1 ring-emerald-500/35',
   },
   blue: {
     label: 'Xanh Apple',
     dot: 'bg-blue-500',
     bar: 'bg-blue-500',
-    cellDone: 'bg-blue-500 dark:bg-sky-400',
-    cellRest: 'bg-blue-400/25 ring-1 ring-blue-500/35',
   },
   violet: {
     label: 'Tím Indigo',
     dot: 'bg-violet-500',
     bar: 'bg-violet-500',
-    cellDone: 'bg-violet-500 dark:bg-violet-400',
-    cellRest: 'bg-violet-400/25 ring-1 ring-violet-500/35',
   },
   amber: {
     label: 'Vàng ấm',
     dot: 'bg-amber-500',
     bar: 'bg-amber-500',
-    cellDone: 'bg-amber-500 dark:bg-amber-400',
-    cellRest: 'bg-amber-400/25 ring-1 ring-amber-500/35',
   },
   rose: {
     label: 'Hồng san hô',
     dot: 'bg-rose-500',
     bar: 'bg-rose-500',
-    cellDone: 'bg-rose-500 dark:bg-rose-400',
-    cellRest: 'bg-rose-400/25 ring-1 ring-rose-500/35',
   },
 };
 
@@ -66,7 +98,6 @@ export interface HeatmapDayCell {
   dateLabel: string;
   doneCount: number;
   restCount: number;
-  totalHabits: number;
   level: 0 | 1 | 2 | 3 | 4;
   isRestOnly: boolean;
   isFuture: boolean;
@@ -101,11 +132,8 @@ export function buildGithubHeatmapGrid(params: {
   const currentWeekMonday = startOfWeek(todayStart, { weekStartsOn: 1 });
   const gridStartMonday = subWeeks(currentWeekMonday, weeksCount - 1);
 
-  const activeHabits = habits.filter(
-    (h) => h.is_active && (!selectedHabitId || h.id === selectedHabitId)
-  );
-  const totalHabits = Math.max(1, activeHabits.length);
-  const allowedHabitIds = new Set(activeHabits.map((h) => h.id));
+  const includedHabits = habits.filter((habit) => !selectedHabitId || habit.id === selectedHabitId);
+  const allowedHabitIds = new Set(includedHabits.map((habit) => habit.id));
 
   // Map date -> { done, rest }
   const dayStats = new Map<string, { done: number; rest: number }>();
@@ -139,17 +167,12 @@ export function buildGithubHeatmapGrid(params: {
       const stat = dayStats.get(iso) || { done: 0, rest: 0 };
 
       let level: 0 | 1 | 2 | 3 | 4 = 0;
-      const effectiveTarget = Math.max(1, totalHabits - stat.rest);
       const isRestOnly = stat.done === 0 && stat.rest > 0;
 
       if (!isFuture && stat.done > 0) {
         totalDoneInRange += stat.done;
         activeDaysCount += 1;
-        const ratio = stat.done / effectiveTarget;
-        if (ratio >= 0.99) level = 4;
-        else if (ratio >= 0.66) level = 3;
-        else if (ratio >= 0.34) level = 2;
-        else level = 1;
+        level = Math.min(4, stat.done) as HeatmapDayCell['level'];
       }
 
       days.push({
@@ -157,7 +180,6 @@ export function buildGithubHeatmapGrid(params: {
         dateLabel: format(cellDate, 'EEEE, dd/MM/yyyy', { locale: vi }),
         doneCount: stat.done,
         restCount: stat.rest,
-        totalHabits: activeHabits.length,
         level,
         isRestOnly,
         isFuture,
@@ -198,29 +220,11 @@ export function computeWeeklyMomentum(params: {
   }
 
   const todayStart = startOfDay(today);
-  const thisMonday = startOfWeek(todayStart, { weekStartsOn: 1 });
-  const thisMondayIso = format(thisMonday, 'yyyy-MM-dd');
   const todayIso = format(todayStart, 'yyyy-MM-dd');
-
-  const activeIds = new Set(activeHabits.map((h) => h.id));
-
-  // Count DONE and REST per habit in current week
-  let weeklyDone = 0;
-  let weeklyRestAdjustedTarget = 0;
-
-  for (const h of activeHabits) {
-    const habitWeekLogs = logs.filter(
-      (l) =>
-        l.habit_id === h.id &&
-        l.log_date >= thisMondayIso &&
-        l.log_date <= todayIso
-    );
-    const doneCount = habitWeekLogs.filter((l) => l.status === 'DONE').length;
-    const restCount = habitWeekLogs.filter((l) => l.status === 'REST').length;
-    const adjustedTarget = Math.max(1, h.weekly_target - restCount);
-    weeklyDone += Math.min(doneCount, adjustedTarget);
-    weeklyRestAdjustedTarget += adjustedTarget;
-  }
+  const activeIds = new Set(activeHabits.map((habit) => habit.id));
+  const week = summarizeRhythmWeek(activeHabits, logs, todayIso, todayIso);
+  const weeklyDone = week.reduce((sum, entry) => sum + Math.min(entry.done, entry.target), 0);
+  const weeklyRestAdjustedTarget = week.reduce((sum, entry) => sum + entry.target, 0);
 
   const weeklyPercent =
     weeklyRestAdjustedTarget > 0

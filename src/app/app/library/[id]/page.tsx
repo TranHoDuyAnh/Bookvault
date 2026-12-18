@@ -1,406 +1,186 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  BookOpen,
-  DollarSign,
-  Star,
-  Image as ImageIcon,
-  Trash2,
-  Edit3,
-  Loader2,
-} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ChevronDown, Image as ImageIcon, Pencil, Star, Trash2 } from 'lucide-react';
 import { useBookDetail, useDeleteUserBook, useUpdateUserBook } from '@/hooks/useLibrary';
 import { BookCover } from '@/components/books/BookCover';
-import { BookStatusBadge } from '@/components/books/BookStatusBadge';
 import { EditPersonalInfoModal } from '@/components/books/EditPersonalInfoModal';
 import { ReadingProgressCard } from '@/components/reading/ReadingProgressCard';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { updateBookCoverUrl } from '@/services/books';
+import { readingDate } from '@/lib/library';
 import { formatVND, formatDateVN, STATUS_CONFIG } from '@/lib/utils';
 import type { BookStatus } from '@/types/database';
 import { toast } from 'sonner';
 
 export default function BookDetailPage() {
-  const params = useParams();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const userBookId = params.id as string;
-
-  const { data: book, isLoading, refetch } = useBookDetail(userBookId);
-
-  const deleteBookMutation = useDeleteUserBook();
-  const updateBookMutation = useUpdateUserBook();
-
-  const [isEditPersonalModalOpen, setIsEditPersonalModalOpen] = useState(false);
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: book, isLoading, isError, refetch } = useBookDetail(id);
+  const deleteBook = useDeleteUserBook();
+  const updateBook = useUpdateUserBook();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [coverInput, setCoverInput] = useState<string | null>(null);
-  const [isSavingCover, setIsSavingCover] = useState(false);
+  const [savingCover, setSavingCover] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <Skeleton className="h-6 w-32" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton className="h-96 w-full rounded-lg" />
-          <div className="md:col-span-2 space-y-4">
-            <Skeleton className="h-10 w-3/4" />
-            <Skeleton className="h-6 w-1/2" />
-            <Skeleton className="h-32 w-full rounded-lg" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const back = (
+    <Link href="/app/library" className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg text-sm font-medium text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+      <ArrowLeft aria-hidden="true" className="size-4" /> Tủ sách
+    </Link>
+  );
 
-  if (!book) {
-    return (
-      <div className="py-16 text-center space-y-4">
-        <h2 className="text-xl font-semibold text-foreground">Không tìm thấy sách</h2>
-        <p className="text-sm text-text-muted">
-          Cuốn sách này không tồn tại hoặc đã bị xoá khỏi tủ sách.
-        </p>
-        <Link href="/app/library">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4" />
-            Quay về Tủ sách
-          </Button>
-        </Link>
-      </div>
-    );
-  }
+  if (isLoading) return <div className="space-y-4">{back}<Skeleton className="h-44 rounded-3xl" /><Skeleton className="h-36 rounded-3xl" /></div>;
+  if (isError) return <div className="space-y-4">{back}<ErrorState title="Không tải được sách" onRetry={() => refetch()} /></div>;
+  if (!book) return <div className="space-y-4">{back}<p className="py-8 text-center text-text-muted">Không tìm thấy cuốn sách này trong tủ sách.</p></div>;
 
-  const primaryImage = book.cover_url;
-  const activeCoverValue = coverInput !== null ? coverInput : (book.cover_url || '');
+  const activeCover = coverInput ?? book.cover_url ?? '';
 
-  const handleSaveCoverUrl = async (nextUrl: string | null) => {
-    setIsSavingCover(true);
+  const saveCover = async (url: string | null) => {
+    setSavingCover(true);
     try {
-      await updateBookCoverUrl(book.book_id, nextUrl);
-      toast.success(nextUrl ? 'Đã cập nhật link ảnh bìa!' : 'Đã xoá ảnh bìa.');
+      await updateBookCoverUrl(book.book_id, url);
+      await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: ['library'] })]);
       setCoverInput(null);
-      refetch();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi cập nhật ảnh bìa.';
-      toast.error(message);
+      toast.success(url ? 'Đã lưu ảnh bìa.' : 'Đã xoá ảnh bìa.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không lưu được ảnh bìa.');
     } finally {
-      setIsSavingCover(false);
+      setSavingCover(false);
     }
   };
 
-  const handleDeleteBook = async () => {
+  const changeStatus = async (status: BookStatus) => {
+    if (status === book.status || updateBook.isPending) return;
     try {
-      await deleteBookMutation.mutateAsync(book.id);
-      toast.success('Đã xoá cuốn sách khỏi tủ sách của bạn.');
-      router.push('/app/library');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể xoá sách.';
-      toast.error(message);
-    }
-  };
-
-  const handleStatusChange = async (newStatus: BookStatus) => {
-    try {
-      await updateBookMutation.mutateAsync({
+      const today = readingDate();
+      await updateBook.mutateAsync({
         userBookId: book.id,
         updates: {
-          status: newStatus,
-          started_reading_at:
-            newStatus === 'READING' && !book.started_reading_at
-              ? new Date().toISOString().split('T')[0]
-              : book.started_reading_at,
-          finished_reading_at:
-            newStatus === 'READ'
-              ? new Date().toISOString().split('T')[0]
-              : book.finished_reading_at,
+          status,
+          started_reading_at: status === 'READING' && !book.started_reading_at ? today : book.started_reading_at,
+          finished_reading_at: status === 'READ' ? today : book.finished_reading_at,
         },
       });
-      setIsStatusMenuOpen(false);
-      toast.success(`Đã chuyển trạng thái sang "${STATUS_CONFIG[newStatus].label}".`);
-      refetch();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi cập nhật trạng thái.';
-      toast.error(message);
+      await refetch();
+      toast.success(`Đã chuyển sang ${STATUS_CONFIG[status].label.toLowerCase()}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không cập nhật được trạng thái.');
+    }
+  };
+
+  const deleteEntry = async () => {
+    try {
+      await deleteBook.mutateAsync(book.id);
+      toast.success('Đã xoá sách khỏi tủ sách.');
+      router.push('/app/library');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không xoá được sách.');
     }
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Back button & Action toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/app/library"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-secondary hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Quay lại Thư viện
-        </Link>
-
-        <div className="flex items-center gap-2">
-          {/* Status Quick Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsStatusMenuOpen(!isStatusMenuOpen)}
-              className="cursor-pointer"
-            >
-              <BookStatusBadge status={book.status} />
-            </button>
-
-            {isStatusMenuOpen && (
-              <div className="absolute right-0 mt-2 z-30 w-44 rounded-lg border border-border bg-popover p-1.5 shadow-lg">
-                {(Object.keys(STATUS_CONFIG) as BookStatus[]).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => handleStatusChange(st)}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-popover-foreground hover:bg-accent cursor-pointer"
-                  >
-                    <span className={`h-2 w-2 rounded-full ${STATUS_CONFIG[st].dot}`} />
-                    <span>{STATUS_CONFIG[st].label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+    <div className="space-y-4">
+      {back}
+      <header className="flex min-w-0 items-start gap-3 rounded-3xl border border-border bg-card p-4 sm:items-center sm:gap-6 sm:p-5">
+        <BookCover src={book.cover_url} title={book.title} author={book.author} size="fill" className="w-18 sm:w-29" />
+        <div className="min-w-0 space-y-2">
+          <h1 className="break-words text-[clamp(1.5rem,4.4vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.04em] text-foreground [font-family:Georgia,serif]">{book.title}</h1>
+          {book.subtitle && <p className="text-sm text-text-muted">{book.subtitle}</p>}
+          {book.author && <p className="text-sm text-text-secondary">{book.author}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 max-w-45">
+              <Select aria-label="Trạng thái sách" value={book.status} disabled={updateBook.isPending} onChange={(event) => changeStatus(event.target.value as BookStatus)}>
+                {Object.entries(STATUS_CONFIG).map(([status, config]) => <option key={status} value={status}>{config.label}</option>)}
+              </Select>
+            </div>
+            {book.rating !== null && book.rating > 0 && <span className="flex items-center gap-1 text-sm tabular-nums text-text-secondary"><Star aria-hidden="true" className="size-4 fill-warning text-warning" /> {book.rating}/5</span>}
           </div>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsEditPersonalModalOpen(true)}
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sửa thông tin</span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => setIsDeleteConfirmOpen(true)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Xoá sách</span>
-          </Button>
         </div>
+      </header>
+
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <ReadingProgressCard key={book.id} book={book} />
+        <section aria-labelledby="book-notes-title" className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="book-notes-title" className="text-base font-bold text-foreground">Ghi chú &amp; đánh giá</h2>
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}><Pencil aria-hidden="true" className="size-4" /> Sửa</Button>
+          </div>
+          <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-text-secondary">{book.notes || 'Chưa ghi chú cho cuốn này.'}</p>
+          {(book.started_reading_at || book.finished_reading_at) && (
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3">
+              {book.started_reading_at && <Fact label="Bắt đầu đọc">{formatDateVN(book.started_reading_at)}</Fact>}
+              {book.finished_reading_at && <Fact label="Đọc xong">{formatDateVN(book.finished_reading_at)}</Fact>}
+            </dl>
+          )}
+        </section>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        {/* Left Column */}
-        <div className="space-y-5">
-          <div className="flex justify-center rounded-lg border border-border bg-card p-6 shadow-2xs">
-            <BookCover
-              src={primaryImage}
-              title={book.title}
-              author={book.author}
-              size="lg"
-              className="w-44 h-64 sm:w-48 sm:h-72 book-shadow"
-            />
-          </div>
+      <Disclosure title="Thông tin ấn bản">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Fact label="Nhà xuất bản">{book.publisher ?? '—'}</Fact>
+          <Fact label="Năm xuất bản">{book.release_year ?? '—'}</Fact>
+          <Fact label="Số trang">{book.page_count ?? '—'}</Fact>
+          <Fact label="ISBN-13">{book.isbn_13 ?? '—'}</Fact>
+          <Fact label="ISBN-10">{book.isbn_10 ?? '—'}</Fact>
+          <Fact label="Ngôn ngữ">{book.language?.toUpperCase() ?? 'VI'}</Fact>
+        </dl>
+        {book.description && <p className="whitespace-pre-line wrap-break-word text-sm leading-relaxed text-text-secondary">{book.description}</p>}
+      </Disclosure>
 
-          <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <ImageIcon className="h-4 w-4 text-text-secondary" />
-              Link ảnh bìa sách
-            </h3>
+      <Disclosure title="Thông tin mua sách">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Fact label="Nơi mua">{book.purchase_store ?? '—'}</Fact>
+          <Fact label="Giá mua">{formatVND(book.purchase_price)}</Fact>
+          <Fact label="Ngày mua">{formatDateVN(book.purchase_date)}</Fact>
+        </dl>
+        <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}><Pencil aria-hidden="true" className="size-4" /> Sửa thông tin cá nhân</Button>
+      </Disclosure>
 
-            <Input
-              placeholder="https://..."
-              value={activeCoverValue}
-              onChange={(e) => setCoverInput(e.target.value)}
-            />
-
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                onClick={() => handleSaveCoverUrl(activeCoverValue.trim() || null)}
-                disabled={isSavingCover || activeCoverValue.trim() === (book.cover_url || '')}
-                className="flex-1"
-              >
-                {isSavingCover ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  'Lưu link ảnh'
-                )}
-              </Button>
-              {book.cover_url && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleSaveCoverUrl(null)}
-                  disabled={isSavingCover}
-                >
-                  Xoá
-                </Button>
-              )}
-            </div>
-          </div>
+      <Disclosure title="Ảnh bìa & quản lý sách">
+        <Input label="Link ảnh bìa" placeholder="https://…" value={activeCover} onChange={(event) => setCoverInput(event.target.value)} leftIcon={<ImageIcon aria-hidden="true" className="size-4" />} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => saveCover(activeCover.trim() || null)} disabled={savingCover || activeCover.trim() === (book.cover_url || '')}>{savingCover ? 'Đang lưu…' : 'Lưu ảnh bìa'}</Button>
+          {book.cover_url && <Button variant="outline" size="sm" disabled={savingCover} onClick={() => saveCover(null)}>Gỡ ảnh bìa</Button>}
+          <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(true)} className="text-destructive"><Trash2 aria-hidden="true" className="size-4" /> Xoá khỏi tủ sách</Button>
         </div>
+      </Disclosure>
 
-        {/* Right Column */}
-        <div className="md:col-span-2 space-y-5">
-          {/* Title & Author */}
-          <div className="space-y-1.5 border-b border-border pb-4">
-            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-foreground leading-tight">
-              {book.title}
-            </h1>
-            {book.subtitle && (
-              <p className="text-sm text-text-muted">{book.subtitle}</p>
-            )}
-            <p className="text-sm text-text-secondary">
-              Tác giả: <span className="font-medium text-foreground">{book.author || 'Chưa rõ tác giả'}</span>
-            </p>
-          </div>
-
-          {/* Reading Progress Card */}
-          <ReadingProgressCard book={book} onUpdated={() => refetch()} />
-
-          {/* Personal Purchase & Ownership Information */}
-          <div className="rounded-lg border border-border bg-card p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-text-secondary" />
-                Thông tin sở hữu cá nhân
-              </h3>
-
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsEditPersonalModalOpen(true)}
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-                Chỉnh sửa
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[13px]">
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Nơi mua</span>
-                <p className="font-medium text-foreground">
-                  {book.purchase_store || 'Chưa lưu'}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Giá mua</span>
-                <p className="font-medium text-foreground tabular-nums">
-                  {formatVND(book.purchase_price)}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Ngày mua</span>
-                <p className="font-medium text-foreground tabular-nums">
-                  {formatDateVN(book.purchase_date)}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Đánh giá</span>
-                <div className="flex items-center gap-1 font-medium text-foreground tabular-nums">
-                  {book.rating ? (
-                    <>
-                      <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-                      <span>{book.rating} / 5</span>
-                    </>
-                  ) : (
-                    <span className="text-text-muted font-normal">Chưa đánh giá</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Bắt đầu đọc</span>
-                <p className="font-medium text-foreground tabular-nums">
-                  {formatDateVN(book.started_reading_at)}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs text-text-muted">Hoàn thành</span>
-                <p className="font-medium text-foreground tabular-nums">
-                  {formatDateVN(book.finished_reading_at)}
-                </p>
-              </div>
-            </div>
-
-            {book.notes && (
-              <div className="pt-3 border-t border-border text-[13px] text-text-secondary">
-                <span className="font-medium text-foreground">Ghi chú riêng: </span>
-                {book.notes}
-              </div>
-            )}
-          </div>
-
-          {/* Book Catalog Details */}
-          <div className="rounded-lg border border-border bg-card p-5 shadow-2xs space-y-4">
-            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-text-secondary" />
-              Thông tin ấn bản
-            </h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[13px]">
-              <div>
-                <span className="text-xs text-text-muted">Nhà xuất bản</span>
-                <p className="font-medium text-foreground">{book.publisher || '—'}</p>
-              </div>
-              <div>
-                <span className="text-xs text-text-muted">Năm xuất bản</span>
-                <p className="font-medium text-foreground tabular-nums">{book.release_year || '—'}</p>
-              </div>
-              <div>
-                <span className="text-xs text-text-muted">Tổng số trang</span>
-                <p className="font-medium text-foreground tabular-nums">
-                  {book.page_count ? `${book.page_count} trang` : '—'}
-                </p>
-              </div>
-              <div>
-                <span className="text-xs text-text-muted">Mã ISBN-13</span>
-                <p className="font-mono text-foreground">{book.isbn_13 || '—'}</p>
-              </div>
-              <div>
-                <span className="text-xs text-text-muted">Mã ISBN-10</span>
-                <p className="font-mono text-foreground">{book.isbn_10 || '—'}</p>
-              </div>
-              <div>
-                <span className="text-xs text-text-muted">Ngôn ngữ</span>
-                <p className="font-medium text-foreground uppercase">{book.language || 'vi'}</p>
-              </div>
-            </div>
-
-            {book.description && (
-              <div className="pt-3 border-t border-border text-[13px] text-text-secondary space-y-1">
-                <span className="font-medium text-foreground block">Tóm tắt nội dung</span>
-                <p className="leading-relaxed whitespace-pre-line">{book.description}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <EditPersonalInfoModal
-        isOpen={isEditPersonalModalOpen}
-        onClose={() => setIsEditPersonalModalOpen(false)}
-        book={book}
-        onSaved={() => refetch()}
-      />
-
+      {editOpen && <EditPersonalInfoModal isOpen book={book} onClose={() => setEditOpen(false)} onSaved={() => refetch()} />}
       <ConfirmDialog
-        isOpen={isDeleteConfirmOpen}
-        onClose={() => setIsDeleteConfirmOpen(false)}
-        onConfirm={handleDeleteBook}
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={deleteEntry}
         title="Xoá sách khỏi tủ sách?"
-        description={`Bạn có chắc chắn muốn xoá cuốn "${book.title}" khỏi tủ sách cá nhân? Toàn bộ ảnh chụp và nhật ký đọc liên quan cũng sẽ bị gỡ bỏ.`}
+        description={`Sách “${book.title}” cùng tiến độ và ghi chú cá nhân sẽ bị gỡ khỏi tủ sách.`}
         confirmText="Xoá khỏi tủ sách"
         isDestructive
-        isLoading={deleteBookMutation.isPending}
+        isLoading={deleteBook.isPending}
       />
     </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="min-w-0"><dt className="text-xs text-text-muted">{label}</dt><dd className="mt-0.5 wrap-break-word text-sm font-medium tabular-nums text-foreground">{children}</dd></div>;
+}
+
+function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="rounded-2xl border border-border bg-card px-4 sm:px-5">
+      <summary className="group flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        {title}<ChevronDown aria-hidden="true" className="size-4 text-text-muted group-open:rotate-180" />
+      </summary>
+      <div className="space-y-3 pb-4">{children}</div>
+    </details>
   );
 }

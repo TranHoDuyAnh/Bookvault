@@ -17,6 +17,8 @@ interface RhythmHabitModalProps {
     editingId?: string
   ) => Promise<void>;
   isSaving?: boolean;
+  onToggleActive?: () => void;
+  onDelete?: () => void;
 }
 
 export function RhythmHabitModal({
@@ -25,6 +27,8 @@ export function RhythmHabitModal({
   editingHabit,
   onSave,
   isSaving = false,
+  onToggleActive,
+  onDelete,
 }: RhythmHabitModalProps) {
   const [title, setTitle] = useState(() => editingHabit?.title ?? '');
   const [weeklyTarget, setWeeklyTarget] = useState(
@@ -52,15 +56,13 @@ export function RhythmHabitModal({
       isOpen={isOpen}
       onClose={onClose}
       title={editingHabit ? 'Chỉnh sửa mục tiêu nhịp sống' : 'Thêm mục tiêu mới'}
-      description="Đặt mục tiêu linh hoạt theo tuần thay vì ép bản thân không được nghỉ ngày nào."
+      description="Chọn số ngày bạn muốn dành cho thói quen này mỗi tuần."
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-text-secondary">
-            Tên thói quen / hoạt động *
-          </label>
           <Input
+            label="Tên thói quen"
             required
             placeholder="Ví dụ: Tập thể dục, Đọc sách, Học tiếng Anh..."
             value={title}
@@ -78,6 +80,8 @@ export function RhythmHabitModal({
                 key={num}
                 type="button"
                 onClick={() => setWeeklyTarget(num)}
+                aria-label={`${num} ngày mỗi tuần`}
+                aria-pressed={weeklyTarget === num}
                 className={cn(
                   'h-9 rounded-xl border text-xs font-semibold transition-colors cursor-pointer',
                   weeklyTarget === num
@@ -103,6 +107,7 @@ export function RhythmHabitModal({
                   key={key}
                   type="button"
                   onClick={() => setColor(key)}
+                  aria-pressed={color === key}
                   className={cn(
                     'inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                     color === key
@@ -118,6 +123,16 @@ export function RhythmHabitModal({
           </div>
         </div>
 
+        {editingHabit && (
+          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+            <Button type="button" size="sm" variant="outline" disabled={isSaving} onClick={onToggleActive}>
+              {editingHabit.is_active ? 'Tạm dừng theo dõi' : 'Theo dõi lại'}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={isSaving} onClick={onDelete}>
+              Xoá thói quen
+            </Button>
+          </div>
+        )}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Hủy
