@@ -29,7 +29,7 @@ export function ConfirmDialog({
   isLoading = false,
 }: ConfirmDialogProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} description={description} maxWidth="sm">
       <div className="flex flex-col items-center text-center pt-1">
         <div
           className={`mb-4 flex h-11 w-11 items-center justify-center rounded-full ${
@@ -41,14 +41,7 @@ export function ConfirmDialog({
           <AlertTriangle className="h-5 w-5" />
         </div>
 
-        <h3 className="text-base font-semibold text-foreground">
-          {title}
-        </h3>
-        <p className="mt-1.5 text-sm text-text-muted">
-          {description}
-        </p>
-
-        <div className="mt-6 flex w-full gap-2.5">
+        <div className="mt-2 flex w-full gap-2.5">
           <Button
             type="button"
             variant="outline"

@@ -36,12 +36,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh bg-background text-foreground">
-      <Sidebar onOpenPalette={openPalette} />
+      <a href="#app-main" className="sr-only rounded-lg bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50">Đến nội dung</a>
+      <Sidebar />
 
-      <div className="flex flex-1 flex-col overflow-x-clip min-w-0 pb-24 lg:pb-8">
-        <Header onOpenPalette={openPalette} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header onOpenPalette={openPalette} onOpenQuickAdd={openQuickAdd} />
 
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 max-w-5xl w-full mx-auto">
+        <main id="app-main" tabIndex={-1} className="app-content app-gutter mx-auto w-full min-w-0 max-w-[76rem] flex-1 focus:outline-none">
           {children}
         </main>
       </div>
@@ -54,7 +55,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         isOpen={isQuickAddOpen}
         onClose={() => setIsQuickAddOpen(false)}
         onAddBook={openAdd}
-        onOpenSearch={openPalette}
       />
 
       <CommandPalette

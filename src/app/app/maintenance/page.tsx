@@ -1,8 +1,9 @@
 'use client';
 
+import { QuickEntry } from '@/components/layout/QuickEntry';
+
 import { useState } from 'react';
-import Link from 'next/link';
-import { Bell, CalendarClock, CheckCircle2, Plus, Search, Sparkles, X } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Plus, Search, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { addIntervalToDate, evaluateMaintenanceItem, MAINTENANCE_CATEGORIES, toISODate, type EvaluatedMaintenanceItem, type MaintenanceTemplate } from '@/lib/maintenance';
 import { matchesWorkSearch, snoozeBaseDate, workDateLabel, WORK_SECTIONS, workSection, type WorkSection, type WorkView } from '@/lib/maintenanceWorkspace';
@@ -14,7 +15,7 @@ import {
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { useUser } from '@/hooks/useUser';
 import type { MaintenanceCategory, MaintenanceItem } from '@/types/database';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -174,10 +175,10 @@ export default function MaintenancePage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-[clamp(1.7rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Việc</h1>
+      <QuickEntry entry="task" open={() => setEditor({})} />
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="app-page-title">Việc</h1>
         <div className="flex items-center gap-1.5">
-          <Link href="/app/settings#push" aria-label="Cài đặt thông báo" title="Cài đặt thông báo" className={buttonVariants({ size: 'icon', variant: 'ghost' })}><Bell aria-hidden="true" className="size-4" /></Link>
           <Button size="sm" variant="outline" onClick={() => setTemplatesOpen(true)}><Sparkles aria-hidden="true" className="size-4" /> Dùng mẫu</Button>
           <Button size="sm" onClick={() => setEditor({})}><Plus aria-hidden="true" className="size-4" /> Thêm việc</Button>
         </div>

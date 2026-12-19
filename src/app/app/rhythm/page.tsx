@@ -1,5 +1,7 @@
 'use client';
 
+import { QuickEntry } from '@/components/layout/QuickEntry';
+
 import { useState } from 'react';
 import { CalendarDays, Check, Coffee, Pause, Plus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -116,8 +118,9 @@ export default function RhythmPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      <QuickEntry entry="habit" open={() => setEditor({})} />
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-[clamp(1.65rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Nhịp sống</h1>
+        <h1 className="app-page-title">Nhịp sống</h1>
         <Button variant="outline" onClick={() => setEditor({})}><Plus aria-hidden="true" className="size-4" /> Thêm thói quen</Button>
       </header>
 

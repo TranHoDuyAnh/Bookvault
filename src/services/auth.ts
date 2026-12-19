@@ -35,7 +35,7 @@ export async function updateProfile(
   const supabase = createClient();
   const { data, error } = await supabase
     .from('profiles')
-    .update(updates as any)
+    .update(updates)
     .eq('id', userId)
     .select('*')
     .single();

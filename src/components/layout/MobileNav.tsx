@@ -1,129 +1,76 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Plus, Settings, X } from 'lucide-react';
+import { Grid2X2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { NAV_ITEMS, isNavActive } from '@/config/nav';
+import { HOME_HREF, NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM, isNavActive } from '@/config/nav';
+import { useDeviceLayout } from '@/hooks/useDeviceLayout';
+import { Modal } from '@/components/ui/Modal';
+
+const tabClass = (active: boolean) => cn(
+  'flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[11px] font-medium leading-tight',
+  active ? 'bg-accent font-semibold text-accent-foreground' : 'text-text-secondary hover:bg-accent hover:text-foreground',
+);
 
 export function MobileNav({ onOpenQuickAdd }: { onOpenQuickAdd: () => void }) {
   const pathname = usePathname();
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
-
-  const primary = NAV_ITEMS.filter((i) => i.primaryMobile);
-  const more = [
-    ...NAV_ITEMS.filter((i) => !i.primaryMobile),
-    { name: 'Cài đặt', href: '/app/settings', icon: Settings },
-  ];
-  const moreActive = more.some((i) => isNavActive(pathname, i.href));
-
-  const tabClass = (active: boolean) =>
-    cn(
-      'flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-xs transition-colors',
-      active ? 'text-primary font-semibold' : 'text-text-muted hover:text-foreground font-medium'
-    );
-
-  const [first, ...rest] = primary;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { mobileTabs } = useDeviceLayout();
+  const tabs = [HOME_HREF, ...mobileTabs].flatMap((href) => NAV_ITEMS.filter((item) => item.href === href));
+  const moreActive = !tabs.some(({ href }) => isNavActive(pathname, href));
 
   return (
     <>
-      <nav
-        aria-label="Điều hướng chính"
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-border bg-sidebar px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]"
-      >
-        <div className="flex items-center justify-around">
-          <Link
-            href={first.href}
-            aria-current={isNavActive(pathname, first.href) ? 'page' : undefined}
-            className={tabClass(isNavActive(pathname, first.href))}
-          >
-            <first.icon className="h-5 w-5" />
-            <span>{first.name}</span>
-          </Link>
-
-          {rest.slice(0, 1).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isNavActive(pathname, item.href) ? 'page' : undefined}
-              className={tabClass(isNavActive(pathname, item.href))}
-            >
-              <item.icon className="h-5 w-5" />
-              <span>{item.name}</span>
-            </Link>
-          ))}
-
-          <button
-            type="button"
-            onClick={onOpenQuickAdd}
-            aria-label="Thêm nhanh hoặc tìm kiếm"
-            className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md active:scale-95 transition-transform"
-          >
-            <Plus className="h-6 w-6" />
-          </button>
-
-          {rest.slice(1).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isNavActive(pathname, item.href) ? 'page' : undefined}
-              className={tabClass(isNavActive(pathname, item.href))}
-            >
-              <item.icon className="h-5 w-5" />
-              <span>{item.shortName ?? item.name}</span>
-            </Link>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setIsMoreOpen(true)}
-            aria-haspopup="dialog"
-            className={tabClass(moreActive)}
-          >
-            <Menu className="h-5 w-5" />
-            <span>Thêm</span>
-          </button>
-        </div>
-      </nav>
-
-      {isMoreOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-black/50 flex items-end" onClick={() => setIsMoreOpen(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu HomeBase"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full bg-card text-card-foreground rounded-t-xl p-5 space-y-4 max-h-[80vh] overflow-y-auto border-t border-border shadow-lg pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
-          >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-semibold text-base text-foreground">Menu HomeBase</h3>
-              <button
-                type="button"
-                onClick={() => setIsMoreOpen(false)}
-                className="p-2 rounded-md text-text-muted hover:bg-accent hover:text-foreground"
-                aria-label="Đóng"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2">
-              {more.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setIsMoreOpen(false)}
-                  className="flex items-center gap-3 p-3 min-h-11 rounded-lg border border-border bg-secondary/40 hover:bg-accent transition-colors text-sm font-medium text-foreground"
-                >
-                  <item.icon className="h-4 w-4 text-text-secondary shrink-0" />
-                  <span className="truncate">{item.name}</span>
+      <div className="app-mobile-bar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-2">
+          <nav aria-label="Điều hướng chính" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
+            {tabs.map((item) => {
+              const active = isNavActive(pathname, item.href);
+              return (
+                <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} aria-label={item.name} className={tabClass(active)}>
+                  <item.icon aria-hidden="true" className="size-5" />
+                  <span className="max-w-full truncate">{item.shortName ?? item.name}</span>
                 </Link>
-              ))}
-            </div>
+              );
+            })}
+            <button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className={tabClass(moreActive)}>
+              <Grid2X2 aria-hidden="true" className="size-5" />
+              <span>Tất cả</span>
+            </button>
+          </nav>
+          <div className="shrink-0 border-l border-border pl-2">
+            <button type="button" onClick={onOpenQuickAdd} aria-label="Thêm nhanh" aria-haspopup="dialog"
+              className="grid size-11 place-items-center rounded-[14px] bg-primary text-primary-foreground hover:bg-primary-hover active:scale-95">
+              <Plus className="size-5" aria-hidden="true" />
+            </button>
           </div>
         </div>
-      )}
+      </div>
+
+      <Modal isOpen={menuOpen} onClose={() => setMenuOpen(false)} title="Tất cả mục" maxWidth="sm">
+        <nav aria-label="Tất cả mục" className="space-y-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.name} role="group" aria-label={group.name}>
+              <p className="mb-1 text-xs font-semibold text-text-muted" aria-hidden="true">{group.name}</p>
+              {group.items.map(({ name, href, icon: Icon }) => {
+                const active = isNavActive(pathname, href);
+                return (
+                  <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active ? 'page' : undefined}
+                    className={cn('flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent', active && 'bg-accent font-semibold text-accent-foreground')}>
+                    <Icon className="size-[18px] shrink-0" aria-hidden="true" /> {name}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+          <Link href={SETTINGS_ITEM.href} onClick={() => setMenuOpen(false)} aria-current={isNavActive(pathname, SETTINGS_ITEM.href) ? 'page' : undefined}
+            className="flex min-h-11 items-center gap-3 rounded-xl bg-secondary px-3 text-sm font-semibold hover:bg-accent">
+            <SETTINGS_ITEM.icon aria-hidden="true" className="size-[18px]" /> Cài đặt
+          </Link>
+        </nav>
+      </Modal>
     </>
   );
 }

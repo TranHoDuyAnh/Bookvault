@@ -15,7 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { NAV_ITEMS } from '@/config/nav';
+import { NAV_ITEMS, SETTINGS_ITEM } from '@/config/nav';
+import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useMaintenanceItems } from '@/hooks/useMaintenance';
 import { useImportantDates } from '@/hooks/useImportantDates';
@@ -58,13 +59,6 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
   const { data: dates = [] } = useImportantDates();
   const { data: media = [] } = useMediaEntries();
   const { quickComplete, addPages } = useQuickActions();
-
-  // Restore focus to whatever opened the palette.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    inputRef.current?.focus();
-    return () => previous?.focus?.();
-  }, []);
 
   const items = useMemo<PaletteItem[]>(() => {
     const go = (href: string) => () => {
@@ -182,7 +176,7 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
     result.push(...actions.filter((a) => matches(a.label, term)));
 
     // Pages
-    for (const nav of [...NAV_ITEMS, { name: 'Cài đặt', href: '/app/settings', icon: Search }]) {
+    for (const nav of [...NAV_ITEMS, SETTINGS_ITEM]) {
       if (matches(nav.name, term)) {
         result.push({
           id: `nav-${nav.href}`,
@@ -262,7 +256,7 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => Math.min(i + 1, items.length - 1));
+      setActive((i) => Math.min(i + 1, Math.max(0, items.length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
@@ -278,20 +272,14 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
   let lastGroup = '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:p-4 sm:pt-[10vh]">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Tìm kiếm và lệnh nhanh"
-        className="relative z-10 w-full max-w-xl overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
-        onKeyDown={onKeyDown}
-      >
-        <div className="flex items-center gap-2 border-b border-border px-3">
+    <Modal isOpen onClose={onClose} title="Tìm kiếm và lệnh nhanh" placement="top" initialFocus={inputRef} maxWidth="xl">
+      <div onKeyDown={onKeyDown}>
+        <div className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-ring">
           <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             role="combobox"
+            aria-label="Tìm hoặc nhập lệnh"
             aria-expanded="true"
             aria-controls="palette-list"
             aria-activedescendant={items[safeActive] ? `palette-${items[safeActive].id}` : undefined}
@@ -300,12 +288,12 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
               setQuery(e.target.value);
               setActive(0);
             }}
-            placeholder="Tìm, hoặc gõ: +20 · xong cắt tóc · ISBN"
-            className="h-12 w-full bg-transparent text-base md:text-sm text-foreground placeholder:text-text-muted focus:outline-none"
+            placeholder="Tìm tên, ISBN hoặc gõ +20 trang"
+            className="h-12 min-w-0 w-full bg-transparent text-base md:text-sm text-foreground placeholder:text-text-muted focus:outline-none"
           />
         </div>
 
-        <ul id="palette-list" role="listbox" ref={listRef} className="max-h-[50vh] overflow-y-auto p-1.5">
+        <ul id="palette-list" role="listbox" ref={listRef} className="max-h-[50dvh] overflow-y-auto py-1.5">
           {items.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-text-muted">Không có kết quả.</li>
           )}
@@ -327,13 +315,13 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
                   onMouseMove={() => setActive(index)}
                   onClick={() => item.run()}
                   className={cn(
-                    'flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm',
+                    'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm',
                     index === safeActive ? 'bg-accent text-foreground' : 'text-text-secondary'
                   )}
                 >
                   <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="shrink-0 truncate text-xs text-text-muted">{item.hint}</span>}
+                  {item.hint && <span className="max-w-[35%] truncate text-xs text-text-muted">{item.hint}</span>}
                   {index === safeActive && (
                     <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
                   )}
@@ -343,6 +331,6 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
           })}
         </ul>
       </div>
-    </div>
+    </Modal>
   );
 }

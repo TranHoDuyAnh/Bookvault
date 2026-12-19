@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
+import { Home, Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -51,15 +51,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col justify-center items-center bg-background px-4 py-12">
+    <main id="homebase-login" className="app-gutter flex min-h-dvh flex-col items-center justify-center bg-background py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center justify-center">
+          <Link href="/" aria-label="HomeBase" className="inline-flex items-center justify-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <BookOpen className="h-5 w-5" />
+              <Home className="h-5 w-5" aria-hidden="true" />
             </div>
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="app-page-title">
             Đăng nhập HomeBase
           </h1>
           <p className="text-[13px] text-text-muted">
@@ -67,11 +67,13 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
           <form onSubmit={handleLogin} className="space-y-4">
             <Input
               label="Email"
               type="email"
+              autoComplete="username"
+              autoCapitalize="none"
               placeholder="tenban@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -82,6 +84,7 @@ export default function LoginPage() {
             <Input
               label="Mật khẩu"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -109,6 +112,6 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

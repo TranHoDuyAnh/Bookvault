@@ -1,23 +1,21 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Home } from 'lucide-react';
+import { Home, Plus, Search } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { useUser } from '@/hooks/useUser';
+import { Button } from '@/components/ui/Button';
+import { HOME_HREF } from '@/config/nav';
 
-interface HeaderProps {
+export function Header({ onOpenPalette, onOpenQuickAdd }: {
   onOpenPalette: () => void;
-}
-
-export function Header({ onOpenPalette }: HeaderProps) {
-  const { user, profile } = useUser();
-
+  onOpenQuickAdd: () => void;
+}) {
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
         onOpenPalette();
       }
     };
@@ -26,49 +24,23 @@ export function Header({ onOpenPalette }: HeaderProps) {
   }, [onOpenPalette]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-sidebar pt-[env(safe-area-inset-top)] transition-colors">
-      <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
-      {/* Mobile Logo */}
-      <Link href="/app/today" className="flex items-center gap-2 lg:hidden shrink-0">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Home className="h-4 w-4" />
-        </div>
-        <span className="text-sm font-semibold tracking-tight text-foreground hidden sm:inline">
-          HomeBase
-        </span>
-      </Link>
-
-      {/* Instant Bookstore Search Bar Trigger */}
-      <div className="flex-1 min-w-0 max-w-md">
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          className="group flex h-9 w-full min-w-0 items-center justify-between rounded-full border border-border bg-card px-3 sm:px-3.5 text-[13px] text-text-muted hover:border-primary/40 hover:text-foreground transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate sm:hidden">Tìm hoặc ra lệnh...</span>
-            <span className="truncate hidden sm:inline">Tìm hoặc ra lệnh (+20 trang, xong cắt tóc…)</span>
-          </div>
-          <kbd className="hidden sm:inline-flex items-center rounded bg-secondary border border-border px-1.5 py-0.5 font-mono text-xs text-text-muted shrink-0">
-            ⌘K
-          </kbd>
-        </button>
-      </div>
-
-      {/* Right actions */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <ThemeToggle />
-        <NotificationBell />
-
-        <Link
-          href="/app/settings"
-          title="Cài đặt tài khoản"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground font-semibold text-xs border border-border hover:bg-accent transition-colors"
-        >
-          {profile?.display_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'U'}
+    <header className="sticky top-0 z-30 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+      <div className="app-gutter mx-auto flex min-h-14 max-w-[76rem] items-center justify-between gap-3 lg:min-h-[4.25rem]">
+        <Link href={HOME_HREF} aria-label="HomeBase · Hôm nay" className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl lg:hidden">
+          <span className="grid size-8 place-items-center rounded-[10px] bg-primary text-primary-foreground"><Home className="size-4" aria-hidden="true" /></span>
+          <span className="text-sm font-bold tracking-tight">HomeBase</span>
         </Link>
-      </div>
+        <button type="button" onClick={onOpenPalette} aria-label="Tìm kiếm và lệnh nhanh" aria-keyshortcuts="Meta+K Control+K"
+          className="ml-auto flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-2.5 text-sm text-text-secondary hover:bg-accent hover:text-foreground sm:min-w-0 sm:px-3 lg:ml-0 lg:min-h-10 lg:w-full lg:max-w-sm lg:justify-start">
+          <Search className="size-[18px] shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Tìm kiếm và lệnh nhanh</span>
+          <kbd aria-hidden="true" className="ml-auto hidden rounded-md border border-border bg-card px-1.5 py-0.5 text-xs text-text-muted lg:inline">⌘ K</kbd>
+        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button size="sm" className="hidden lg:inline-flex" onClick={onOpenQuickAdd}><Plus className="size-4" aria-hidden="true" /> Thêm nhanh</Button>
+          <ThemeToggle className="hidden lg:inline-flex" />
+          <NotificationBell />
+        </div>
       </div>
     </header>
   );

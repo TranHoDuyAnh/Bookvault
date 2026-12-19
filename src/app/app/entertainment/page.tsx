@@ -1,5 +1,7 @@
 'use client';
 
+import { QuickEntry } from '@/components/layout/QuickEntry';
+
 import { useState } from 'react';
 import { Film, Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -103,8 +105,9 @@ export default function EntertainmentPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-start justify-between gap-2 sm:items-center">
-        <h1 className="text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.04em]">Giải trí &amp; Văn hoá</h1>
+      <QuickEntry entry="media" open={() => setDialog({ mode: 'add' })} />
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="app-page-title">Giải trí &amp; Văn hoá</h1>
         <Button variant="outline" className="shrink-0" onClick={() => setDialog({ mode: 'add' })}>
           <Plus aria-hidden="true" className="size-4" /> Thêm mục
         </Button>

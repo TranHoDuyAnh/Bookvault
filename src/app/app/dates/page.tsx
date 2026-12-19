@@ -1,9 +1,10 @@
 'use client';
 
+import { QuickEntry } from '@/components/layout/QuickEntry';
+
 import { useState } from 'react';
 import { addMonths, format, parseISO, startOfMonth } from 'date-fns';
 import { Bell, CalendarHeart, Plus, Search, X } from 'lucide-react';
-import Link from 'next/link';
 import { toast } from 'sonner';
 import { useUser } from '@/hooks/useUser';
 import { useCreateImportantDate, useDeleteImportantDate, useImportantDates, useUpdateImportantDate } from '@/hooks/useImportantDates';
@@ -11,7 +12,7 @@ import { DATE_CATEGORIES, buildMonthCalendar, dateAgenda, formatDaysLabel, impor
 import { calendarDateLabel, formatLunarFields, vietnamDateKey, vietnamLunarDate } from '@/lib/vietnamCalendar';
 import { fold } from '@/lib/search';
 import type { DateCategory, ImportantDate } from '@/types/database';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -103,10 +104,10 @@ export default function ImportantDatesPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-[clamp(1.45rem,4vw,2.3rem)] font-bold leading-tight tracking-[-0.04em]">Ngày quan trọng</h1>
+      <QuickEntry entry="date" open={() => setEditor({})} />
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="app-page-title">Ngày quan trọng</h1>
         <div className="flex shrink-0 items-center gap-1">
-          <Link href="/app/settings#push" aria-label="Cài đặt thông báo thiết bị" title="Cài đặt thông báo thiết bị" className={buttonVariants({ size: 'icon', variant: 'ghost', className: 'size-9' })}><Bell aria-hidden="true" className="size-4" /></Link>
           <Button size="sm" onClick={() => setEditor({})}><Plus aria-hidden="true" className="size-4" /> Thêm ngày</Button>
         </div>
       </header>

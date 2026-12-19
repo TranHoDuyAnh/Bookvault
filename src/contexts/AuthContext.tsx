@@ -9,6 +9,7 @@ import type { Profile } from '@/types/database';
 interface AuthContextValue {
   user: User | null;
   profile: Profile | null;
+  setProfile: (profile: Profile) => void;
   loading: boolean;
   isAuthenticated: boolean;
 }
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, profile, loading, isAuthenticated: !!user }),
+    () => ({ user, profile, setProfile, loading, isAuthenticated: !!user }),
     [user, profile, loading]
   );
 

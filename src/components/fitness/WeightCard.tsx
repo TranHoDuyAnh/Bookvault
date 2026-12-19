@@ -1,5 +1,7 @@
 'use client';
 
+import { QuickEntry } from '@/components/layout/QuickEntry';
+
 import { useMemo, useState, type FormEvent } from 'react';
 import { ChevronRight, Plus, Weight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -114,6 +116,7 @@ export function WeightCard() {
 
   return (
     <section aria-labelledby="weight-title" className="min-w-0 self-stretch rounded-3xl border border-border bg-card p-4 sm:p-5">
+      <QuickEntry entry="weight" open={() => setPanel('entry')} />
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="weight-title" className="flex items-center gap-2 text-base font-bold text-foreground">
           <Weight aria-hidden="true" className="size-4 text-text-muted" /> Cân nặng

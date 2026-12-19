@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Toaster } from "sonner";
+import { AppToaster } from "@/components/ui/AppToaster";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -24,8 +24,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0e10" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#10141c" },
   ],
 };
 
@@ -64,21 +64,7 @@ export default function RootLayout({
         <QueryProvider>
           <ThemeProvider>
             {children}
-            <Toaster
-              position="bottom-center"
-              mobileOffset={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
-              closeButton
-              toastOptions={{
-                style: {
-                  borderRadius: '8px',
-                  background: 'var(--popover)',
-                  color: 'var(--popover-foreground)',
-                  border: '1px solid var(--border)',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: '13px',
-                },
-              }}
-            />
+            <AppToaster />
           </ThemeProvider>
         </QueryProvider>
       </body>

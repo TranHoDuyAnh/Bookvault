@@ -57,7 +57,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-[clamp(1.65rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Tủ sách</h1>
+        <h1 className="app-page-title">Tủ sách</h1>
         <Button variant="outline" onClick={openAdd}><Plus aria-hidden="true" className="size-4" /> Thêm sách</Button>
       </header>
 

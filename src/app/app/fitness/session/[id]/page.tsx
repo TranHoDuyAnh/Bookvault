@@ -322,7 +322,7 @@ export default function WorkoutSessionPage() {
       </div>
 
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{session.name}</h1>
+        <h1 className="app-page-title">{session.name}</h1>
         <p className="text-sm text-text-muted">
           <time dateTime={session.session_date}>{formatFitnessDate(session.session_date)}</time>
           {' · '}

@@ -74,7 +74,7 @@ export default function FitnessPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-[clamp(1.65rem,4vw,2.35rem)] font-bold leading-tight tracking-[-0.04em]">Thể hình</h1>
+        <h1 className="app-page-title">Thể hình</h1>
         <Button variant="outline" onClick={() => setEditing({ draft: null })}>
           <Plus aria-hidden="true" className="size-4" /> Buổi tập mới
         </Button>

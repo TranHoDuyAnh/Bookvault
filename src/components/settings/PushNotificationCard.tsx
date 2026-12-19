@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Bell, BellOff, CheckCircle2, Loader2, Send, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, BellOff, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -19,7 +19,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 export function PushNotificationCard() {
   const [status, setStatus] = useState<
-    'checking' | 'unsupported' | 'ios-not-installed' | 'disabled' | 'enabled'
+    'checking' | 'unsupported' | 'ios-not-installed' | 'denied' | 'disabled' | 'enabled'
   >('checking');
   const [isBusy, setIsBusy] = useState(false);
 
@@ -52,6 +52,11 @@ export function PushNotificationCard() {
         return;
       }
 
+      if (Notification.permission === 'denied') {
+        if (!cancelled) setStatus('denied');
+        return;
+      }
+
       try {
         const reg = await navigator.serviceWorker.getRegistration('/sw.js');
         const sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -63,7 +68,7 @@ export function PushNotificationCard() {
       }
     }
 
-    checkSupport();
+    void checkSupport();
     return () => {
       cancelled = true;
     };
@@ -71,7 +76,7 @@ export function PushNotificationCard() {
 
   const handleEnable = async () => {
     if (!vapidPublicKey) {
-      toast.error('Chưa cấu hình NEXT_PUBLIC_VAPID_PUBLIC_KEY trên server.');
+      toast.error('Bản HomeBase này chưa cấu hình thông báo thiết bị.');
       return;
     }
 
@@ -79,7 +84,8 @@ export function PushNotificationCard() {
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        toast.error('Bạn đã từ chối quyền thông báo trên thiết bị này.');
+        if (permission === 'denied') setStatus('denied');
+        else toast.info('Chưa cấp quyền thông báo.');
         return;
       }
 
@@ -102,6 +108,7 @@ export function PushNotificationCard() {
       });
 
       if (!res.ok) {
+        if (!existing) await subscription.unsubscribe().catch(() => false);
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Không thể lưu đăng ký thông báo.');
       }
@@ -121,11 +128,12 @@ export function PushNotificationCard() {
       const reg = await navigator.serviceWorker.getRegistration('/sw.js');
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       if (sub) {
-        await fetch('/api/push/subscribe', {
+        const response = await fetch('/api/push/subscribe', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ endpoint: sub.endpoint }),
         });
+        if (!response.ok) throw new Error('Chưa lưu được thay đổi. Hãy thử tắt lại.');
         await sub.unsubscribe();
       }
       setStatus('disabled');
@@ -140,15 +148,25 @@ export function PushNotificationCard() {
   const handleSendTest = async () => {
     setIsBusy(true);
     try {
-      const res = await fetch('/api/push/test', { method: 'POST' });
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const subscription = reg ? await reg.pushManager.getSubscription() : null;
+      if (!subscription) {
+        setStatus('disabled');
+        throw new Error('Thiết bị chưa đăng ký nhận thông báo.');
+      }
+      const res = await fetch('/api/push/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 410) {
         setStatus('disabled');
       }
       if (!res.ok) {
         throw new Error(data.error || `Gửi thử thất bại (HTTP ${res.status}).`);
       }
-      toast.success('Đã gửi thông báo thử! Kiểm tra màn hình iPhone nhé.');
+      toast.success('Đã gửi thông báo thử đến thiết bị này.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể gửi thử.');
     } finally {
@@ -157,83 +175,38 @@ export function PushNotificationCard() {
   };
 
   return (
-    <div
-      id="push"
-      className="rounded-lg border border-border bg-card p-5 sm:p-6 shadow-2xs space-y-4"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <Smartphone className="h-4 w-4 text-text-secondary" />
-            Thông báo trên iPhone / PWA
-          </h3>
-          <p className="text-[13px] text-text-muted">
-            Nhận tất cả thông báo nhắc nhở (Bảo trì cuộc sống, Ngày quan trọng...) trực tiếp trên màn hình khóa lúc 8:00 sáng mỗi ngày.
-          </p>
-        </div>
-
-        {status === 'enabled' && (
-          <Badge variant="success">
-            <CheckCircle2 className="h-3 w-3" />
-            Đang bật
-          </Badge>
-        )}
+    <section id="push" aria-labelledby="push-title" className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 id="push-title" className="text-lg font-bold">Thông báo</h2>
+        {status === 'enabled' && <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden="true" /> Đang bật</Badge>}
+        {status === 'disabled' && vapidPublicKey && <Badge variant="secondary">Đang tắt</Badge>}
       </div>
+      <p className="text-sm text-text-muted">Nhận bản tin lúc 08:00 giờ Việt Nam vào ngày có mục cần nhắc. Chuông trong HomeBase vẫn hiển thị lịch nhắc.</p>
 
       {status === 'checking' ? (
-        <div className="flex items-center gap-2 text-xs text-text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Đang kiểm tra khả năng hỗ trợ của thiết bị...
-        </div>
+        <p role="status" className="flex items-center gap-2 text-sm text-text-muted"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Đang kiểm tra thiết bị…</p>
       ) : status === 'ios-not-installed' ? (
-        <div className="rounded-lg border border-warning/30 bg-warning-subtle/50 p-3.5 text-xs text-foreground leading-relaxed">
-          Bạn đang mở bằng trình duyệt Safari. Để nhận thông báo trên iPhone, hãy mở ứng dụng từ icon <strong>HomeBase</strong> ngoài Màn hình chính (PWA).
+        <div className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">
+          <p>Để nhận thông báo trên iPhone, hãy cài HomeBase lên Màn hình chính rồi mở từ biểu tượng ứng dụng.</p>
+          <a href="#installation" className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">Xem cách cài trên iPhone</a>
         </div>
       ) : status === 'unsupported' ? (
-        <div className="rounded-lg border border-border bg-secondary/40 p-3.5 text-xs text-text-muted">
-          Trình duyệt hoặc thiết bị hiện tại chưa hỗ trợ Web Push (cần iOS 16.4+ chạy qua HTTPS từ Màn hình chính).
-        </div>
+        <p className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">Trình duyệt này chưa hỗ trợ thông báo thiết bị.</p>
+      ) : status === 'denied' ? (
+        <p className="rounded-xl bg-warning-subtle p-3.5 text-sm text-text-secondary">Quyền thông báo đang bị chặn. Bạn có thể mở lại trong cài đặt thông báo của thiết bị hoặc trình duyệt rồi tải lại HomeBase.</p>
       ) : status === 'enabled' ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleSendTest}
-            disabled={isBusy}
-          >
-            <Send className="h-3.5 w-3.5" />
-            Gửi thử thông báo
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleDisable}
-            disabled={isBusy}
-            className="text-text-muted hover:text-destructive"
-          >
-            <BellOff className="h-3.5 w-3.5" />
-            Tắt trên thiết bị này
-          </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={handleSendTest} disabled={isBusy}><Send className="size-4" aria-hidden="true" /> Gửi thử tới thiết bị này</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={handleDisable} disabled={isBusy}><BellOff className="size-4" aria-hidden="true" /> Tắt trên thiết bị này</Button>
         </div>
+      ) : !vapidPublicKey ? (
+        <p className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">Bản HomeBase này chưa cấu hình thông báo thiết bị.</p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleEnable}
-            disabled={isBusy}
-          >
-            {isBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Bell className="h-3.5 w-3.5" />
-            )}
-            Bật thông báo trên thiết bị này
-          </Button>
-        </div>
+        <Button type="button" size="sm" onClick={handleEnable} disabled={isBusy}>
+          {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Bell className="size-4" aria-hidden="true" />}
+          {isBusy ? 'Đang bật…' : 'Bật thông báo trên thiết bị này'}
+        </Button>
       )}
-    </div>
+    </section>
   );
 }
