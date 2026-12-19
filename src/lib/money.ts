@@ -26,18 +26,43 @@ export function isMoneyDate(date: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= '1900-01-01' && date <= '9999-12-31' && isValid(parseISO(date));
 }
 
-export function rgbToHex(channels: readonly string[]) {
-  if (channels.length !== 3 || !channels.every((value) => /^\d{1,3}$/.test(value) && Number(value) <= 255)) return null;
-  return '#' + channels.map((value) => Number(value).toString(16).padStart(2, '0')).join('');
+function hexToRgb(hex: string) {
+  return (hex.match(/[0-9a-f]{2}/gi) ?? ['00', '00', '00']).map((part) => parseInt(part, 16));
 }
 
-export function hexToRgb(hex: string) {
-  return (hex.match(/[0-9a-f]{2}/gi) ?? ['00', '00', '00']).map((part) => String(parseInt(part, 16)));
+export interface HsvColor {
+  hue: number;
+  saturation: number;
+  brightness: number;
+}
+
+export function hexToHsv(hex: string): HsvColor {
+  const [red, green, blue] = hexToRgb(hex).map((channel) => channel / 255);
+  const maximum = Math.max(red, green, blue);
+  const difference = maximum - Math.min(red, green, blue);
+  let hue = 0;
+  if (difference !== 0) {
+    if (maximum === red) hue = (green - blue) / difference;
+    else if (maximum === green) hue = (blue - red) / difference + 2;
+    else hue = (red - green) / difference + 4;
+  }
+  return { hue: (hue * 60 + 360) % 360, saturation: maximum ? difference / maximum * 100 : 0, brightness: maximum * 100 };
+}
+
+export function hsvToHex({ hue, saturation, brightness }: HsvColor) {
+  const value = brightness / 100;
+  const chroma = value * saturation / 100;
+  const channel = (index: number) => {
+    const sector = (index + hue / 60) % 6;
+    const component = value - chroma * Math.max(0, Math.min(sector, 4 - sector, 1));
+    return Math.round(255 * component).toString(16).padStart(2, '0');
+  };
+  return '#' + channel(5) + channel(3) + channel(1);
 }
 
 export function moneyIconInk(hex: string) {
   const [r, g, b] = hexToRgb(hex).map((value) => {
-    const channel = Number(value) / 255;
+    const channel = value / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.179 ? '#000000' : '#ffffff';

@@ -9,9 +9,9 @@ import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/utils';
 
 const MODES = [
-  { id: 'system', label: 'Hệ thống', icon: Laptop, preview: 'bg-[linear-gradient(115deg,#f4f6fa_50%,#181f2b_50%)]' },
+  { id: 'system', label: 'Hệ thống', icon: Laptop, preview: 'bg-[linear-gradient(115deg,#f4f6fa_50%,#1c2534_50%)]' },
   { id: 'light', label: 'Sáng', icon: Sun, preview: 'bg-[#f4f6fa]' },
-  { id: 'dark', label: 'Tối', icon: Moon, preview: 'bg-[#181f2b]' },
+  { id: 'dark', label: 'Tối', icon: Moon, preview: 'bg-[#1c2534]' },
 ] as const;
 
 export function AppearanceSettings() {

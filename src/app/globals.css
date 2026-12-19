@@ -40,6 +40,7 @@
   /* Borders */
   --border: #dce2ed;
   --input: #c4cede;
+  --field: var(--card);
   --ring: #2852cf;
 
   /* Semantic */
@@ -94,18 +95,18 @@
   --background: #10141c;
   --foreground: #eef1f7;
 
-  --card: #181f2b;
+  --card: #1c2534;
   --card-foreground: #eef1f7;
   --sidebar: #151b26;
   --sidebar-foreground: #eef1f7;
-  --popover: #202838;
+  --popover: #242f41;
   --popover-foreground: #eef1f7;
 
   --primary: #a3b9ff;
   --primary-foreground: #10141c;
   --primary-hover: #bdccff;
 
-  --secondary: #232e40;
+  --secondary: #28364a;
   --secondary-foreground: #dce2ed;
 
   --text-primary: #eef1f7;
@@ -113,14 +114,15 @@
   --text-muted: #a1acbf;
   --text-disabled: #526078;
 
-  --muted: #232e40;
+  --muted: #28364a;
   --muted-foreground: #a1acbf;
 
-  --accent: rgba(163, 185, 255, 0.14);
+  --accent: rgba(163, 185, 255, 0.18);
   --accent-foreground: #bdccff;
 
-  --border: #2e3b50;
-  --input: #4a5974;
+  --border: #39495f;
+  --input: #697b98;
+  --field: #121a27;
   --ring: #a3b9ff;
 
   --success: #4ade80;
@@ -162,6 +164,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field: var(--field);
   --color-ring: var(--ring);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);

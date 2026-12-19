@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { hexToRgb, isMoneyDate, moneyIconInk, moneyMonth, parseMoneyAmount, rgbToHex, summarizeMoney } from '../money.ts';
+import { hexToHsv, isMoneyDate, moneyIconInk, moneyMonth, parseMoneyAmount, hsvToHex, summarizeMoney } from '../money.ts';
 import type { MoneyEntry } from '../../types/money.ts';
 
 describe('personal ledger amounts and dates', () => {
@@ -28,12 +28,13 @@ describe('personal ledger amounts and dates', () => {
 });
 
 describe('category colors', () => {
-  it('round-trips RGB values and validates every channel', () => {
-    assert.equal(rgbToHex(['26', '198', '148']), '#1ac694');
-    assert.deepEqual(hexToRgb('#1ac694'), ['26', '198', '148']);
-    for (const invalid of [['256', '0', '0'], ['-1', '12', '33'], ['', '0', '0'], ['1.5', '0', '0']]) {
-      assert.equal(rgbToHex(invalid), null);
+  it('preserves stored custom colors and picks the correct hue and shade', () => {
+    for (const hex of ['#000000', '#ffffff', '#828282', '#1ac694', '#ff6000', '#b100f0', '#5688e9']) {
+      assert.equal(hsvToHex(hexToHsv(hex)), hex);
     }
+    assert.equal(hsvToHex({ hue: 240, saturation: 100, brightness: 100 }), '#0000ff');
+    assert.equal(hsvToHex({ hue: 120, saturation: 50, brightness: 50 }), '#408040');
+    assert.equal(hsvToHex({ hue: 360, saturation: 100, brightness: 100 }), '#ff0000');
   });
 
   it('chooses contrasting icon ink for dark and very light colors', () => {
