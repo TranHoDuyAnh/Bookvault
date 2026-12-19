@@ -3,7 +3,7 @@
 import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-type Entry = 'weight' | 'task' | 'date' | 'habit' | 'media';
+type Entry = 'weight' | 'task' | 'date' | 'habit' | 'media' | 'money';
 
 function ConsumeQuickEntry({ entry, open }: { entry: Entry; open: () => void }) {
   const params = useSearchParams();

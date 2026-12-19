@@ -12,6 +12,7 @@
 | Nhịp sống | `/app/rhythm` | Thói quen hằng ngày, heatmap kiểu GitHub |
 | Giải trí & Văn hoá | `/app/entertainment` | Phim, anime, game, podcast và đánh giá |
 | Ngày quan trọng | `/app/dates` | Sinh nhật, kỷ niệm, hỗ trợ lịch âm; nhắc trước N ngày |
+| Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND theo ngày, xem tổng tháng, tuỳ chỉnh màu RGB và biểu tượng danh mục |
 | Cài đặt | `/app/settings` | Hồ sơ, giao diện, bật thông báo đẩy |
 
 Ô lệnh `⌘K` (hoặc nút `+` trên mobile): tìm đa module, `+20` ghi trang cho sách đang đọc, `xong cắt tóc` đánh dấu việc đã làm, dán ISBN để tra cứu, "Thêm sách mới".
@@ -51,6 +52,8 @@ CRON_SECRET=...            # bắt buộc: cron trả lỗi nếu thiếu
 Ngoài ra cần cấu hình khóa VAPID cho web push (xem `src/lib/pushServer.ts`).
 
 Khởi tạo cơ sở dữ liệu: chạy toàn bộ [`db.md`](./db.md) trong SQL Editor của Supabase.
+
+Với cơ sở dữ liệu đang dùng, có thể chạy riêng phần **25. TIỀN CÁ NHÂN** trong [`db.md`](./db.md) để bật sổ thu chi.
 
 Kiểm tra production: `npm run build`.
 

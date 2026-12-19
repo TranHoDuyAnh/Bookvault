@@ -1,0 +1,76 @@
+import { createClient } from '@/lib/supabase/client';
+import { moneyMonth } from '@/lib/money';
+import type { MoneyCategory, MoneyCategoryDraft, MoneyEntry, MoneyEntryDraft } from '@/types/money';
+
+const STARTERS = [
+  { template_key: 'meals', kind: 'EXPENSE', name: 'Ăn uống', color: '#e79b46', icon: 'utensils' },
+  { template_key: 'transport', kind: 'EXPENSE', name: 'Di chuyển', color: '#5688e9', icon: 'car' },
+  { template_key: 'shopping', kind: 'EXPENSE', name: 'Mua sắm', color: '#db71aa', icon: 'shopping' },
+  { template_key: 'home', kind: 'EXPENSE', name: 'Nhà cửa', color: '#9a82dc', icon: 'home' },
+  { template_key: 'subs', kind: 'EXPENSE', name: 'Đăng ký', color: '#568d9a', icon: 'repeat' },
+  { template_key: 'misc-out', kind: 'EXPENSE', name: 'Chi khác', color: '#8796aa', icon: 'tag' },
+  { template_key: 'salary', kind: 'INCOME', name: 'Lương', color: '#51bd91', icon: 'briefcase' },
+  { template_key: 'work', kind: 'INCOME', name: 'Việc thêm', color: '#63b8bf', icon: 'laptop' },
+  { template_key: 'gift', kind: 'INCOME', name: 'Quà tặng', color: '#e5ae4e', icon: 'gift' },
+  { template_key: 'misc-in', kind: 'INCOME', name: 'Thu khác', color: '#7ea4ca', icon: 'tag' },
+] as const;
+
+function moneyError(error: { code?: string; message: string }) {
+  if (error.code === '42P01' || error.code === 'PGRST205') return new Error('Sổ thu chi cần cập nhật mục 25 trong db.md trên Supabase.');
+  if (error.code === '23505') return new Error('Tên danh mục này đã có trong nhóm Thu hoặc Chi đã chọn.');
+  if (error.code === '23503') return new Error('Danh mục không còn phù hợp. Hãy chọn lại danh mục.');
+  return new Error(error.message);
+}
+
+export async function getMoneyCategories(userId: string): Promise<MoneyCategory[]> {
+  const supabase = createClient();
+  const read = () => supabase.from('money_categories').select('id,name,kind,color,icon,is_archived').eq('user_id', userId).order('created_at').order('id');
+  const first = await read();
+  if (first.error) throw moneyError(first.error);
+  if (first.data.length) return first.data as MoneyCategory[];
+
+  const { error } = await supabase.from('money_categories').upsert(
+    STARTERS.map((category) => ({ ...category, user_id: userId })) as never,
+    { onConflict: 'user_id,template_key', ignoreDuplicates: true },
+  );
+  if (error) throw moneyError(error);
+  const next = await read();
+  if (next.error) throw moneyError(next.error);
+  return next.data as MoneyCategory[];
+}
+
+export async function getMoneyEntries(userId: string, month: string): Promise<MoneyEntry[]> {
+  const supabase = createClient();
+  const { first, last } = moneyMonth(month);
+  const entries: MoneyEntry[] = [];
+  const pageSize = 500;
+  while (true) {
+    const { data, error } = await supabase.from('money_entries').select('id,amount,kind,category_id,entry_date,note')
+      .eq('user_id', userId).gte('entry_date', first).lte('entry_date', last)
+      .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(entries.length, entries.length + pageSize - 1);
+    if (error) throw moneyError(error);
+    entries.push(...data as MoneyEntry[]);
+    if (data.length < pageSize) return entries;
+  }
+}
+
+export async function saveMoneyEntry(userId: string, draft: MoneyEntryDraft, id?: string) {
+  const table = createClient().from('money_entries');
+  const write = id ? table.update(draft as never).eq('id', id).eq('user_id', userId) : table.insert({ ...draft, user_id: userId } as never);
+  const { error } = await write.select('id').single();
+  if (error) throw moneyError(error);
+}
+
+export async function deleteMoneyEntry(userId: string, id: string) {
+  const { error } = await createClient().from('money_entries').delete().eq('id', id).eq('user_id', userId).select('id').single();
+  if (error) throw moneyError(error);
+}
+
+export async function saveMoneyCategory(userId: string, draft: MoneyCategoryDraft | Pick<MoneyCategory, 'is_archived'>, id?: string) {
+  const table = createClient().from('money_categories');
+  const write = id ? table.update(draft as never).eq('id', id).eq('user_id', userId) : table.insert({ ...draft, user_id: userId } as never);
+  const { data, error } = await write.select('id,name,kind,color,icon,is_archived').single();
+  if (error) throw moneyError(error);
+  return data as MoneyCategory;
+}
