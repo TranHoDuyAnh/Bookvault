@@ -1,39 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
-import { differenceInCalendarDays, parseISO, startOfDay } from 'date-fns';
+import { parseISO } from 'date-fns';
+import { formatDaysLabel, importantDateReminders } from '@/lib/dates';
+import { vietnamDateKey } from '@/lib/vietnamCalendar';
 import { evaluateMaintenanceItem, formatDueCountdown } from '@/lib/maintenance';
 import { ensureVapidConfigured, sendWebPush } from '@/lib/pushServer';
 import type { ImportantDate, MaintenanceItem } from '@/types/database';
-
-function getUpcomingImportantDates(dates: ImportantDate[], today: Date) {
-  const todayStart = startOfDay(today);
-  const year = todayStart.getFullYear();
-
-  return dates
-    .map((d) => {
-      const eventDate = parseISO(d.event_date);
-      let nextOccurrence = startOfDay(eventDate);
-      if (d.is_recurring) {
-        nextOccurrence = new Date(
-          year,
-          eventDate.getMonth(),
-          eventDate.getDate()
-        );
-        if (nextOccurrence < todayStart) {
-          nextOccurrence = new Date(
-            year + 1,
-            eventDate.getMonth(),
-            eventDate.getDate()
-          );
-        }
-      }
-      const daysUntil = differenceInCalendarDays(nextOccurrence, todayStart);
-      const windowDays = Math.max(1, d.reminder_days_before || 7);
-      return { date: d, daysUntil, windowDays };
-    })
-    .filter((x) => x.daysUntil >= 0 && x.daysUntil <= x.windowDays)
-    .sort((a, b) => a.daysUntil - b.daysUntil);
-}
 
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -91,13 +63,8 @@ export async function GET(request: Request) {
     subsByUser.set(sub.user_id, list);
   }
 
-  const today = new Date();
-  const todayHcmcIso = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(today);
+  const todayHcmcIso = vietnamDateKey();
+  const today = parseISO(todayHcmcIso);
   let usersNotified = 0;
   let sent = 0;
 
@@ -133,10 +100,7 @@ export async function GET(request: Request) {
       .filter((e) => e.urgency === 'OVERDUE' || e.urgency === 'DUE_SOON')
       .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 
-    const upcomingDates = getUpcomingImportantDates(
-      (dateRows || []) as ImportantDate[],
-      today
-    );
+    const upcomingDates = importantDateReminders((dateRows || []) as ImportantDate[], today, 'push');
 
     const totalCount = dueMaint.length + upcomingDates.length + (pendingHabits.length > 0 ? 1 : 0);
     if (totalCount === 0) continue;
@@ -147,14 +111,8 @@ export async function GET(request: Request) {
         `${e.item.title} (${formatDueCountdown(e.daysUntilDue, e.isOdoDue)})`
       );
     });
-    upcomingDates.slice(0, 2).forEach((d) => {
-      const when =
-        d.daysUntil === 0
-          ? 'Hôm nay'
-          : d.daysUntil === 1
-          ? 'Ngày mai'
-          : `Còn ${d.daysUntil} ngày`;
-      snippets.push(`${d.date.title} (${when})`);
+    upcomingDates.slice(0, 2).forEach(({ entry, days }) => {
+      snippets.push(`${entry.title} (${formatDaysLabel(days)})`);
     });
 
     if (pendingHabits.length > 0) {
@@ -167,7 +125,7 @@ export async function GET(request: Request) {
       (extraCount > 0 ? ` và ${extraCount} nhắc nhở khác` : '');
 
     // One digest per day; the Today page shows everything in one place.
-    const targetUrl = '/app/today';
+    const targetUrl = upcomingDates.length > 0 && !dueMaint.length && !pendingHabits.length ? '/app/dates#date-agenda' : '/app/today';
 
     const payload = {
       title: `HomeBase • Hôm nay có ${totalCount} mục cần chú ý`,

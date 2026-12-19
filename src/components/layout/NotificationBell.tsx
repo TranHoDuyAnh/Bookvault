@@ -59,7 +59,7 @@ export function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 z-50 w-80 sm:w-96 rounded-xl border border-border bg-popover text-popover-foreground p-4 shadow-lg space-y-3">
+        <div className="absolute right-0 mt-2 z-50 w-[min(20rem,calc(100vw-4.5rem))] sm:w-96 rounded-xl border border-border bg-popover text-popover-foreground p-4 shadow-lg space-y-3">
           <div className="flex items-center justify-between border-b border-border pb-2.5">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-text-secondary" />
@@ -87,9 +87,6 @@ export function NotificationBell() {
                 <CheckCircle2 className="h-7 w-7 text-success mx-auto" />
                 <p className="text-xs font-medium text-foreground">
                   Không có lịch nhắc nào cần xử lý
-                </p>
-                <p className="text-xs text-text-muted">
-                  Không có sự kiện nào sắp tới trong 7 ngày tới.
                 </p>
               </div>
             ) : (

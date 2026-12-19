@@ -1,7 +1,5 @@
-/**
- * Lightweight Vietnamese Lunar Date helper using built-in ICU Chinese calendar
- * (accurate for standard daily display in Asia/Ho_Chi_Minh).
- */
+import { formatLunarFields, vietnamDateKey, vietnamLunarDate } from './vietnamCalendar.ts';
+
 export interface LunarDateInfo {
   day: number;
   month: number;
@@ -12,50 +10,17 @@ export interface LunarDateInfo {
 }
 
 export function getLunarDateInfo(date: Date = new Date()): LunarDateInfo {
-  try {
-    const formatter = new Intl.DateTimeFormat('en-u-ca-chinese', {
-      timeZone: 'Asia/Ho_Chi_Minh',
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric',
-    });
-
-    const parts = formatter.formatToParts(date);
-    const dayPart = parts.find((p) => p.type === 'day')?.value || '1';
-    const monthPart = parts.find((p) => p.type === 'month')?.value || '1';
-    const yearPart =
-      parts.find((p) => String(p.type) === 'relatedYear' || p.type === 'year')?.value ||
-      String(date.getFullYear());
-
-    const day = parseInt(dayPart, 10) || 1;
-    const month = parseInt(monthPart.replace(/\D/g, ''), 10) || 1;
-    const isLeap = monthPart.toLowerCase().includes('bis') || monthPart.includes('leap');
-    const year = parseInt(yearPart, 10) || date.getFullYear();
-
-    let specialLabel: string | null = null;
-    if (day === 1) specialLabel = 'Mùng 1 Âm lịch';
-    else if (day === 15) specialLabel = 'Ngày Rằm';
-    else if (month === 1 && day <= 3) specialLabel = 'Tết Nguyên Đán';
-    else if (month === 8 && day === 15) specialLabel = 'Tết Trung Thu';
-
-    return {
-      day,
-      month,
-      year,
-      formatted: `${day}/${month}${isLeap ? ' (nhuận)' : ''} Âm lịch`,
-      isSpecialDay: specialLabel !== null,
-      specialLabel,
-    };
-  } catch {
-    return {
-      day: 1,
-      month: 1,
-      year: date.getFullYear(),
-      formatted: 'Âm lịch',
-      isSpecialDay: false,
-      specialLabel: null,
-    };
+  const lunar = Number.isFinite(date.getTime()) ? vietnamLunarDate(vietnamDateKey(date)) : null;
+  if (!lunar) {
+    return { day: 0, month: 0, year: date.getFullYear(), formatted: 'Âm lịch', isSpecialDay: false, specialLabel: null };
   }
+  const { day, month, year, leap } = lunar;
+  let specialLabel: string | null = null;
+  if (!leap && month === 1 && day <= 3) specialLabel = 'Tết Nguyên Đán';
+  else if (!leap && month === 8 && day === 15) specialLabel = 'Tết Trung Thu';
+  else if (day === 1) specialLabel = 'Mùng 1 Âm lịch';
+  else if (day === 15) specialLabel = 'Ngày Rằm';
+  return { day, month, year, formatted: formatLunarFields(lunar), isSpecialDay: specialLabel !== null, specialLabel };
 }
 
 export function getHcmcQuoteDayInfo(now: Date = new Date()): {

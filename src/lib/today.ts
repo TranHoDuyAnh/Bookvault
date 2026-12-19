@@ -1,17 +1,15 @@
-import { addDays, format, parseISO } from 'date-fns';
-import { daysUntilOccurrence } from './dates.ts';
+import { parseISO } from 'date-fns';
+import { dateAgenda } from './dates.ts';
+import { vietnamDateKey } from './vietnamCalendar.ts';
 import { evaluateMaintenanceItem, type EvaluatedMaintenanceItem } from './maintenance.ts';
 import type { ImportantDate, MaintenanceItem, WorkoutSession, WorkoutTemplate } from '../types/database.ts';
 
-const vietnamDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 const vietnamHour = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', hourCycle: 'h23',
 });
 
 export function todayInVietnam(now: Date) {
-  const date = vietnamDay.format(now);
+  const date = vietnamDateKey(now);
   return { date, civil: parseISO(date), hour: Number(vietnamHour.format(now)) };
 }
 
@@ -40,11 +38,7 @@ export function groupMaintenanceForToday(
 }
 
 export function todayCalendarEntries(entries: ImportantDate[], civil: Date, windowDays = 14) {
-  return entries.flatMap((entry) => {
-    const days = daysUntilOccurrence(entry.event_date, entry.is_recurring, civil);
-    if (days === null || days < 0 || days > windowDays) return [];
-    return [{ entry, days, date: format(addDays(civil, days), 'yyyy-MM-dd') }];
-  }).sort((a, b) => a.days - b.days);
+  return dateAgenda(entries, civil).filter((occurrence) => occurrence.days >= 0 && occurrence.days <= windowDays);
 }
 
 const SLOT_ORDER = { MORNING: 0, ANY: 1, EVENING: 2 } as const;

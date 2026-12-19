@@ -130,6 +130,7 @@ export interface MediaEntry {
 }
 
 // ================= IMPORTANT DATES =================
+export type ImportantDateCalendar = 'SOLAR' | 'LUNAR';
 export type DateCategory = 'BIRTHDAY' | 'ANNIVERSARY' | 'REMINDER' | 'HOLIDAY' | 'OTHER';
 
 export interface ImportantDate {
@@ -137,11 +138,13 @@ export interface ImportantDate {
   user_id: string;
   title: string;
   event_date: string;
+  calendar_system?: ImportantDateCalendar;
   is_recurring: boolean;
   category: DateCategory;
   person_name: string | null;
   notes: string | null;
   reminder_days_before: number;
+  reminder_enabled?: boolean;
   created_at: string;
 }
 

@@ -1,181 +1,59 @@
-'use client';
+import { Bell, Cake, Calendar, Gift, Heart, Pencil, Trash2 } from 'lucide-react';
+import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { DATE_CATEGORIES, formatDaysLabel, type dateAgenda } from '@/lib/dates';
+import { calendarDateLabel, formatLunarFields, vietnamLunarDate } from '@/lib/vietnamCalendar';
+import { Button } from '@/components/ui/Button';
 
-import React, { useState } from 'react';
-import { Trash2, Edit2, Calendar } from 'lucide-react';
-import { useDeleteImportantDate } from '@/hooks/useImportantDates';
-import { EditDateModal } from './EditDateModal';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { Badge } from '@/components/ui/Badge';
-import type { ImportantDate } from '@/types/database';
-import { toast } from 'sonner';
-
-const CATEGORY_EMOJIS: Record<string, string> = {
-  BIRTHDAY: '🎂',
-  ANNIVERSARY: '💑',
-  REMINDER: '⏰',
-  HOLIDAY: '🎉',
-  OTHER: '📅',
-};
+const ICONS = { BIRTHDAY: Cake, ANNIVERSARY: Heart, REMINDER: Bell, HOLIDAY: Gift, OTHER: Calendar };
 
 export function ImportantDateCard({
-  item,
-  showCountdown = false,
+  occurrence, today, onEdit, onDelete,
 }: {
-  item: ImportantDate;
-  showCountdown?: boolean;
+  occurrence: ReturnType<typeof dateAgenda>[number];
+  today: string;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const deleteMutation = useDeleteImportantDate();
-
-  const handleDelete = async () => {
-    try {
-      await deleteMutation.mutateAsync(item.id);
-      toast.success('Đã xoá!');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi khi xoá.';
-      toast.error(message);
-    }
-  };
-
-  const getNextOccurrence = () => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const eventDate = new Date(item.event_date);
-
-    if (item.is_recurring) {
-      const thisYearEvent = new Date(currentYear, eventDate.getMonth(), eventDate.getDate());
-      if (thisYearEvent < new Date(currentYear, now.getMonth(), now.getDate())) {
-        return new Date(currentYear + 1, eventDate.getMonth(), eventDate.getDate());
-      }
-      return thisYearEvent;
-    }
-    return eventDate;
-  };
-
-  const nextDate = getNextOccurrence();
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const diffTime = nextDate.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  let countdownText = '';
-  let countdownVariant: 'success' | 'destructive' | 'warning' | 'secondary' | 'info' = 'info';
-
-  if (diffDays === 0) {
-    countdownText = 'Hôm nay';
-    countdownVariant = 'success';
-  } else if (diffDays > 0 && diffDays <= (item.reminder_days_before || 7)) {
-    countdownText = `Còn ${diffDays} ngày`;
-    countdownVariant = diffDays <= 3 ? 'destructive' : 'warning';
-  } else if (diffDays < 0) {
-    countdownText = 'Đã qua';
-    countdownVariant = 'secondary';
-  } else {
-    countdownText = `Còn ${diffDays} ngày`;
-    countdownVariant = 'info';
-  }
-
-  const formattedDate = new Date(item.event_date).toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-
-  const nextFormattedDate = nextDate.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-
-  const originYear = new Date(item.event_date).getFullYear();
-  const yearsCount = nextDate.getFullYear() - originYear;
-  let milestoneLabel: string | null = null;
-  if (item.is_recurring && yearsCount > 0) {
-    if (item.category === 'BIRTHDAY') {
-      milestoneLabel = `Tròn ${yearsCount} tuổi`;
-    } else if (item.category === 'ANNIVERSARY') {
-      milestoneLabel = `Kỷ niệm ${yearsCount} năm`;
-    } else {
-      milestoneLabel = `Năm thứ ${yearsCount}`;
-    }
-  }
+  const { entry, date, reminderDate, years } = occurrence;
+  const Icon = ICONS[entry.category];
+  const lunar = vietnamLunarDate(date);
+  const fromLunar = entry.calendar_system === 'LUNAR' ? vietnamLunarDate(entry.event_date.slice(0, 10)) : null;
+  const daysFromToday = differenceInCalendarDays(parseISO(date), parseISO(today));
+  const passed = daysFromToday < 0;
+  const milestone = years > 0 ? entry.category === 'BIRTHDAY' ? `${years} tuổi` : entry.category === 'ANNIVERSARY' ? `${years} năm` : null : null;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-2xs space-y-3 flex flex-col h-full">
-      <div className="flex justify-between items-start gap-2">
-        <div className="flex gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-secondary border border-border flex items-center justify-center text-lg shrink-0">
-            {CATEGORY_EMOJIS[item.category] || '📅'}
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-semibold text-base text-foreground leading-snug truncate">
-              {item.title}
-            </h3>
-            {item.person_name && (
-              <p className="text-xs text-text-muted mt-0.5 truncate">{item.person_name}</p>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5 mt-1 tabular-nums">
-              <Calendar className="h-3.5 w-3.5 text-text-muted shrink-0" />
-              <span className="text-xs text-text-muted">{formattedDate}</span>
-              {item.is_recurring && (
-                <Badge variant="outline" className="text-xs px-1.5 py-0">
-                  Hàng năm
-                </Badge>
-              )}
-              {milestoneLabel && (
-                <Badge variant="secondary" className="text-xs px-1.5 py-0 font-medium">
-                  {milestoneLabel}
-                </Badge>
-              )}
-            </div>
-          </div>
+    <article className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2.5 border-t border-border py-3 first:border-0">
+      <div className="mt-0.5 grid size-9 place-items-center rounded-xl bg-[#f4e8f1] text-[#7a3e66] dark:bg-[#3b2538] dark:text-[#eab7df]"><Icon aria-hidden="true" className="size-4" /></div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <h3 className="min-w-0 wrap-break-word text-sm font-bold text-foreground">{entry.title}</h3>
+          {milestone && <span className="text-xs font-semibold text-text-secondary">{milestone}</span>}
         </div>
-        {showCountdown && (
-          <Badge variant={countdownVariant} className="whitespace-nowrap tabular-nums shrink-0">
-            {countdownText}
-          </Badge>
+        <p className="mt-0.5 text-xs text-text-muted">{[DATE_CATEGORIES[entry.category], entry.person_name, entry.is_recurring ? entry.calendar_system === 'LUNAR' ? 'Lặp theo âm lịch' : 'Lặp hằng năm' : 'Một lần'].filter(Boolean).join(' · ')}</p>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-xs text-text-secondary">
+          <time dateTime={date} className="font-semibold tabular-nums text-foreground">{calendarDateLabel(date)}</time>
+          {lunar && <span>· {formatLunarFields(lunar)}</span>}
+          {date === today && <span className="font-semibold text-success">· Hôm nay</span>}
+          {passed && !entry.is_recurring && <span>· Đã qua</span>}
+        </p>
+        {fromLunar && lunar && (fromLunar.day !== lunar.day || fromLunar.leap !== lunar.leap) && (
+          <p className="mt-1 text-xs text-text-muted">Ngày gốc {formatLunarFields(fromLunar)}.</p>
         )}
-      </div>
-
-      <div className="flex items-center justify-between pt-3 border-t border-border mt-auto">
-        <div className="text-xs text-text-muted tabular-nums">
-          Tiếp theo: <span className="font-medium text-foreground">{nextFormattedDate}</span>
-        </div>
-        <div className="flex items-center justify-end gap-1">
-          <button
-            type="button"
-            onClick={() => setIsEditOpen(true)}
-            className="p-1.5 rounded-md text-text-muted hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
-            aria-label="Chỉnh sửa"
-          >
-            <Edit2 className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsDeleteOpen(true)}
-            className="p-1.5 rounded-md text-text-muted hover:bg-destructive-subtle hover:text-destructive transition-colors cursor-pointer"
-            aria-label="Xoá"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+        {!passed && (
+          <p className="mt-1 flex items-start gap-1.5 text-xs text-text-muted">
+            <Bell aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            {reminderDate === null ? 'Tắt nhắc' : reminderDate === date ? 'Nhắc đúng ngày'
+              : <span>Nhắc từ <time dateTime={reminderDate} className="tabular-nums">{calendarDateLabel(reminderDate)}</time>{reminderDate <= today ? ' · Đang nhắc' : ''}</span>}
+          </p>
+        )}
+        {entry.notes && <p className="mt-1.5 whitespace-pre-wrap wrap-break-word text-xs text-text-secondary">{entry.notes}</p>}
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Sửa · ${entry.title}`}><Pencil aria-hidden="true" className="size-3.5" /> Sửa</Button>
+          <Button size="sm" variant="ghost" onClick={onDelete} aria-label={`Xoá · ${entry.title}`}><Trash2 aria-hidden="true" className="size-3.5" /> Xoá</Button>
+          {daysFromToday > 0 && <span className="ml-auto self-center text-xs tabular-nums text-text-muted">{formatDaysLabel(daysFromToday)}</span>}
         </div>
       </div>
-
-      {isEditOpen && (
-        <EditDateModal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} item={item} />
-      )}
-
-      <ConfirmDialog
-        isOpen={isDeleteOpen}
-        onClose={() => setIsDeleteOpen(false)}
-        onConfirm={handleDelete}
-        title="Xoá sự kiện?"
-        description={`Bạn có chắc muốn xoá "${item.title}"?`}
-        confirmText="Xoá"
-        isDestructive
-        isLoading={deleteMutation.isPending}
-      />
-    </div>
+    </article>
   );
 }

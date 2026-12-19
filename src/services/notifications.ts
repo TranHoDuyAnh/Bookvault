@@ -1,26 +1,30 @@
 import type { NotificationReminder } from '@/types/database';
-import { getUpcomingDates } from './importantDates';
+import { parseISO } from 'date-fns';
+import { getImportantDates } from './importantDates';
+import { formatDaysLabel, importantDateReminders } from '@/lib/dates';
+import { calendarDateLabel, vietnamDateKey } from '@/lib/vietnamCalendar';
 import { getMaintenanceItems } from './maintenance';
 import { evaluateMaintenanceItem, formatDueCountdown } from '@/lib/maintenance';
 
 export async function getGlobalNotifications(userId: string): Promise<NotificationReminder[]> {
   const notifications: NotificationReminder[] = [];
+  const today = parseISO(vietnamDateKey());
 
   // Check Upcoming Important Dates
   try {
-    const upcomingDates = await getUpcomingDates(userId, 7); // next 7 days
-    upcomingDates.forEach((d) => {
+    const dates = await getImportantDates(userId);
+    for (const { entry, date, days } of importantDateReminders(dates, today, 'bell')) {
       notifications.push({
-        id: `date_${d.id}`,
+        id: `date_${entry.id}_${date}`,
         type: 'IMPORTANT_DATE',
-        title: `Sắp tới ngày: ${d.title}`,
-        description: d.person_name ? `Ngày đặc biệt của ${d.person_name} (${d.event_date})` : `Sự kiện diễn ra vào ${d.event_date}`,
-        dueDate: d.event_date,
-        severity: 'warning',
-        linkHref: '/app/dates',
+        title: entry.title,
+        description: `${formatDaysLabel(days)} · ${calendarDateLabel(date)}${entry.person_name ? ` · ${entry.person_name}` : ''}`,
+        dueDate: date,
+        severity: days === 0 ? 'urgent' : 'warning',
+        linkHref: '/app/dates#date-agenda',
         actionText: 'Xem lịch',
       });
-    });
+    }
   } catch (err) {
     console.error('Error checking important dates notification:', err);
   }
@@ -29,7 +33,7 @@ export async function getGlobalNotifications(userId: string): Promise<Notificati
   try {
     const maintenanceItems = await getMaintenanceItems(userId);
     maintenanceItems.forEach((item) => {
-      const evaluated = evaluateMaintenanceItem(item);
+      const evaluated = evaluateMaintenanceItem(item, today);
       if (evaluated.urgency === 'OVERDUE') {
         notifications.push({
           id: `maint_${item.id}`,
