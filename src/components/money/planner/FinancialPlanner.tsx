@@ -17,6 +17,7 @@ import type { DebtPayment, MoneyDebt, MoneyFund } from '@/types/financialPlanner
 import type { MoneyCategory, MoneyEntry } from '@/types/money';
 import { PlanSetup } from './PlanSetup';
 import { RecordDebtPayment, SalaryAllocation } from './PlanTransactions';
+import { CashflowPlanner } from './CashflowPlanner';
 
 type Dialog =
   | { type: 'settings' }
@@ -40,6 +41,7 @@ export function FinancialPlanner({ today, month, entries, categories, ledgerRead
   const { planner, save } = useFinancialPlanner(month);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [deleting, setDeleting] = useState<Deletion | null>(null);
+  const [pane, setPane] = useState<'debt' | 'cashflow'>('debt');
 
   if (planner.isError) return <ErrorState title="Không tải được kế hoạch tài chính" description={planner.error.message} onRetry={() => void planner.refetch()} />;
   if (!planner.data) return <Skeleton className="h-60 rounded-3xl" />;
@@ -77,6 +79,12 @@ export function FinancialPlanner({ today, month, entries, categories, ledgerRead
   }
 
   return (
+    <div className="space-y-4">
+    <div role="group" aria-label="Góc xem kế hoạch" className="flex flex-wrap gap-1.5">
+      <Button type="button" size="sm" variant={pane === 'debt' ? 'secondary' : 'ghost'} aria-pressed={pane === 'debt'} onClick={() => setPane('debt')}>Quỹ và trả nợ</Button>
+      <Button type="button" size="sm" variant={pane === 'cashflow' ? 'secondary' : 'ghost'} aria-pressed={pane === 'cashflow'} onClick={() => setPane('cashflow')}>Ngân sách và dòng tiền</Button>
+    </div>
+    {pane === 'cashflow' ? <CashflowPlanner key={month} today={today} month={month} categories={categories} debts={debts} payments={payments} /> : (
     <section aria-label="Kế hoạch tài chính" className="space-y-4">
       <div className="space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -201,5 +209,7 @@ export function FinancialPlanner({ today, month, entries, categories, ledgerRead
           } catch (failure) { toast.error(failure instanceof Error ? failure.message : 'Không cập nhật được kế hoạch.'); }
         }} />}
     </section>
+    )}
+    </div>
   );
 }

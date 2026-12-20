@@ -19,8 +19,12 @@ export function useFinancialPlanner(month: string) {
     onSettled: async (_, __, action) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['money-plan', userId] }),
+        client.invalidateQueries({ queryKey: ['money-cash', userId] }),
         ...(['salary', 'payment', 'undo-payment'].includes(action.type)
-          ? [client.invalidateQueries({ queryKey: ['money-entries', userId] })] : []),
+          ? [
+            client.invalidateQueries({ queryKey: ['money-entries', userId] }),
+            client.invalidateQueries({ queryKey: ['money-linkable', userId] }),
+          ] : []),
       ]);
     },
   });

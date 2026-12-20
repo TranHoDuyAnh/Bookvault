@@ -13,7 +13,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Thể hình | `/app/fitness`, `/app/fitness/session/[id]` | Lên lịch theo mẫu buổi tập, ghi số set, reps, mức tạ hoặc thời gian, dùng bộ đếm nghỉ và xem lịch sử. Ghi nhiều lần cân trong ngày và xem xu hướng cân nặng. |
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
-| Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND và xem tổng theo tháng. Tab **Kế hoạch** chia lương theo quỹ, theo dõi nợ và dự báo ngày hết dư gốc. |
+| Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND. Tab **Kế hoạch** chia lương theo quỹ, theo dõi nợ, quản lý ngân sách và lịch định kỳ, dự báo số dư từng ngày. |
 | Muốn mua | `/app/wishlist` | Lưu món chỉ với tên, xem trước ảnh từ URL, theo dõi giá mục tiêu, tiền để dành và ngày cân nhắc. |
 | Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
@@ -44,12 +44,14 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - Trong **Tiền cá nhân → Kế hoạch**, thêm quỹ rồi chọn **Phân bổ lương**. Bạn có thể chọn khoản thu đã ghi trong tháng đang xem hoặc ghi khoản lương mới. Các quỹ hiển thị tiền đã phân bổ trong tháng.
 - Thêm khoản nợ bằng dư gốc tại ngày chốt, ngày trả kỳ đầu và mức trả hằng tháng. Khi ghi lần trả, nhập riêng tiền gốc và lãi/phí thực trả để app cập nhật dư nợ và tạo giao dịch chi. Bạn có thể hoàn tác trong **Lịch sử trả nợ**.
 - Hạn mặc định là **30/04/2027** và có thể chỉnh. Dự báo dùng lịch trả hằng tháng, lãi/phí ước tính do bạn nhập và giả định trả bù mức tối thiểu đã quá hạn vào hôm nay. Nhập `0` cho khoản vay không có lãi/phí hoặc để trống khi chưa biết. Bạn có thể đặt ngân sách trả nợ mỗi tháng để kiểm tra khả năng đáp ứng kế hoạch. [SQL cho Kế hoạch tài chính](./db/16-financial-planner.md)
+- Trong **Ngân sách và dòng tiền**, đặt hạn mức ngày, tuần hoặc tháng cho mọi khoản chi hoặc từng danh mục. Mỗi hạn mức dùng giao dịch đã ghi trong kỳ tương ứng.
+- Thêm lịch chi định kỳ hoặc lịch thu như ngày nhận lương. Khi một kỳ đã thực hiện, ghi giao dịch mới hoặc ghép với giao dịch đã có để dự báo dùng số thực tế. Nhập số dư **đầu ngày** tại một ngày đối chiếu để xem số dư cuối ngày và mốc thiếu tiền trong 30, 60 hoặc 90 ngày tới. [SQL cho Ngân sách và dòng tiền](./db/17-financial-cashflow.md)
 
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.
 
-1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **16** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
+1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **17** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
 2. Sao chép [.env.example](./.env.example) thành `.env.local`, rồi điền `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Cài phụ thuộc và chạy ứng dụng.
 

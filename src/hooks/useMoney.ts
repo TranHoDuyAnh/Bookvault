@@ -24,6 +24,8 @@ export function useMoney(month: string | null) {
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: entriesKey }),
       client.invalidateQueries({ queryKey: ['money-plan', userId] }),
+      client.invalidateQueries({ queryKey: ['money-cash', userId] }),
+      client.invalidateQueries({ queryKey: ['money-linkable', userId] }),
     ]),
   });
   const removeEntry = useMutation({
@@ -31,6 +33,8 @@ export function useMoney(month: string | null) {
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: entriesKey }),
       client.invalidateQueries({ queryKey: ['money-plan', userId] }),
+      client.invalidateQueries({ queryKey: ['money-cash', userId] }),
+      client.invalidateQueries({ queryKey: ['money-linkable', userId] }),
     ]),
   });
   const saveCategory = useMutation({

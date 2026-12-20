@@ -44,6 +44,35 @@ export function debtInstallments(debt: MoneyDebt, payments: DebtPayment[], today
   return installments;
 }
 
+function* debtProjection(debt: MoneyDebt, payments: DebtPayment[], today: string, horizon: string) {
+  let balance = debtPrincipal(debt, payments);
+  const paid = groupDebtPeriods(payments.filter(({ debt_id }) => debt_id === debt.id));
+  const charge = debt.estimated_charge;
+  for (let index = 0; balance > 0; index++) {
+    const due = debtDueDate(debt.first_due_on, index);
+    if (due > horizon || due.length !== 10) return;
+    const date = due < today ? today : due;
+    const actual = paid.get(due);
+    const expected = charge === null || due < today ? debt.minimum_payment : debt.planned_payment;
+    const cash = Math.max(0, expected - (actual?.principal ?? 0) - (actual?.charge ?? 0));
+    const fee = charge === null ? cash : Math.min(cash, Math.max(0, charge - (actual?.charge ?? 0)));
+    const principal = Math.min(balance, cash - fee);
+    balance -= principal;
+    yield { date, balance, amount: fee + principal };
+  }
+}
+
+export function forecastDebtCash(debts: MoneyDebt[], payments: DebtPayment[], today: string, endOn: string) {
+  const rows: { date: string; amount: number; name: string; minimumOnly: boolean }[] = [];
+  for (const debt of debts) {
+    if (debt.balance_on > today) continue;
+    for (const planned of debtProjection(debt, payments, today, endOn)) {
+      if (planned.amount > 0) rows.push({ date: planned.date, amount: planned.amount, name: debt.name, minimumOnly: debt.estimated_charge === null });
+    }
+  }
+  return rows;
+}
+
 export function forecastDebt(debts: MoneyDebt[], payments: DebtPayment[], today: string, settings: FinancialPlanSettings) {
   const outstanding = debts.map((debt) => ({ debt, remaining: debtPrincipal(debt, payments) })).filter(({ remaining }) => remaining > 0);
   const total = outstanding.reduce((sum, { remaining }) => sum + remaining, 0);
@@ -68,21 +97,11 @@ export function forecastDebt(debts: MoneyDebt[], payments: DebtPayment[], today:
   for (const { debt, remaining: opening } of outstanding) {
     let balance = opening;
     let targetBalance = opening;
-    const paid = groupDebtPeriods(payments.filter(({ debt_id }) => debt_id === debt.id));
-    const charge = debt.estimated_charge;
-    if (charge === null || debt.balance_on > today) { allSettled = false; continue; }
-    for (let index = 0; balance > 0; index++) {
-      const due = debtDueDate(debt.first_due_on, index);
-      if (due > horizon || due.length !== 10) break;
-      const date = due < today ? today : due;
-      const actual = paid.get(due);
-      const expected = due < today ? debt.minimum_payment : debt.planned_payment;
-      const cash = Math.max(0, expected - (actual?.principal ?? 0) - (actual?.charge ?? 0));
-      const fee = Math.min(cash, Math.max(0, charge - (actual?.charge ?? 0)));
-      const principal = Math.min(balance, cash - fee);
-      balance -= principal;
+    if (debt.estimated_charge === null || debt.balance_on > today) { allSettled = false; continue; }
+    for (const { date, balance: projected, amount } of debtProjection(debt, payments, today, horizon)) {
+      balance = projected;
       if (date <= settings.target_on) targetBalance = balance;
-      addCash(date, fee + principal);
+      addCash(date, amount);
       if (balance === 0 && date > payoffOn) payoffOn = date;
     }
     if (balance > 0) allSettled = false;
