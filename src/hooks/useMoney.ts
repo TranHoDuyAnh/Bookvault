@@ -21,11 +21,17 @@ export function useMoney(month: string | null) {
 
   const saveEntry = useMutation({
     mutationFn: ({ draft, id }: { draft: MoneyEntryDraft; id?: string }) => saveMoneyEntry(requireUser(), draft, id),
-    onSuccess: () => client.invalidateQueries({ queryKey: entriesKey }),
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: entriesKey }),
+      client.invalidateQueries({ queryKey: ['money-plan', userId] }),
+    ]),
   });
   const removeEntry = useMutation({
     mutationFn: (id: string) => deleteMoneyEntry(requireUser(), id),
-    onSuccess: () => client.invalidateQueries({ queryKey: entriesKey }),
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: entriesKey }),
+      client.invalidateQueries({ queryKey: ['money-plan', userId] }),
+    ]),
   });
   const saveCategory = useMutation({
     mutationFn: ({ draft, id }: { draft: MoneyCategoryDraft | Pick<MoneyCategory, 'is_archived'>; id?: string }) => saveMoneyCategory(requireUser(), draft, id),

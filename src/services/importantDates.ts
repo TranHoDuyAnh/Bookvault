@@ -15,7 +15,7 @@ export async function getImportantDates(userId: string): Promise<ImportantDate[]
 
 function saveError(error: { message: string; code?: string }) {
   if (error.code === 'PGRST204' && /calendar_system|reminder_enabled/.test(error.message)) {
-    return new Error('Cần cập nhật mục 24 trong db.md trên Supabase để lưu tuỳ chọn này.');
+    return new Error('Hãy chạy SQL trong db/11-important-dates.md trên Supabase để lưu tùy chọn này.');
   }
   return new Error(error.message);
 }

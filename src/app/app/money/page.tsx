@@ -13,6 +13,7 @@ import { MoneyLedger, type LedgerFilter } from '@/components/money/MoneyLedger';
 import { MoneyBreakdown } from '@/components/money/MoneyBreakdown';
 import { MoneyPeriod } from '@/components/money/MoneyPeriod';
 import { MoneySummary } from '@/components/money/MoneySummary';
+import { FinancialPlanner } from '@/components/money/planner/FinancialPlanner';
 import { calendarDateLabel, vietnamDateKey } from '@/lib/vietnamCalendar';
 import { moneyMonth, summarizeMoney } from '@/lib/money';
 import { fold } from '@/lib/search';
@@ -40,6 +41,7 @@ export default function MoneyPage() {
   const [filter, setFilter] = useState<LedgerFilter>(EMPTY_FILTER);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [panel, setPanel] = useState<'ledger' | 'categories'>('ledger');
+  const [view, setView] = useState<'ledger' | 'plan'>('ledger');
 
   const categories = money.categories.data ?? [];
   const entries = money.entries.data ?? [];
@@ -65,7 +67,10 @@ export default function MoneyPage() {
     setLimit(PAGE_SIZE);
   }
   function openEntry() {
-    if (today) setEditor({ initialDate: month === current ? vietnamDateKey() : period?.first ?? today });
+    if (today) {
+      setView('ledger');
+      setEditor({ initialDate: month === current ? vietnamDateKey() : period?.first ?? today });
+    }
   }
   function chooseCategory(id: string, kind: 'INCOME' | 'EXPENSE') {
     updateFilter({ kind, category: id, term: '' });
@@ -90,7 +95,7 @@ export default function MoneyPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <QuickEntry entry="money" open={() => setEditor({ initialDate: vietnamDateKey() })} />
+      <QuickEntry entry="money" open={() => { setView('ledger'); setEditor({ initialDate: vietnamDateKey() }); }} />
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="app-page-title">Tiền cá nhân</h1>
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
@@ -98,6 +103,10 @@ export default function MoneyPage() {
           <Button size="sm" disabled={!today || !!error} onClick={openEntry}><Plus aria-hidden="true" className="size-4" /> Ghi thu chi</Button>
         </div>
       </header>
+      <div role="group" aria-label="Mục Tiền cá nhân" className="flex w-fit gap-1 rounded-xl border border-border bg-card p-1">
+        <Button type="button" size="sm" variant={view === 'ledger' ? 'secondary' : 'ghost'} aria-pressed={view === 'ledger'} onClick={() => setView('ledger')}>Sổ giao dịch</Button>
+        <Button type="button" size="sm" variant={view === 'plan' ? 'secondary' : 'ghost'} aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Kế hoạch</Button>
+      </div>
       {period && current && month && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-border bg-card px-2 py-1 sm:px-3">
           <MoneyPeriod month={month} current={current} onChange={changeMonth} />
@@ -106,6 +115,10 @@ export default function MoneyPage() {
           </p>
         </div>
       )}
+      {view === 'plan' ? (
+        today && month ? <FinancialPlanner today={today} month={month} entries={entries} categories={categories} ledgerReady={ready}
+          onMonth={changeMonth} /> : <Skeleton className="h-56 rounded-3xl" />
+      ) : <>
       <MoneySummary totals={summary.totals} net={summary.net} ready={money.entries.isSuccess} />
       {error ? (
         <ErrorState title="Không tải được sổ thu chi" description={error.message}
@@ -133,6 +146,7 @@ export default function MoneyPage() {
           </div>
         </>
       )}
+      </>}
       {editor && <MoneyEntryEditor entry={editor.entry} initialDate={editor.initialDate} categories={categories} loadingCategories={money.categories.isPending} categoryError={money.categories.error?.message}
         busy={money.saveEntry.isPending || money.removeEntry.isPending} savingCategory={money.saveCategory.isPending}
         onClose={() => setEditor(null)} onSave={saveEntry} onDelete={deleteEntry} onSaveCategory={(draft, id) => money.saveCategory.mutateAsync({ draft, id })} />}

@@ -5,7 +5,7 @@ export type WishlistChanges = Partial<WishlistDraft & Pick<WishlistItem, 'status
 
 function wishlistError(error: { code: string; message: string }) {
   if (error.code === '42P01' || error.code === 'PGRST205') {
-    return new Error('Hãy chạy phần “Muốn mua” trong db.md trên Supabase để bật tính năng.');
+    return new Error('Để bật Muốn mua, hãy chạy SQL trong db/14-wishlist.md trên Supabase.');
   }
   return new Error(error.message);
 }

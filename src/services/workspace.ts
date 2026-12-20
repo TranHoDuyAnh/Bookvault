@@ -11,7 +11,7 @@ const CAREER_FIELDS = 'id,kind,title,organization,start_on,end_on,amount,score,d
 
 function workspaceError(error: { code?: string; message: string }) {
   if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error.code ?? '')) {
-    return new Error('Hãy chạy mục “Không gian cá nhân” trong db.md trên Supabase.');
+    return new Error('Để bật Không gian cá nhân, hãy chạy SQL trong db/15-workspace.md trên Supabase.');
   }
   if (error.code === '23505') return new Error('Tên này đã có trong cùng không gian.');
   if (error.code === '23503') return new Error('Hãy chuyển hoặc xóa các ghi chú trong không gian trước. Nếu đang lưu ghi chú, hãy kiểm tra lại không gian và thư mục.');

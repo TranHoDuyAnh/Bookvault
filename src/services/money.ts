@@ -16,7 +16,7 @@ const STARTERS = [
 ] as const;
 
 function moneyError(error: { code?: string; message: string }) {
-  if (error.code === '42P01' || error.code === 'PGRST205') return new Error('Sổ thu chi cần cập nhật mục 25 trong db.md trên Supabase.');
+  if (error.code === '42P01' || error.code === 'PGRST205') return new Error('Để bật sổ thu chi, hãy chạy SQL trong db/12-money.md trên Supabase.');
   if (error.code === '23505') return new Error('Tên danh mục này đã có trong nhóm Thu hoặc Chi đã chọn.');
   if (error.code === '23503') return new Error('Danh mục không còn phù hợp. Hãy chọn lại danh mục.');
   return new Error(error.message);

@@ -35,7 +35,7 @@ export interface CreateMaintenanceItemInput {
 
 function categoryError(error: { code: string; message: string }) {
   if (error.code === '42P01' || error.code === 'PGRST205') {
-    return new Error('Để bật danh mục riêng, hãy chạy phần “Danh mục riêng cho việc định kỳ” trong db.md trên Supabase.');
+    return new Error('Để bật danh mục riêng, hãy chạy SQL trong db/13-maintenance-categories.md trên Supabase.');
   }
   if (error.code === '23505') return new Error('Tên danh mục này đã có.');
   return new Error(error.message);

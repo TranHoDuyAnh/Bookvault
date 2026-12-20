@@ -13,7 +13,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Thể hình | `/app/fitness`, `/app/fitness/session/[id]` | Lên lịch theo mẫu buổi tập, ghi số set, reps, mức tạ hoặc thời gian, dùng bộ đếm nghỉ và xem lịch sử. Ghi nhiều lần cân trong ngày và xem xu hướng cân nặng. |
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
-| Tiền cá nhân | `/app/money` | Ghi khoản thu chi bằng VND, xem tổng và phân bổ theo tháng, tạo danh mục có màu RGB và biểu tượng riêng. |
+| Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND và xem tổng theo tháng. Tab **Kế hoạch** chia lương theo quỹ, theo dõi nợ và dự báo ngày hết dư gốc. |
 | Muốn mua | `/app/wishlist` | Lưu món chỉ với tên, xem trước ảnh từ URL, theo dõi giá mục tiêu, tiền để dành và ngày cân nhắc. |
 | Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
@@ -24,7 +24,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 - Chọn **Thêm việc**, nhập tên rồi lưu. Mặc định hạn đầu tiên là hôm nay và việc lặp mỗi 30 ngày kể từ ngày làm xong. Với việc **Rửa xe**, bạn có thể đổi thành mỗi 14 ngày.
 - Mở **Tùy chọn** để đặt hạn đầu tiên, mốc nhắc trước hoặc cách tính chu kỳ. Ô số km xuất hiện khi chọn **Theo ngày hoặc số km**.
-- Để gom các việc liên quan, vào **Tùy chọn → Tạo danh mục mới**, nhập tên như **Xe cộ** và tạo. Form tự chọn danh mục vừa tạo. Mở **Sửa việc** để gán danh mục cho việc đã có, rồi dùng bộ lọc **Danh mục việc**. Tính năng này cần mục **Danh mục riêng cho việc định kỳ** trong [schema Supabase](./db.md).
+- Để gom các việc liên quan, vào **Tùy chọn → Tạo danh mục mới**, nhập tên như **Xe cộ** và tạo. Form tự chọn danh mục vừa tạo. Mở **Sửa việc** để gán danh mục cho việc đã có, rồi dùng bộ lọc **Danh mục việc**. [SQL cho danh mục riêng](./db/13-maintenance-categories.md)
 
 ### Thao tác nhanh
 
@@ -39,11 +39,17 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - Ảnh PNG, JPEG, WebP hoặc GIF tối đa 8 MB được lưu trong bucket riêng tư `workspace-images` và xem qua liên kết có thời hạn. Ghi chú cũng hỗ trợ ảnh qua URL HTTPS. Module cần kết nối để đọc và lưu dữ liệu.
 - Tab **Sự nghiệp** quản lý hồ sơ công việc, kỹ năng, thành tích, lương tháng bằng VND và đánh giá hiệu suất.
 
+### Kế hoạch tài chính
+
+- Trong **Tiền cá nhân → Kế hoạch**, thêm quỹ rồi chọn **Phân bổ lương**. Bạn có thể chọn khoản thu đã ghi trong tháng đang xem hoặc ghi khoản lương mới. Các quỹ hiển thị tiền đã phân bổ trong tháng.
+- Thêm khoản nợ bằng dư gốc tại ngày chốt, ngày trả kỳ đầu và mức trả hằng tháng. Khi ghi lần trả, nhập riêng tiền gốc và lãi/phí thực trả để app cập nhật dư nợ và tạo giao dịch chi. Bạn có thể hoàn tác trong **Lịch sử trả nợ**.
+- Hạn mặc định là **30/04/2027** và có thể chỉnh. Dự báo dùng lịch trả hằng tháng, lãi/phí ước tính do bạn nhập và giả định trả bù mức tối thiểu đã quá hạn vào hôm nay. Nhập `0` cho khoản vay không có lãi/phí hoặc để trống khi chưa biết. Bạn có thể đặt ngân sách trả nợ mỗi tháng để kiểm tra khả năng đáp ứng kế hoạch. [SQL cho Kế hoạch tài chính](./db/16-financial-planner.md)
+
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.
 
-1. Với dự án Supabase mới, chạy SQL trong [db.md](./db.md) theo thứ tự trong **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
+1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **16** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
 2. Sao chép [.env.example](./.env.example) thành `.env.local`, rồi điền `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Cài phụ thuộc và chạy ứng dụng.
 
@@ -56,17 +62,7 @@ Mở [http://localhost:3000](http://localhost:3000) và đăng nhập bằng tà
 
 ### Cập nhật Supabase đang dùng
 
-Chạy đúng phần còn thiếu trong [db.md](./db.md). Một số số mục trùng nhau, nên đối chiếu theo tên phần.
-
-| Tính năng | Phần SQL |
-|---|---|
-| Đăng ký thiết bị nhận thông báo | **WEB PUSH SUBSCRIPTIONS (IPHONE / PWA NOTIFICATIONS)** |
-| Lịch tập, ghi set và cân nặng | **WORKOUT LOG (SO TAP) + BODY METRICS**, sau đó **MULTIPLE WEIGHT READINGS PER DAY** |
-| Lịch âm và cấu hình nhắc ngày quan trọng | **IMPORTANT DATES: VIETNAMESE LUNAR RECURRENCE AND REMINDER SETTINGS** |
-| Sổ thu chi | **TIỀN CÁ NHÂN** |
-| Danh mục việc tự tạo | **DANH MỤC RIÊNG CHO VIỆC ĐỊNH KỲ**. Mục này thêm bảng danh mục theo tài khoản và cột liên kết tùy chọn, giữ nguyên dữ liệu việc đã có. |
-| Danh sách Muốn mua | **MUỐN MUA**. Sao chép khối SQL từ `begin;` đến `commit;` của mục này vào Supabase SQL Editor. Mục này tạo bảng `wishlist_items` riêng theo tài khoản. |
-| Không gian cá nhân | **KHÔNG GIAN CÁ NHÂN**. Chạy khối SQL từ `begin;` đến `commit;` để tạo các bảng theo tài khoản, hàm tìm kiếm và bucket ảnh riêng tư. |
+Chạy file của tính năng cần bổ sung và các phần phụ thuộc chưa cài. Ví dụ, nếu đã có Thể hình và chỉ cần lưu nhiều lần cân mỗi ngày, chạy file **10**. [Mục lục schema và phụ thuộc](./db.md)
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. Script SQL tạo bảng này hiện chưa có trong repo, nên cài đặt mới cần bổ sung schema tương ứng để dùng màn này. Các trường ứng dụng sử dụng được khai báo trong kiểu `MediaEntry`. [Kiểu dữ liệu](./src/types/database.ts) · [Truy vấn Giải trí](./src/services/entertainment.ts)
 
@@ -111,7 +107,8 @@ src/
 ├── types/        # Kiểu dữ liệu
 └── proxy.ts      # Đồng bộ phiên và chuyển hướng đăng nhập
 public/sw.js      # Service worker cho thông báo đẩy
-db.md             # Schema và các mục SQL cập nhật
+db.md             # Mục lục và thứ tự chạy SQL
+db/               # Các khối SQL theo tính năng
 vercel.json       # Lịch cron
 ```
 
