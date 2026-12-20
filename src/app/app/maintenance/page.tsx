@@ -9,12 +9,12 @@ import { addIntervalToDate, evaluateMaintenanceItem, MAINTENANCE_CATEGORIES, toI
 import { matchesWorkSearch, snoozeBaseDate, workDateLabel, WORK_SECTIONS, workSection, type WorkSection, type WorkView } from '@/lib/maintenanceWorkspace';
 import { todayInVietnam } from '@/lib/today';
 import {
-  useCompleteMaintenanceItem, useCreateMaintenanceItem, useCreateMaintenanceItemsBulk,
-  useDeleteMaintenanceItem, useMaintenanceItems, useMaintenanceLogs, useUpdateMaintenanceItem,
+  useCompleteMaintenanceItem, useCreateMaintenanceCategory, useCreateMaintenanceItem, useCreateMaintenanceItemsBulk,
+  useDeleteMaintenanceItem, useMaintenanceCategories, useMaintenanceItems, useMaintenanceLogs, useUpdateMaintenanceItem,
 } from '@/hooks/useMaintenance';
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { useUser } from '@/hooks/useUser';
-import type { MaintenanceCategory, MaintenanceItem } from '@/types/database';
+import type { MaintenanceItem } from '@/types/database';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -34,9 +34,11 @@ const VIEW_LABELS = { ...WORK_SECTIONS, all: 'Tất cả' };
 const SECTION_ORDER: WorkSection[] = ['attention', 'upcoming', 'snoozed', 'paused'];
 
 export default function MaintenancePage() {
-  const { loading: authLoading } = useUser();
+  const { user, loading: authLoading } = useUser();
   const { data: items = [], isLoading, isError, refetch } = useMaintenanceItems();
   const { data: logs, isError: logsError } = useMaintenanceLogs();
+  const { data: categories = [], error: categoriesError } = useMaintenanceCategories();
+  const createCategory = useCreateMaintenanceCategory();
   const create = useCreateMaintenanceItem();
   const bulk = useCreateMaintenanceItemsBulk();
   const update = useUpdateMaintenanceItem();
@@ -45,7 +47,7 @@ export default function MaintenancePage() {
   const { quickComplete } = useQuickActions();
 
   const [view, setView] = useState<WorkView>('attention');
-  const [category, setCategory] = useState<MaintenanceCategory | 'all'>('all');
+  const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<{ item?: MaintenanceItem } | null>(null);
   const [recording, setRecording] = useState<MaintenanceItem | null>(null);
@@ -66,7 +68,12 @@ export default function MaintenancePage() {
   const planned = evaluated.filter((entry) => entry.item.is_active && entry.daysUntilDue >= 0 && entry.daysUntilDue <= 30 && entry.item.estimated_cost !== null);
   const estimate = planned.reduce((sum, { item }) => sum + Number(item.estimated_cost ?? 0), 0);
   const completedMonth = logs?.filter((log) => log.done_at.slice(0, 7) === today.date.slice(0, 7)).length;
-  const matching = evaluated.filter((entry) => (category === 'all' || entry.item.category === category) && matchesWorkSearch(entry, search));
+  const customCategoryNames = new Map(categories.map(({ id, name }) => [id, name]));
+  const customCategoryName = (item: MaintenanceItem) => customCategoryNames.get(item.custom_category_id ?? '');
+  const matching = evaluated.filter((entry) =>
+    (category === 'all' || (entry.item.custom_category_id ?? entry.item.category) === category)
+      && matchesWorkSearch(entry, search, customCategoryName(entry.item)),
+  );
   const groups = {
     attention: matching.filter((entry) => workSection(entry) === 'attention'),
     upcoming: matching.filter((entry) => workSection(entry) === 'upcoming'),
@@ -162,7 +169,7 @@ export default function MaintenancePage() {
 
   const renderRow = (entry: EvaluatedMaintenanceItem) => (
     <li key={entry.item.id}>
-      <MaintenanceCard evaluated={entry} isBusy={busy}
+      <MaintenanceCard evaluated={entry} isBusy={busy} customCategoryName={customCategoryName(entry.item)}
         onComplete={() => markDone(entry.item)}
         onRecordDetails={() => setRecording(entry.item)}
         onSnooze={() => setSnoozing(entry.item)}
@@ -219,8 +226,9 @@ export default function MaintenancePage() {
             <Input aria-label="Tìm việc" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm việc, tên xe hoặc nơi làm…" className="pr-10" leftIcon={<Search aria-hidden="true" className="size-4" />} />
             {search && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setSearch('')} className="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center rounded-md text-text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X aria-hidden="true" className="size-4" /></button>}
           </div>
-          <Select aria-label="Danh mục việc" value={category} onChange={(event) => setCategory(event.target.value as MaintenanceCategory | 'all')}>
+          <Select aria-label="Danh mục việc" value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="all">Mọi danh mục</option>
+            {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             {MAINTENANCE_CATEGORIES.map((meta) => <option key={meta.value} value={meta.value}>{meta.label}</option>)}
           </Select>
         </div>
@@ -255,7 +263,10 @@ export default function MaintenancePage() {
           })}
       </section>
 
-      {editor && <MaintenanceFormModal isOpen editingItem={editor.item} today={today.date} onClose={() => setEditor(null)} onSave={saveItem} isSaving={create.isPending || update.isPending} />}
+      {editor && <MaintenanceFormModal isOpen editingItem={editor.item} today={today.date} onClose={() => setEditor(null)}
+        onSave={saveItem} isSaving={create.isPending || update.isPending}
+        categories={categories} categoriesError={categoriesError?.message}
+        onCreateCategory={(name) => createCategory.mutateAsync({ name, userId: user?.id ?? '' })} />}
       {recording && (
         <CompleteMaintenanceModal isOpen item={recording} initialDate={today.date} onClose={() => { if (!complete.isPending) setRecording(null); }} isSubmitting={complete.isPending}
           onSubmit={async (payload) => {

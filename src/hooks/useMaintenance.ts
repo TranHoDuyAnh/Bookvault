@@ -3,10 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   completeMaintenanceItem,
+  createMaintenanceCategory,
   createMaintenanceItem,
   createMaintenanceItemsBulk,
   deleteMaintenanceItem,
   getMaintenanceItems,
+  getMaintenanceCategories,
   getMaintenanceLogs,
   snoozeMaintenanceItem,
   undoCompleteMaintenanceItem,
@@ -15,7 +17,37 @@ import {
   type CreateMaintenanceItemInput,
 } from '@/services/maintenance';
 import { useUser } from './useUser';
-import type { MaintenanceItem } from '@/types/database';
+import type { CustomMaintenanceCategory, MaintenanceItem } from '@/types/database';
+
+export function useMaintenanceCategories() {
+  const { user } = useUser();
+  const userId = user?.id;
+  return useQuery({
+    queryKey: ['maintenance-categories', userId],
+    queryFn: () => userId ? getMaintenanceCategories(userId) : Promise.resolve([]),
+    enabled: !!userId,
+    retry: false,
+  });
+}
+
+export function useCreateMaintenanceCategory() {
+  const { user } = useUser();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, name }: { userId: string; name: string }) => {
+      if (user?.id !== userId) throw new Error('Bạn cần đăng nhập lại.');
+      return createMaintenanceCategory(userId, name);
+    },
+    onSuccess: async (category, { userId }) => {
+      const key = ['maintenance-categories', userId];
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<CustomMaintenanceCategory[]>(key, (rows = []) =>
+        [...rows.filter(({ id }) => id !== category.id), category],
+      );
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
 
 export function useMaintenanceItems() {
   const { user } = useUser();

@@ -9,9 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from './CategoryIcon';
 
 export function MaintenanceCard({
-  evaluated, onComplete, onRecordDetails, onSnooze, onEdit, onHistory, onToggleActive, onDelete, isBusy,
+  evaluated, onComplete, onRecordDetails, onSnooze, onEdit, onHistory, onToggleActive, onDelete, isBusy, customCategoryName,
 }: {
   evaluated: EvaluatedMaintenanceItem;
+  customCategoryName?: string;
   onComplete: () => void;
   onRecordDetails: () => void;
   onSnooze: () => void;
@@ -48,7 +49,7 @@ export function MaintenanceCard({
         </div>
         <div className="min-w-0 space-y-1">
           <h3 className="wrap-break-word text-sm font-bold leading-snug text-foreground">{item.title}</h3>
-          <p className="text-xs leading-relaxed text-text-secondary">{category.shortLabel} · {formatRecurrenceLabel(item)}{item.recurrence_mode === 'AFTER_COMPLETION' ? ' · tính từ ngày làm' : ''}</p>
+          <p className="wrap-break-word text-xs leading-relaxed text-text-secondary">{customCategoryName ?? category.shortLabel} · {formatRecurrenceLabel(item)}{item.recurrence_mode === 'AFTER_COMPLETION' ? ' · tính từ ngày làm' : ''}</p>
           {(item.vehicle_name || item.provider_name || item.estimated_cost !== null || item.auto_renew) && (
             <p className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-text-muted">
               {item.vehicle_name && <span>{item.vehicle_name}</span>}

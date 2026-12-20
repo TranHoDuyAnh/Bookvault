@@ -17,6 +17,7 @@ const SWIPE_MAX = 132;
 
 interface TaskRowProps {
   entry: EvaluatedMaintenanceItem;
+  customCategoryName?: string;
   today: string;
   busy?: boolean;
   onComplete: () => void;
@@ -24,7 +25,7 @@ interface TaskRowProps {
   onOpenDetail: () => void;
 }
 
-export function TaskRow({ entry, today, busy = false, onComplete, onSnooze, onOpenDetail }: TaskRowProps) {
+export function TaskRow({ entry, customCategoryName, today, busy = false, onComplete, onSnooze, onOpenDetail }: TaskRowProps) {
   const { item, urgency, daysUntilDue, isOdoDue } = entry;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLLIElement>(null);
@@ -168,7 +169,7 @@ export function TaskRow({ entry, today, busy = false, onComplete, onSnooze, onOp
               {urgency === 'SNOOZED' && 'Đã hoãn · '}{formatDueCountdown(daysUntilDue, isOdoDue)}
             </span>
             {' · '}
-            {category.shortLabel} · {formatRecurrenceLabel(item)}
+            {customCategoryName ?? category.shortLabel} · {formatRecurrenceLabel(item)}
           </span>
         </button>
 

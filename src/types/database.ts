@@ -164,6 +164,11 @@ export type MaintenanceRecurrenceMode =
   | 'FIXED_CALENDAR'
   | 'USAGE_BASED';
 
+export interface CustomMaintenanceCategory {
+  id: string;
+  name: string;
+}
+
 export type MaintenanceIntervalUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
 
 export type MaintenanceUrgency =
@@ -178,6 +183,7 @@ export interface MaintenanceItem {
   user_id: string;
   title: string;
   category: MaintenanceCategory;
+  custom_category_id?: string | null;
   recurrence_mode: MaintenanceRecurrenceMode;
   interval_value: number;
   interval_unit: MaintenanceIntervalUnit;

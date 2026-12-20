@@ -18,10 +18,10 @@ export function workSection(entry: EvaluatedMaintenanceItem): WorkSection {
   return 'upcoming';
 }
 
-export function matchesWorkSearch(entry: EvaluatedMaintenanceItem, query: string): boolean {
+export function matchesWorkSearch(entry: EvaluatedMaintenanceItem, query: string, customCategoryName?: string): boolean {
   const item = entry.item;
   const metadata = CATEGORY_MAP[item.category];
-  const text = fold([item.title, item.vehicle_name, item.provider_name, item.notes, metadata?.label].filter(Boolean).join(' '));
+  const text = fold([item.title, item.vehicle_name, item.provider_name, item.notes, customCategoryName ?? metadata?.label].filter(Boolean).join(' '));
   return fold(query).split(/\s+/).every((term) => text.includes(term));
 }
 

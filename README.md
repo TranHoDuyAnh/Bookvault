@@ -55,6 +55,8 @@ Khởi tạo cơ sở dữ liệu: chạy toàn bộ [`db.md`](./db.md) trong SQ
 
 Với cơ sở dữ liệu đang dùng, có thể chạy riêng phần **25. TIỀN CÁ NHÂN** trong [`db.md`](./db.md) để bật sổ thu chi.
 
+Để bật tạo danh mục riêng cho việc định kỳ trên cơ sở dữ liệu đang dùng, chạy riêng phần **26. DANH MỤC RIÊNG CHO VIỆC ĐỊNH KỲ** trong [`db.md`](./db.md).
+
 Kiểm tra production: `npm run build`.
 
 ## Cấu trúc

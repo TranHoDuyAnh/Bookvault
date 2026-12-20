@@ -7,12 +7,14 @@ import type {
   MaintenanceItem,
   MaintenanceLog,
   MaintenanceRecurrenceMode,
+  CustomMaintenanceCategory,
 } from '@/types/database';
 
 export interface CreateMaintenanceItemInput {
   user_id: string;
   title: string;
   category: MaintenanceCategory;
+  custom_category_id?: string | null;
   recurrence_mode: MaintenanceRecurrenceMode;
   interval_value: number;
   interval_unit: MaintenanceIntervalUnit;
@@ -29,6 +31,28 @@ export interface CreateMaintenanceItemInput {
   auto_renew?: boolean;
   notes?: string | null;
   is_active?: boolean;
+}
+
+function categoryError(error: { code: string; message: string }) {
+  if (error.code === '42P01' || error.code === 'PGRST205') {
+    return new Error('Để bật danh mục riêng, hãy chạy phần “Danh mục riêng cho việc định kỳ” trong db.md trên Supabase.');
+  }
+  if (error.code === '23505') return new Error('Tên danh mục này đã có.');
+  return new Error(error.message);
+}
+
+export async function getMaintenanceCategories(userId: string): Promise<CustomMaintenanceCategory[]> {
+  const { data, error } = await createClient().from('maintenance_categories')
+    .select('id,name').eq('user_id', userId).order('name');
+  if (error) throw categoryError(error);
+  return data as CustomMaintenanceCategory[];
+}
+
+export async function createMaintenanceCategory(userId: string, name: string): Promise<CustomMaintenanceCategory> {
+  const { data, error } = await createClient().from('maintenance_categories')
+    .insert({ user_id: userId, name: name.trim() } as never).select('id,name').single();
+  if (error) throw categoryError(error);
+  return data as CustomMaintenanceCategory;
 }
 
 export async function getMaintenanceItems(userId: string): Promise<MaintenanceItem[]> {

@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { CheckCircle2, ListChecks } from 'lucide-react';
-import { useMaintenanceItems, useCompleteMaintenanceItem } from '@/hooks/useMaintenance';
+import { useMaintenanceCategories, useMaintenanceItems, useCompleteMaintenanceItem } from '@/hooks/useMaintenance';
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { groupMaintenanceForToday, todayInVietnam, type TaskGroups } from '@/lib/today';
 import { snoozeBaseDate } from '@/lib/maintenanceWorkspace';
@@ -50,6 +50,8 @@ export function TodayTasks({
   day?: ReturnType<typeof todayInVietnam>;
 }) {
   const { data: items = [], isLoading, isError, refetch } = useMaintenanceItems();
+  const { data: categories = [] } = useMaintenanceCategories();
+  const customCategoryNames = new Map(categories.map(({ id, name }) => [id, name]));
   const { quickComplete, quickSnooze } = useQuickActions();
   const completeMutation = useCompleteMaintenanceItem();
   const headingId = useId();
@@ -74,6 +76,7 @@ export function TodayTasks({
     <TaskRow
       key={entry.item.id}
       entry={entry}
+      customCategoryName={customCategoryNames.get(entry.item.custom_category_id ?? '')}
       today={day.date}
       busy={saving}
       onComplete={() => {
