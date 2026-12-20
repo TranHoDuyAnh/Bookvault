@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, CalendarHeart, CheckCircle2, Dumbbell, Flame, Plus, ShoppingBag, Tv, Wallet, Wrench } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarHeart, CheckCircle2, Dumbbell, Flame, NotebookPen, Plus, ShoppingBag, Tv, Wallet, Wrench } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { TodayTasks } from '@/components/today/TodayTasks';
 import { TodayReading } from '@/components/today/TodayReading';
@@ -15,6 +15,7 @@ const RECORD_ACTIONS = [
 ] as const;
 
 const CREATE_ACTIONS = [
+  { label: 'Thêm ghi chú', href: '/app/workspace?add=workspace-note', icon: NotebookPen },
   { label: 'Ghi thu chi', href: '/app/money?add=money', icon: Wallet },
   { label: 'Thêm món muốn mua', href: '/app/wishlist?add=wishlist', icon: ShoppingBag },
   { label: 'Ghi cân nặng', href: '/app/fitness?add=weight', icon: Dumbbell },

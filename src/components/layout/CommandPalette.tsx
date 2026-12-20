@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   CalendarHeart,
   CheckCircle2,
   CornerDownLeft,
+  NotebookPen,
   Plus,
   ScanBarcode,
   Search,
@@ -22,9 +23,14 @@ import { useMaintenanceItems } from '@/hooks/useMaintenance';
 import { useImportantDates } from '@/hooks/useImportantDates';
 import { useMediaEntries } from '@/hooks/useEntertainment';
 import { useQuickActions } from '@/hooks/useQuickActions';
+import { useWorkspaceNotes } from '@/hooks/useWorkspace';
 import { evaluateMaintenanceItem } from '@/lib/maintenance';
 import { matches, parseIntent } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { NOTE_KINDS } from '@/lib/workspace';
+import type { WorkspaceNoteSummary } from '@/types/workspace';
+
+const EMPTY_NOTES: WorkspaceNoteSummary[] = [];
 
 interface PaletteItem {
   id: string;
@@ -59,6 +65,10 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
   const { data: dates = [] } = useImportantDates();
   const { data: media = [] } = useMediaEntries();
   const { quickComplete, addPages } = useQuickActions();
+  const deferredQuery = useDeferredValue(query);
+  const noteIntent = parseIntent(deferredQuery);
+  const noteTerm = noteIntent.kind === 'text' ? noteIntent.term : '';
+  const { data: notes = EMPTY_NOTES } = useWorkspaceNotes({ query: noteTerm, limit: 5 }, noteTerm.length >= 2);
 
   const items = useMemo<PaletteItem[]>(() => {
     const go = (href: string) => () => {
@@ -152,6 +162,13 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
     // Actions
     const actions: PaletteItem[] = [
       {
+        id: 'act-add-note',
+        group: 'Thêm nhanh',
+        label: 'Thêm ghi chú',
+        icon: NotebookPen,
+        run: go('/app/workspace?add=workspace-note'),
+      },
+      {
         id: 'act-add-book',
         group: 'Thêm nhanh',
         label: 'Thêm sách mới',
@@ -189,6 +206,14 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
     }
 
     if (term) {
+      if (term === noteTerm) {
+        for (const note of notes) {
+          result.push({
+            id: `note-${note.id}`, group: 'Ghi chú', label: note.title, hint: NOTE_KINDS[note.kind],
+            icon: NotebookPen, run: go(`/app/workspace?note=${note.id}`),
+          });
+        }
+      }
       books
         .filter((b) => matches(b.title, term) || matches(b.author, term))
         .slice(0, 5)
@@ -243,7 +268,7 @@ function PaletteContent({ onClose, onAddBook, onLookupBook }: CommandPaletteProp
     }
 
     return result;
-  }, [query, books, tasks, dates, media, onClose, onAddBook, onLookupBook, router, quickComplete, addPages]);
+  }, [query, books, tasks, dates, media, notes, noteTerm, onClose, onAddBook, onLookupBook, router, quickComplete, addPages]);
 
   const safeActive = Math.min(active, Math.max(items.length - 1, 0));
 

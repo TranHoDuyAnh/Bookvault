@@ -15,6 +15,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
 | Tiền cá nhân | `/app/money` | Ghi khoản thu chi bằng VND, xem tổng và phân bổ theo tháng, tạo danh mục có màu RGB và biểu tượng riêng. |
 | Muốn mua | `/app/wishlist` | Lưu món chỉ với tên, xem trước ảnh từ URL, theo dõi giá mục tiêu, tiền để dành và ngày cân nhắc. |
+| Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
 
 Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`.
@@ -27,9 +28,16 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 ### Thao tác nhanh
 
-- **⌘K** hoặc **Ctrl+K** mở ô lệnh để tìm sách, việc, ngày quan trọng, mục giải trí và chuyển trang. Nhập `+20` để ghi 20 trang cho sách đang đọc gần đây nhất, `xong cắt tóc` để ghi nhận việc hoặc ISBN để mở tra cứu sách.
+- **⌘K** hoặc **Ctrl+K** mở ô lệnh để tìm sách, việc, ngày quan trọng, mục giải trí, ghi chú và chuyển trang. Nhập `+20` để ghi 20 trang cho sách đang đọc gần đây nhất, `xong cắt tóc` để ghi nhận việc hoặc ISBN để mở tra cứu sách.
 - Nút **+** mở **Thêm nhanh** để đánh dấu xong việc, ghi số trang, check-in thói quen hoặc mở form thêm mới, chẳng hạn ghi cân nặng và thu chi.
 - Trên màn hình cảm ứng, kéo xuống ở đầu trang để làm mới. Trong danh sách việc ở **Hôm nay**, vuốt sang phải để ghi nhận hoặc vuốt sang trái để hoãn một ngày khi việc cho phép hoãn.
+
+### Không gian cá nhân
+
+- Lần đầu mở module, mỗi tài khoản có **Cá nhân**, **Công việc**, **Sự nghiệp** và **Dự án**. Bạn có thể tạo, đổi tên hoặc xóa không gian và thư mục. Khi xóa thư mục, ghi chú được chuyển về cấp không gian. Muốn xóa không gian, hãy chuyển hoặc xóa ghi chú bên trong trước.
+- Chọn **Thêm ghi chú** để viết Markdown hoặc dùng mẫu có sẵn, gồm báo cáo công việc. Tab **Xem trước** hiển thị bảng, checklist, khối code và ảnh. Tag cách nhau bằng dấu phẩy. **Lọc và sắp xếp** hỗ trợ loại ghi chú, tag và thứ tự hiển thị. Ghi chú ghim luôn lên đầu danh sách.
+- Ảnh PNG, JPEG, WebP hoặc GIF tối đa 8 MB được lưu trong bucket riêng tư `workspace-images` và xem qua liên kết có thời hạn. Ghi chú cũng hỗ trợ ảnh qua URL HTTPS. Module cần kết nối để đọc và lưu dữ liệu.
+- Tab **Sự nghiệp** quản lý hồ sơ công việc, kỹ năng, thành tích, lương tháng bằng VND và đánh giá hiệu suất.
 
 ## Cài đặt và chạy cục bộ
 
@@ -58,6 +66,7 @@ Chạy đúng phần còn thiếu trong [db.md](./db.md). Một số số mục 
 | Sổ thu chi | **TIỀN CÁ NHÂN** |
 | Danh mục việc tự tạo | **DANH MỤC RIÊNG CHO VIỆC ĐỊNH KỲ**. Mục này thêm bảng danh mục theo tài khoản và cột liên kết tùy chọn, giữ nguyên dữ liệu việc đã có. |
 | Danh sách Muốn mua | **MUỐN MUA**. Sao chép khối SQL từ `begin;` đến `commit;` của mục này vào Supabase SQL Editor. Mục này tạo bảng `wishlist_items` riêng theo tài khoản. |
+| Không gian cá nhân | **KHÔNG GIAN CÁ NHÂN**. Chạy khối SQL từ `begin;` đến `commit;` để tạo các bảng theo tài khoản, hàm tìm kiếm và bucket ảnh riêng tư. |
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. Script SQL tạo bảng này hiện chưa có trong repo, nên cài đặt mới cần bổ sung schema tương ứng để dùng màn này. Các trường ứng dụng sử dụng được khai báo trong kiểu `MediaEntry`. [Kiểu dữ liệu](./src/types/database.ts) · [Truy vấn Giải trí](./src/services/entertainment.ts)
 
