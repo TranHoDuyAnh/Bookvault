@@ -35,6 +35,15 @@ export function budgetWeekDates(start: string, offset = 0) {
   return { start: format(first, 'yyyy-MM-dd'), end: format(addDays(first, 6), 'yyyy-MM-dd') };
 }
 
+export function visibleBudgetWeek(start: string, hidden: ReadonlySet<string>, direction: -1 | 1) {
+  let candidate = start;
+  while (candidate.length === 10 && candidate >= '1900-01-01' && candidate <= '9999-12-27') {
+    if (!hidden.has(candidate)) return candidate;
+    candidate = budgetWeekDates(candidate, direction).start;
+  }
+  return null;
+}
+
 export function budgetWeekCycles(start: string, end: string) {
   const first = budgetPeriod(budgetMonth(start)).start;
   const last = budgetPeriod(budgetMonth(end)).start;

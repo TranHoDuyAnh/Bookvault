@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useBudgetWeek } from '@/hooks/useBudget';
-import { budgetWeekCycles, budgetWeekDates, budgetWeekStart } from '@/lib/budget';
+import { useBudgetWeek, useHiddenBudgetWeeks } from '@/hooks/useBudget';
+import { budgetWeekCycles, budgetWeekDates, budgetWeekStart, visibleBudgetWeek } from '@/lib/budget';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
@@ -20,14 +20,31 @@ function dailyAverage(amount: bigint) {
   return formatMoney((amount + daysPerWeek / BigInt(2)) / daysPerWeek);
 }
 
+function weekEnd(start: string) {
+  return start === '9999-12-27' ? '9999-12-31' : budgetWeekDates(start).end;
+}
+
+function weekLabel(start: string) {
+  return `${calendarDateLabel(start)} – ${calendarDateLabel(weekEnd(start))}`;
+}
+
 export function BudgetWeeks({ anchor, today, archivedFundIds }: { anchor: string; today: string; archivedFundIds: string[] }) {
   const current = budgetWeekStart(today);
   const [chosenWeek, setChosenWeek] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const { start, end } = budgetWeekDates(chosenWeek ?? budgetWeekStart(anchor));
-  const dates = `${calendarDateLabel(start)} – ${calendarDateLabel(end)}`;
-  const { week, save, hide } = useBudgetWeek(start);
-  const hidden = week.data?.hidden;
+  const { list, changeVisibility } = useHiddenBudgetWeeks();
+  const hiddenDates = new Set(list.data);
+  const requested = chosenWeek ?? budgetWeekStart(anchor);
+  const start = list.data ? visibleBudgetWeek(requested, hiddenDates, 1) ?? visibleBudgetWeek(requested, hiddenDates, -1) : null;
+  const previous = start ? visibleBudgetWeek(budgetWeekDates(start, -1).start, hiddenDates, -1) : null;
+  const next = start ? visibleBudgetWeek(budgetWeekDates(start, 1).start, hiddenDates, 1) : null;
+  const dates = start ? weekLabel(start) : '';
+  const { week, save } = useBudgetWeek(start);
+  const serverHidden = week.data?.hidden;
+  const refreshHiddenWeeks = list.refetch;
+  useEffect(() => {
+    if (serverHidden) void refreshHiddenWeeks();
+  }, [serverHidden, start, refreshHiddenWeeks]);
   const details = week.data?.hidden === false ? week.data : undefined;
   const items = details?.items ?? [];
   const food = items.find(({ is_meals }) => is_meals);
@@ -36,12 +53,13 @@ export function BudgetWeeks({ anchor, today, archivedFundIds }: { anchor: string
   const livingLimit = items.reduce((total, item) => total + BigInt(item.limit), zero);
   const reserveSpent = BigInt(details?.reserve_spent ?? '0');
   const reserveLimit = BigInt(details?.reserve_limit ?? 0);
-  const cycles = budgetWeekCycles(start, end);
+  const cycles = start ? budgetWeekCycles(start, weekEnd(start)) : [];
   const otherFunds = details?.other_funds.filter(({ id }) => !archivedFundIds.includes(id)) ?? [];
 
-  async function changeVisibility(next: boolean) {
+  async function setWeekHidden(date: string, hidden: boolean) {
     try {
-      await hide.mutateAsync(next);
+      await changeVisibility.mutateAsync({ start: date, hidden });
+      if (!hidden) setChosenWeek(date);
     } catch (failure) {
       toast.error(failure instanceof Error ? failure.message : 'Không cập nhật được tuần.');
     }
@@ -54,28 +72,40 @@ export function BudgetWeeks({ anchor, today, archivedFundIds }: { anchor: string
           <h3 id="budget-week-title" className="flex items-center gap-2 text-base font-bold">
             <CalendarDays aria-hidden="true" className="size-4 text-info" /> Ngân sách tuần
           </h3>
-          <p className="text-xs text-text-muted">{dates}</p>
+          {dates && <p className="text-xs text-text-muted">{dates}</p>}
         </div>
         <div role="group" aria-label="Chọn tuần ngân sách" className="flex items-center gap-1">
           <Button type="button" size="icon" variant="ghost" aria-label="Tuần trước"
-            disabled={hide.isPending || start <= '1900-01-01'} onClick={() => setChosenWeek(budgetWeekDates(start, -1).start)}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
-          <Button type="button" size="sm" variant="outline" disabled={hide.isPending || start === current} onClick={() => setChosenWeek(current)}>Tuần này</Button>
+            disabled={changeVisibility.isPending || !previous} onClick={() => setChosenWeek(previous)}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
+          <Button type="button" size="sm" variant="outline" disabled={changeVisibility.isPending || !list.data || start === current || hiddenDates.has(current)}
+            title={hiddenDates.has(current) ? 'Tuần hiện tại đang ẩn' : undefined} onClick={() => setChosenWeek(current)}>Tuần này</Button>
           <Button type="button" size="icon" variant="ghost" aria-label="Tuần sau"
-            disabled={hide.isPending || end >= '9999-12-25' || end.startsWith('10000-')}
-            onClick={() => setChosenWeek(budgetWeekDates(start, 1).start)}><ChevronRight aria-hidden="true" className="size-4" /></Button>
+            disabled={changeVisibility.isPending || !next} onClick={() => setChosenWeek(next)}><ChevronRight aria-hidden="true" className="size-4" /></Button>
         </div>
       </div>
 
-      {week.isError ? (
+      {list.data && <details className="rounded-xl border border-border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-text-secondary">Tuần đã ẩn ({list.data.length})</summary>
+        {list.data.length ? <ul className="mt-2 max-h-64 divide-y divide-border overflow-y-auto">
+          {list.data.map((date) => (
+            <li key={date} className="flex flex-wrap items-center justify-between gap-2 py-1">
+              <span className="text-sm tabular-nums">{weekLabel(date)}</span>
+              <Button type="button" size="sm" variant="ghost" disabled={changeVisibility.isPending}
+                aria-label={`Hiện lại tuần ${weekLabel(date)}`} onClick={() => void setWeekHidden(date, false)}>
+                <Eye aria-hidden="true" className="size-4" /> Hiện lại
+              </Button>
+            </li>
+          ))}
+        </ul> : <p className="mt-2 text-sm text-text-muted">Chưa có tuần nào bị ẩn.</p>}
+      </details>}
+
+      {list.isError ? (
+        <ErrorState title="Không tải được danh sách tuần đã ẩn" description={list.error.message} onRetry={() => void list.refetch()} />
+      ) : list.data && !start ? (
+        <p className="text-sm text-text-secondary">Mở lại một tuần trong danh sách để xem ngân sách.</p>
+      ) : week.isError ? (
         <ErrorState title="Không tải được ngân sách tuần" description={week.error.message} onRetry={() => void week.refetch()} />
-      ) : hidden ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <p className="text-sm text-text-secondary">Tuần này đã ẩn.</p>
-          <Button type="button" size="sm" variant="outline" disabled={hide.isPending} onClick={() => void changeVisibility(false)}>
-            <Eye aria-hidden="true" className="size-4" /> Hiện lại tuần
-          </Button>
-        </div>
-      ) : !details ? <Skeleton className="h-44 rounded-2xl" /> : (
+      ) : !details || !start ? <Skeleton className="h-44 rounded-2xl" /> : (
         <>
           <dl className="grid gap-2 sm:grid-cols-2">
             <WeekTotal label="Sinh hoạt" spent={livingSpent} limit={livingLimit} />
@@ -84,10 +114,10 @@ export function BudgetWeeks({ anchor, today, archivedFundIds }: { anchor: string
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-text-muted">Tổng hạn mức tuần {formatMoney(livingLimit + reserveLimit)} · {details.revision ? 'Hạn mức riêng' : 'Mẫu tuần thứ Hai'}</p>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="ghost" disabled={hide.isPending} onClick={() => void changeVisibility(true)}>
+              <Button type="button" size="sm" variant="ghost" disabled={changeVisibility.isPending} onClick={() => void setWeekHidden(start, true)}>
                 <EyeOff aria-hidden="true" className="size-4" /> Ẩn tuần
               </Button>
-              <Button type="button" size="sm" variant="outline" disabled={hide.isPending} onClick={() => setEditing(true)}>
+              <Button type="button" size="sm" variant="outline" disabled={changeVisibility.isPending} onClick={() => setEditing(true)}>
                 <Pencil aria-hidden="true" className="size-4" /> Sửa ngân sách tuần
               </Button>
             </div>

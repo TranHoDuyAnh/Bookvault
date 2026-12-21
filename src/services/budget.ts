@@ -65,6 +65,15 @@ export async function hideBudgetWeek(start: string, hidden: boolean) {
   if (error) throw visibilityError(error);
 }
 
+export async function getHiddenBudgetWeeks(): Promise<string[]> {
+  const { data, error } = await createClient().rpc('personal_budget_hidden_week_list');
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('Chạy db/25-budget-hidden-weeks-list.sql sau bước 24 trên Supabase để mở danh sách tuần đã ẩn.');
+  }
+  if (error) throw new Error(error.message);
+  return data as string[];
+}
+
 export async function saveBudgetWeek(start: string, { revision, limits, reserve }: BudgetWeekLimits) {
   const { error } = await createClient().rpc('personal_budget_week_save', {
     p_start: start, p_limits: limits, p_reserve: reserve, p_revision: revision,

@@ -47,7 +47,7 @@ Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một qu�
 
 Tab **Ngân sách** dùng kỳ lương từ ngày 5 đến hết ngày 4 tháng sau. Mẫu 01–03/2027 chia 7.400.000 ₫ vào bốn quỹ Trả nợ, Sinh hoạt, Dự phòng và Tiết kiệm. Chọn **Thêm quỹ** để lưu một quỹ mới và dùng quỹ đó trong form ghi chi. Mẫu tuần mở thứ Hai với 880.000 ₫ Sinh hoạt và 100.000 ₫ Dự phòng. Chọn **Sửa ngân sách tuần** để thêm, sửa hoặc xóa hạn mức của tuần đang xem. Hạng mục Sinh hoạt dùng danh mục chi đang hoạt động trong Thu chi. Khoản chi có nhãn cập nhật quỹ theo ngày giao dịch, kể cả tuần có ngày 5 nằm giữa. [Thiết lập Supabase](./db.md#tab-ngân-sách)
 
-Chọn **Ẩn tuần** để thu gọn tuần đang xem và **Hiện lại tuần** để mở các hạn mức đã lưu. Xóa quỹ sẽ gỡ quỹ khỏi ngân sách đang dùng và nhãn khi ghi chi mới. Mục **Quỹ đã xóa** giữ lịch sử và có nút khôi phục.
+Chọn **Ẩn tuần** để bỏ tuần đang xem khỏi điều hướng **Tuần trước** và **Tuần sau**. Mở **Tuần đã ẩn** và chọn **Hiện lại** để xem các hạn mức của tuần đó. Xóa quỹ sẽ gỡ quỹ khỏi ngân sách đang dùng và nhãn khi ghi chi mới. Mục **Quỹ đã xóa** giữ lịch sử và có nút khôi phục.
 
 ## Cài đặt và chạy cục bộ
 
