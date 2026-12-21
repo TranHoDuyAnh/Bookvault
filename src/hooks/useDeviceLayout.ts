@@ -34,14 +34,17 @@ function getSnapshot() {
 
 function readLayout(raw: string): DeviceLayout {
   try {
-    const stored = JSON.parse(raw) as Partial<DeviceLayout> | null;
+    const stored = JSON.parse(raw) as (Partial<DeviceLayout> & { version?: number }) | null;
     const tabs = stored?.mobileTabs;
     const compactSidebar = stored?.compactSidebar === true;
     if (!Array.isArray(tabs) || tabs.length !== 2 || tabs[0] === tabs[1]) {
       return { compactSidebar, mobileTabs: defaults.mobileTabs };
     }
-    const [first, second] = tabs.map((tab) => MOBILE_TAB_OPTIONS.some(({ href }) => href === tab) ? tab : null);
     const [defaultFirst, defaultSecond] = DEFAULT_MOBILE_TABS;
+    const [first, second] = tabs.map((tab) => {
+      if (stored?.version === undefined && tab === '/app/maintenance') return tabs.includes(defaultSecond) ? defaultFirst : defaultSecond;
+      return MOBILE_TAB_OPTIONS.some(({ href }) => href === tab) ? tab : null;
+    });
     return { compactSidebar, mobileTabs: [
       first ?? (second === defaultFirst ? defaultSecond : defaultFirst),
       second ?? (first === defaultSecond ? defaultFirst : defaultSecond),
@@ -52,7 +55,7 @@ function readLayout(raw: string): DeviceLayout {
 }
 
 function save(changes: Partial<DeviceLayout>) {
-  const next = JSON.stringify({ ...readLayout(getSnapshot()), ...changes });
+  const next = JSON.stringify({ ...readLayout(getSnapshot()), ...changes, version: 2 });
   try {
     localStorage.setItem(STORAGE_KEY, next);
     temporary = undefined;

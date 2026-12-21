@@ -1,18 +1,19 @@
-import { CalendarRange, Pencil } from 'lucide-react';
+import { CalendarRange, CircleAlert, Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { getDebtFundingPlan, type DebtTiming } from '@/lib/debtFundingPlan';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, MAX_MONEY_AMOUNT } from '@/lib/money';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import type { PersonalDebt } from '@/services/personalDebt';
 
 const zero = BigInt(0);
 
-export function DebtFundingPlan({ debts, fund, today, timing, onEdit }: {
+export function DebtFundingPlan({ debts, fund, today, timing, onEdit, onTopUp }: {
   debts: PersonalDebt[];
   fund: bigint;
   today: string;
   timing: DebtTiming;
   onEdit: () => void;
+  onTopUp: (amount: bigint) => void;
 }) {
   const { nextPayday, hasSchedule, beforePaydayGapOn, sameDayFunding, undated, regularTopUp, payoffOn, window } =
     getDebtFundingPlan(debts, fund, today, timing);
@@ -27,19 +28,12 @@ export function DebtFundingPlan({ debts, fund, today, timing, onEdit }: {
         <Button type="button" variant="ghost" size="sm" onClick={onEdit}><Pencil aria-hidden="true" className="size-4" /> Sửa lịch</Button>
       </div>
 
-      <dl className="grid grid-cols-1 gap-2 rounded-2xl bg-background px-3 py-3 min-[420px]:grid-cols-2 sm:px-4">
-        <div><dt className="text-xs text-text-muted">{window.opensOn > today ? 'Kỳ sao kê sắp mở' : 'Kỳ thanh toán thẻ'}</dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums">{calendarDateLabel(window.opensOn)} – {calendarDateLabel(window.closesOn)}</dd></div>
-        <div><dt className="text-xs text-text-muted">Lương sắp tới</dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums"><time dateTime={nextPayday}>{calendarDateLabel(nextPayday)}</time></dd></div>
-      </dl>
-
       {hasSchedule ? (
-        <div className="space-y-2 rounded-2xl bg-info-subtle p-4 sm:p-5">
+        <div className="space-y-3 rounded-2xl border border-primary/15 bg-accent p-4 sm:p-5">
           <dl className="grid gap-4 sm:grid-cols-2 sm:gap-6">
             <div className="min-w-0 space-y-1">
               <dt className="text-sm font-semibold">Góp đều mỗi kỳ lương</dt>
-              <dd className="wrap-anywhere text-2xl font-bold tabular-nums text-info sm:text-3xl">
+              <dd className="wrap-anywhere text-2xl font-bold tabular-nums text-accent-foreground sm:text-3xl">
                 {formatMoney(regularTopUp)} <span className="text-sm font-medium text-text-secondary">/ kỳ lương</span>
               </dd>
               <dd className="text-xs text-text-secondary">
@@ -59,12 +53,24 @@ export function DebtFundingPlan({ debts, fund, today, timing, onEdit }: {
               </dd>}
             </div>
           </dl>
-          {beforePaydayGapOn && <p className="text-xs font-medium text-warning" role="status">
-            Có hạn <time dateTime={beforePaydayGapOn}>{calendarDateLabel(beforePaydayGapOn)}</time> thiếu tiền trước khi nhận lương.
+          {regularTopUp > zero && regularTopUp <= BigInt(MAX_MONEY_AMOUNT) && <Button type="button" variant="outline" size="sm" onClick={() => onTopUp(regularTopUp)}>
+            <Plus aria-hidden="true" className="size-4" /> Ghi góp khoản này
+          </Button>}
+          {beforePaydayGapOn && <p className="flex items-start gap-2 rounded-xl bg-warning-subtle p-2.5 text-xs font-medium text-warning" role="status">
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            <span>Có hạn <time dateTime={beforePaydayGapOn}>{calendarDateLabel(beforePaydayGapOn)}</time> thiếu tiền trước khi nhận lương.</span>
           </p>}
           {sameDayFunding && <p className="text-xs text-text-secondary">Với hạn trùng ngày lương, lương cần về trước giờ thanh toán.</p>}
         </div>
-      ) : <p className="text-sm text-text-secondary">Thêm khoản nợ có ngày đến hạn để tính mức góp đều mỗi kỳ lương.</p>}
+      ) : <p className="rounded-xl bg-background p-3 text-sm text-text-secondary">{debts.length > 0 && undated === zero
+        ? 'Các khoản nợ đã ghi đều được tất toán.' : 'Thêm khoản nợ có ngày đến hạn để tính mức góp đều mỗi kỳ lương.'}</p>}
+
+      <dl className="grid gap-2 min-[440px]:grid-cols-2">
+        <div className="rounded-xl bg-background px-3 py-3"><dt className="text-xs text-text-muted">{window.opensOn > today ? 'Kỳ sao kê sắp mở' : 'Kỳ thanh toán thẻ'}</dt>
+          <dd className="mt-1 text-sm font-semibold tabular-nums"><time dateTime={window.opensOn}>{calendarDateLabel(window.opensOn)}</time> – <time dateTime={window.closesOn}>{calendarDateLabel(window.closesOn)}</time></dd></div>
+        <div className="rounded-xl bg-background px-3 py-3"><dt className="text-xs text-text-muted">{nextPayday === today ? 'Hôm nay nhận lương' : 'Lương sắp tới'}</dt>
+          <dd className="mt-1 text-sm font-semibold tabular-nums"><time dateTime={nextPayday}>{calendarDateLabel(nextPayday)}</time></dd></div>
+      </dl>
 
       {undated > zero && <p className="rounded-xl bg-warning-subtle px-3 py-2 text-xs text-text-secondary">
         Còn <strong>{formatMoney(undated)}</strong> dư nợ chưa có ngày đến hạn. Mở khoản nợ để chọn hạn kỳ sao kê hoặc nhập hạn riêng.

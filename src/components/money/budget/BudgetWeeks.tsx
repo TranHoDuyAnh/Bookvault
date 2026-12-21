@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
+import { MoneyProgress } from '@/components/money/MoneyProgress';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useBudgetWeek } from '@/hooks/useBudget';
@@ -140,6 +141,8 @@ function WeekTotal({ label, spent, limit }: { label: string; spent: bigint; limi
         {remaining < zero ? 'Vượt ' : 'Còn '}{formatMoney(remaining < zero ? -remaining : remaining)}
       </dd>
       <dd className="wrap-anywhere text-xs text-text-secondary">Đã chi {formatMoney(spent)} / {formatMoney(limit)}</dd>
+      <dd><MoneyProgress className="mt-2.5" label={`Mức sử dụng ${label} trong tuần`} value={spent}
+        limit={limit} tone={remaining < zero ? 'warning' : 'primary'} /></dd>
     </div>
   );
 }

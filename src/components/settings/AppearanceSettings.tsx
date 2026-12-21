@@ -65,7 +65,7 @@ export function AppearanceSettings() {
             ))}
           </div>
           {(mobileTabs[0] !== DEFAULT_MOBILE_TABS[0] || mobileTabs[1] !== DEFAULT_MOBILE_TABS[1]) && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setMobileTabs([...DEFAULT_MOBILE_TABS])}>Khôi phục Sách và Việc</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setMobileTabs([...DEFAULT_MOBILE_TABS])}>Khôi phục Sách và Thu chi</Button>
           )}
         </fieldset>
         <fieldset className="space-y-2 border-t border-border pt-4">

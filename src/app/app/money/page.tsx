@@ -27,13 +27,12 @@ export default function MoneyPage() {
   const [active, setActive] = useState<typeof tabs[number]['id']>('ledger');
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 sm:space-y-7">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="app-page-title">Thu chi</h1>
-          {name && <p className="wrap-break-word text-sm text-text-secondary">Sổ của {name}</p>}
+          <h1 className="app-page-title wrap-anywhere">{name ? `Sổ của ${name}` : 'Thu chi cá nhân'}</h1>
         </div>
-        <div role="tablist" aria-label="Các mục trong Thu chi" className="inline-flex gap-1 rounded-2xl border border-border bg-secondary p-1">
+        <div role="tablist" aria-label="Các mục trong Thu chi" className="grid w-full max-w-lg grid-cols-3 gap-1 rounded-2xl border border-border bg-card p-1 sm:w-auto sm:min-w-80">
           {tabs.map(({ id, name: label, Icon }, index) => (
             <button key={id} type="button" id={`money-${id}-tab`} role="tab" aria-selected={active === id} aria-controls={`money-${id}-panel`}
               tabIndex={active === id ? 0 : -1} onClick={() => setActive(id)} onKeyDown={(event) => {
@@ -46,9 +45,9 @@ export default function MoneyPage() {
                 setActive(next);
                 document.getElementById(`money-${next}-tab`)?.focus();
               }}
-              className={cn('inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:px-4',
-                active === id ? 'bg-card text-foreground shadow-sm' : 'text-text-secondary hover:bg-accent')}>
-              <Icon aria-hidden="true" className="size-4" /> {label}
+              className={cn('flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-xl px-1.5 py-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:gap-x-2 sm:px-3 sm:text-sm',
+                active === id ? 'bg-primary text-primary-foreground' : 'text-text-secondary hover:bg-accent')}>
+              <Icon aria-hidden="true" className="size-4 shrink-0" /> {label}
             </button>
           ))}
         </div>

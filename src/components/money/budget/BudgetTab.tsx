@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, CircleCheck, Pencil, PiggyBank, Plus, Trash2, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleCheck, Pencil, PiggyBank, Plus, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ErrorState } from '@/components/common/ErrorState';
 import { MoneyPeriod } from '@/components/money/MoneyPeriod';
+import { MoneyProgress } from '@/components/money/MoneyProgress';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useBudget, useBudgetFunds, useBudgetWeekPreference } from '@/hooks/useBudget';
@@ -43,7 +44,13 @@ export function BudgetTab({ today }: { today: string | null }) {
   const archivedFunds = funds.filter(({ archived_at }) => archived_at);
   const allocated = funds.reduce((total, fund) => total + fund.allocated, ZERO);
   const spent = funds.reduce((total, fund) => total + fund.spent, ZERO);
-  const difference = BigInt(plan?.actual_salary ?? plan?.expected_salary ?? 0) - allocated;
+  const salary = BigInt(plan?.actual_salary ?? plan?.expected_salary ?? 0);
+  const difference = salary - allocated;
+  const checklist = [
+    { id: 'SALARY', label: 'Kiểm tra số tiền lương thực nhận', amount: null },
+    ...activeFunds.filter(({ allocated }) => allocated > ZERO).map(({ id, name, allocated: amount }) => ({ id, label: `Phân bổ cho ${name}`, amount })),
+  ];
+  const checkedCount = checklist.filter(({ id }) => plan?.checked.includes(id)).length;
   const livingLeft = activeFunds.find(({ id }) => id === 'LIVING')?.remaining ?? ZERO;
   const hasSavingsFund = activeFunds.some(({ id }) => id === 'SAVINGS');
   const transfer = plan?.savings_transfer ?? 0;
@@ -89,7 +96,9 @@ export function BudgetTab({ today }: { today: string | null }) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-lg font-bold tracking-tight">Ngân sách kỳ lương</h2>
-          <p className="text-xs text-text-muted sm:text-sm">{calendarDateLabel(period.start)} – {calendarDateLabel(period.end)}</p>
+          <p className="flex items-center gap-1.5 text-xs text-text-muted sm:text-sm">
+            <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" /> {calendarDateLabel(period.start)} – {calendarDateLabel(period.end)}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <MoneyPeriod month={month} current={current} onChange={changeMonth} groupLabel="Kỳ ngân sách" currentLabel="Kỳ này" />
@@ -112,12 +121,13 @@ export function BudgetTab({ today }: { today: string | null }) {
         <ErrorState title="Không tải được ngân sách" description={(snapshot.error ?? catalog.error)?.message}
           onRetry={() => { void snapshot.refetch(); void catalog.refetch(); }} />
       ) : !data || !catalog.data ? <Skeleton className="h-56 rounded-3xl" /> : <>
-        <section aria-label="Tổng phân bổ" className="space-y-4 rounded-[1.75rem] bg-[#18342d] bg-[radial-gradient(ellipse_at_top_right,#42604a,transparent_72%)] p-5 text-white sm:p-7">
+        <section aria-label="Tổng phân bổ" className="space-y-4 rounded-[1.75rem] bg-[#173832] bg-[radial-gradient(ellipse_at_top_right,#376d56,transparent_74%)] p-4 text-white sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="flex items-center gap-2 text-sm font-semibold text-[#d3e9d8]"><Wallet aria-hidden="true" className="size-4" /> {plan ? 'Tổng phân bổ' : 'Chưa lập ngân sách'}</p>
               {plan ? <p className="wrap-anywhere text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatMoney(allocated)}</p>
                 : <p className="text-sm text-[#d3e9d8]">{spent > ZERO ? `Đã chi có nhãn quỹ ${formatMoney(spent)}` : 'Lập kế hoạch cho kỳ lương này.'}</p>}
+              <p className="text-xs text-[#e0f4e6]">Kỳ lương bắt đầu ngày {period.start.slice(8)} hằng tháng</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => setAddingFund(true)}
@@ -125,18 +135,20 @@ export function BudgetTab({ today }: { today: string | null }) {
                 <Plus aria-hidden="true" className="size-4" /> Thêm quỹ
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}
-                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white">
+                className="rounded-xl border-transparent bg-[#b7fc54] text-[#1d2920] hover:bg-[#d0ff91] hover:text-[#1d2920] focus-visible:outline-white">
                 <Pencil aria-hidden="true" className="size-4" /> {plan ? 'Sửa ngân sách' : 'Lập ngân sách'}
               </Button>
             </div>
           </div>
+          {plan && <MoneyProgress label="Tỷ lệ lương đã phân bổ vào các quỹ" value={allocated} limit={salary} tone="lime" />}
           {plan && (
-            <dl className="grid gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-3 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:px-4">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl border border-white/15 bg-black/10 px-3 py-3 sm:grid-cols-4 sm:px-4">
               <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">Lương dự kiến</dt><dd className="wrap-anywhere text-sm font-semibold tabular-nums">{formatMoney(plan.expected_salary)}</dd></div>
               <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">Lương thực nhận</dt><dd className="wrap-anywhere text-sm font-semibold tabular-nums">{plan.actual_salary === null ? 'Chưa nhập' : formatMoney(plan.actual_salary)}</dd></div>
               <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">{difference < ZERO ? 'Phân bổ vượt lương' : 'Còn để phân bổ'}</dt>
                 <dd className={cn('wrap-anywhere text-sm font-semibold tabular-nums', difference < ZERO && 'text-[#ffdc9b]')}>{formatMoney(difference < ZERO ? -difference : difference)}</dd>
               </div>
+              <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">Đã chi từ quỹ</dt><dd className="wrap-anywhere text-sm font-semibold tabular-nums">{formatMoney(spent)}</dd></div>
             </dl>
           )}
         </section>
@@ -147,7 +159,8 @@ export function BudgetTab({ today }: { today: string | null }) {
             <h3 id="budget-funds-title" className="text-base font-bold">Các quỹ</h3>
             {activeFunds.length ? <ul className="grid gap-2 sm:grid-cols-2">
               {activeFunds.map((fund) => (
-                <li key={fund.id} className="min-w-0 rounded-2xl border border-border px-3 py-3 sm:px-4">
+                <li key={fund.id} className={cn('min-w-0 rounded-2xl border px-3 py-3 sm:px-4',
+                  fund.remaining < ZERO ? 'border-warning/30 bg-warning-subtle' : 'border-border bg-background')}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="wrap-anywhere text-sm font-semibold">{fund.name}</p>
                     <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0 text-text-muted hover:text-destructive"
@@ -159,6 +172,8 @@ export function BudgetTab({ today }: { today: string | null }) {
                     {fund.remaining < ZERO ? 'Vượt ' : 'Còn '}{formatMoney(fund.remaining < ZERO ? -fund.remaining : fund.remaining)}
                   </p>}
                   {(plan || fund.spent > ZERO) && <p className="wrap-anywhere text-xs text-text-muted">Phân bổ {formatMoney(fund.adjusted)} · Đã chi {formatMoney(fund.spent)}</p>}
+                  {plan && <MoneyProgress className="mt-3" label={`Mức sử dụng quỹ ${fund.name}`} value={fund.spent}
+                    limit={fund.adjusted} tone={fund.remaining < ZERO ? 'warning' : 'primary'} />}
                 </li>
               ))}
             </ul> : <p className="text-sm text-text-secondary">Chưa có quỹ đang dùng.</p>}
@@ -180,14 +195,15 @@ export function BudgetTab({ today }: { today: string | null }) {
           </section>
 
           {plan && <section aria-labelledby="budget-checklist-title" className="min-w-0 space-y-3 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
-            <h3 id="budget-checklist-title" className="flex items-center gap-2 text-base font-bold">
-              <CircleCheck aria-hidden="true" className="size-4 text-success" /> Checklist ngày nhận lương
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="budget-checklist-title" className="flex items-center gap-2 text-base font-bold">
+                <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" /> Checklist ngày nhận lương
+              </h3>
+              <p className="rounded-lg bg-accent px-2 py-1 text-xs font-semibold tabular-nums text-accent-foreground">{checkedCount}/{checklist.length} đã xong</p>
+            </div>
+            <MoneyProgress label="Tiến độ checklist ngày nhận lương" value={BigInt(checkedCount)} limit={BigInt(checklist.length)} />
             <ul className="divide-y divide-border">
-              {[
-                { id: 'SALARY' as const, label: 'Kiểm tra số tiền lương thực nhận', amount: null },
-                ...activeFunds.filter(({ allocated }) => allocated > ZERO).map(({ id, name, allocated: amount }) => ({ id, label: `Phân bổ cho ${name}`, amount })),
-              ].map(({ id, label, amount }) => (
+              {checklist.map(({ id, label, amount }) => (
                 <li key={id}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-sm">
                     <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={plan.checked.includes(id)} disabled={save.isPending}

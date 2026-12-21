@@ -11,7 +11,7 @@ import type { PersonalDebt, PersonalDebtAction } from '@/services/personalDebt';
 
 export type DebtEditor =
   | { type: 'debt'; id: string; debt?: PersonalDebt }
-  | { type: 'fund'; id: string; kind: 'FUND_IN' | 'FUND_OUT' }
+  | { type: 'fund'; id: string; kind: 'FUND_IN' | 'FUND_OUT'; amount?: bigint }
   | { type: 'payment'; id: string; debt: PersonalDebt };
 
 export function PersonalDebtForm({ editor, fund, today, cardDueOn, busy, onClose, onSave }: {
@@ -99,7 +99,8 @@ export function PersonalDebtForm({ editor, fund, today, cardDueOn, busy, onClose
             </span>}
           </p>}
           <Input name="amount" label={editor.type === 'debt' ? 'Dư nợ hiện tại (₫)' : 'Số tiền (₫)'} inputMode="numeric"
-            maxLength={18} defaultValue={editor.type === 'debt' ? debt?.remaining_amount : nextInstallment?.remaining.toString()} placeholder="0" required />
+            maxLength={18} defaultValue={editor.type === 'fund' ? editor.amount?.toString()
+              : editor.type === 'debt' ? debt?.remaining_amount : nextInstallment?.remaining.toString()} placeholder="0" required />
           <div className={editor.type === 'debt' ? 'grid items-start gap-3 min-[430px]:grid-cols-2' : undefined}>
             {editor.type === 'debt' && <Input label="Số kỳ trả theo tháng" type="number" inputMode="numeric" min={1} max={MAX_DEBT_INSTALLMENTS}
               step={1} value={installments} onChange={(event) => setInstallments(event.target.value)} required />}

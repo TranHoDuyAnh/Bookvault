@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronRight, ListFilter, Plus, Search, Wallet } from 'lucide-react';
+import { CalendarDays, ChevronRight, ListFilter, Plus, Search, Wallet, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -11,14 +11,15 @@ import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
 import type { MoneyCategory, MoneyEntry, MoneyKind } from '@/types/money';
 
-export type LedgerFilter = { kind: MoneyKind | 'all'; category: string; term: string };
+export type LedgerFilter = { kind: MoneyKind | 'all'; category: string; term: string; date: string };
 
 const WEEKDAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' });
 
-export function MoneyLedger({ entries, count, categories, availableCategories, filter, today, onFilter, onAdd, onEdit, more }: {
+export function MoneyLedger({ entries, count, categories, fundNames, availableCategories, filter, today, onFilter, onAdd, onEdit, more }: {
   entries: MoneyEntry[];
   count: number;
   categories: ReadonlyMap<string, MoneyCategory>;
+  fundNames: ReadonlyMap<string, string>;
   availableCategories: MoneyCategory[];
   filter: LedgerFilter;
   today: string;
@@ -35,18 +36,18 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
     if (group) group.push(entry);
     else groups.set(entry.entry_date, [entry]);
   }
-  const filtered = filter.kind !== 'all' || !!filter.category || !!filter.term.trim();
+  const filtered = filter.kind !== 'all' || !!filter.category || !!filter.term.trim() || !!filter.date;
   const selectedCategory = categories.get(filter.category);
 
   function clearFilters() {
-    onFilter({ kind: 'all', category: '', term: '' });
+    onFilter({ kind: 'all', category: '', term: '', date: '' });
     setCategoryOpen(false);
   }
 
   return (
-    <section id="money-ledger" aria-labelledby="money-ledger-title" className="min-w-0 scroll-mt-5 space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-6">
+    <section id="money-ledger" aria-labelledby="money-ledger-title" className="min-w-0 scroll-mt-24 space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="money-ledger-title" className="text-lg font-bold tracking-tight">Sổ giao dịch</h2>
+        <h2 id="money-ledger-title" tabIndex={-1} className="scroll-mt-24 rounded-md text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-ring">Sổ giao dịch</h2>
         <p className="text-xs font-medium text-text-muted" aria-live="polite">{count} giao dịch</p>
       </div>
       <div className="space-y-2.5">
@@ -71,7 +72,7 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
             )}</span>
           </Button>
         </div>
-        <Input aria-label="Tìm giao dịch" placeholder="Tìm ghi chú, danh mục…" value={filter.term} onChange={(event) => onFilter({ ...filter, term: event.target.value })}
+        <Input aria-label="Tìm giao dịch" placeholder="Tìm ghi chú, danh mục, quỹ…" value={filter.term} onChange={(event) => onFilter({ ...filter, term: event.target.value })}
           className="h-11 rounded-xl bg-background sm:h-10" leftIcon={<Search className="size-4" aria-hidden="true" />} />
         <div id={categoryFilterId} hidden={!categoryOpen}>
           <Select label="Lọc theo danh mục" value={filter.category} onChange={(event) => onFilter({ ...filter, category: event.target.value })}>
@@ -79,7 +80,12 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
             {availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.is_archived && ' (đã ẩn)'}</option>)}
           </Select>
         </div>
-        {filtered && entries.length > 0 && <Button type="button" size="sm" variant="ghost" className="text-primary" onClick={clearFilters}>Xóa bộ lọc</Button>}
+        {(filter.date || (filtered && entries.length > 0)) && <div className="flex flex-wrap items-center gap-2">
+          {filter.date && <Button type="button" size="sm" variant="secondary" aria-label="Bỏ lọc theo ngày" onClick={() => onFilter({ ...filter, date: '' })}>
+            <CalendarDays aria-hidden="true" className="size-3.5" />{filter.date === today ? 'Hôm nay' : calendarDateLabel(filter.date)}<X aria-hidden="true" className="size-3.5" />
+          </Button>}
+          {filtered && entries.length > 0 && <Button type="button" size="sm" variant="ghost" className="text-primary" onClick={clearFilters}>Xóa bộ lọc</Button>}
+        </div>}
       </div>
       {!entries.length ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl bg-background px-4 py-7 text-center">
@@ -103,6 +109,7 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
                 {items.map((entry) => {
                   const category = categories.get(entry.category_id);
                   const income = entry.kind === 'INCOME';
+                  const fund = fundNames.get(entry.budget_fund ?? '');
                   return (
                     <li key={entry.id}>
                       <button type="button" onClick={() => onEdit(entry)}
@@ -111,6 +118,7 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
                         <span className="min-w-0 flex-1">
                           <span className="block wrap-break-word text-sm font-semibold">{entry.note || category?.name || 'Giao dịch'}</span>
                           <span className="block wrap-break-word text-xs text-text-muted">{MONEY_KINDS[entry.kind]}{entry.note && category ? ` · ${category.name}` : ''}</span>
+                          {fund && <span className="mt-1 inline-block wrap-anywhere rounded-md bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">{fund}</span>}
                         </span>
                         <span className={cn('max-w-[45%] wrap-anywhere text-right text-sm font-bold tabular-nums', income ? 'text-success' : 'text-foreground')}>{income ? '+' : '−'}{formatMoney(entry.amount)}</span>
                         <ChevronRight className="hidden size-4 shrink-0 text-text-muted sm:block" aria-hidden="true" />

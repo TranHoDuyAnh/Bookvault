@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Tags } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Tags, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/ErrorState';
 import { QuickEntry } from '@/components/layout/QuickEntry';
@@ -14,6 +14,7 @@ import { MoneyBreakdown } from '@/components/money/MoneyBreakdown';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useMoney } from '@/hooks/useMoney';
+import { useBudgetFunds } from '@/hooks/useBudget';
 import { formatMoney, moneyMonth, summarizeMoney } from '@/lib/money';
 import { fold } from '@/lib/search';
 import { vietnamDateKey } from '@/lib/vietnamCalendar';
@@ -23,7 +24,7 @@ type Editor =
   | { type: 'entry'; entry?: MoneyEntry; date: string; kind?: MoneyKind }
   | { type: 'categories' };
 
-const EMPTY_FILTER: LedgerFilter = { kind: 'all', category: '', term: '' };
+const EMPTY_FILTER: LedgerFilter = { kind: 'all', category: '', term: '', date: '' };
 const PAGE_SIZE = 30;
 
 export function MoneyLedgerTab({ today, active, onActivate }: {
@@ -40,6 +41,8 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const categories = money.categories.data ?? [];
   const entries = money.entries.data ?? [];
+  const { funds } = useBudgetFunds(active && entries.some(({ budget_fund }) => !!budget_fund));
+  const fundNames = new Map(funds.data?.map(({ id, name }) => [id, name]));
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const used = new Set(entries.map(({ category_id }) => category_id));
   const availableCategories = categories.filter((category) => (filter.kind === 'all' || filter.kind === category.kind) &&
@@ -47,14 +50,19 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
   const term = fold(filter.term.trim());
   const filtered = entries.filter((entry) => (filter.kind === 'all' || entry.kind === filter.kind) &&
     (!filter.category || entry.category_id === filter.category) &&
-    (!term || fold(`${entry.note ?? ''} ${categoryMap.get(entry.category_id)?.name ?? ''}`).includes(term)));
+    (!filter.date || entry.entry_date === filter.date) &&
+    (!term || fold(`${entry.note ?? ''} ${categoryMap.get(entry.category_id)?.name ?? ''} ${fundNames.get(entry.budget_fund ?? '') ?? ''}`).includes(term)));
   const summary = summarizeMoney(entries);
   const error = money.categories.error ?? money.entries.error;
   const ready = money.categories.isSuccess && money.entries.isSuccess && !money.loading;
   const period = month ? moneyMonth(month) : null;
+  const todayExpense = ready && today && month === current
+    ? entries.reduce((total, entry) => entry.entry_date === today && entry.kind === 'EXPENSE' ? total + BigInt(entry.amount) : total, BigInt(0))
+    : null;
 
   function changeMonth(value: string) {
     setChosenMonth(value === current ? null : value);
+    if (value !== current) setFilter((previous) => ({ ...previous, date: '' }));
     setLimit(PAGE_SIZE);
   }
 
@@ -82,6 +90,11 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
       }} />}
       <div role="tabpanel" id="money-ledger-panel" aria-labelledby="money-ledger-tab" hidden={!active} className="space-y-5 sm:space-y-7">
         <MoneyBalance balance={money.balance.data} hasError={money.balance.isError} canRecord={money.categories.isSuccess}
+          todayExpense={todayExpense} onViewToday={() => {
+            if (!today) return;
+            updateFilter({ ...EMPTY_FILTER, kind: 'EXPENSE', date: today });
+            document.getElementById('money-ledger-title')?.focus();
+          }}
           onRetry={() => void money.balance.refetch()} onRecord={(kind) => openEntry(kind, vietnamDateKey())} />
         <section aria-label="Thu chi theo tháng" className="space-y-3 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,7 +109,7 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
             : !ready || !today ? <Skeleton className="h-60 rounded-3xl" />
             : (
               <div className="grid min-w-0 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(16rem,1fr)] lg:grid-rows-[auto_1fr]">
-                <dl className="grid min-w-0 grid-cols-2 gap-2.5 rounded-[1.5rem] border border-border bg-card p-3 sm:gap-3 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
+                <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-[1.5rem] border border-border bg-card p-3 sm:grid-cols-3 lg:col-start-2 lg:row-start-1 lg:grid-cols-2">
                   <div className="min-w-0 rounded-2xl bg-success-subtle p-3">
                     <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-secondary">
                       <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-card text-success"><ArrowDownLeft className="size-4" /></span>
@@ -111,9 +124,13 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
                     </dt>
                     <dd className="mt-1 wrap-anywhere text-base font-bold tabular-nums sm:text-lg">{formatMoney(summary.totals.EXPENSE)}</dd>
                   </div>
+                  <div className="col-span-2 min-w-0 rounded-2xl bg-accent p-3 sm:col-span-1 lg:col-span-2">
+                    <dt className="flex items-center gap-2 text-xs font-medium text-text-secondary"><Wallet aria-hidden="true" className="size-4 shrink-0 text-primary" /> Thu trừ chi trong tháng</dt>
+                    <dd className="mt-1 wrap-anywhere text-base font-bold tabular-nums sm:text-lg">{summary.net > BigInt(0) ? '+' : ''}{formatMoney(summary.net)}</dd>
+                  </div>
                 </dl>
                 <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-                  <MoneyLedger entries={filtered.slice(0, limit)} count={filtered.length} categories={categoryMap}
+                  <MoneyLedger entries={filtered.slice(0, limit)} count={filtered.length} categories={categoryMap} fundNames={fundNames}
                     availableCategories={availableCategories} filter={filter} today={today} onFilter={updateFilter} onAdd={() => openEntry()}
                     onEdit={(entry) => setEditor({ type: 'entry', entry, date: entry.entry_date })}
                     more={filtered.length > limit ? () => setLimit(limit + PAGE_SIZE) : null} />
@@ -121,7 +138,7 @@ export function MoneyLedgerTab({ today, active, onActivate }: {
                 {entries.length > 0 && (
                   <div className="min-w-0 lg:col-start-2 lg:row-start-2">
                     <MoneyBreakdown summary={summary} categories={categoryMap} onChoose={(id, kind) => {
-                      updateFilter({ kind, category: id, term: '' });
+                      updateFilter({ ...EMPTY_FILTER, kind, category: id });
                       document.getElementById('money-ledger')?.scrollIntoView({ block: 'start' });
                     }} />
                   </div>
