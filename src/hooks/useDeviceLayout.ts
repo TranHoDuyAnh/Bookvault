@@ -36,9 +36,16 @@ function readLayout(raw: string): DeviceLayout {
   try {
     const stored = JSON.parse(raw) as Partial<DeviceLayout> | null;
     const tabs = stored?.mobileTabs;
-    const validTabs = Array.isArray(tabs) && tabs.length === 2 && tabs[0] !== tabs[1]
-      && tabs.every((tab) => MOBILE_TAB_OPTIONS.some(({ href }) => href === tab));
-    return { compactSidebar: stored?.compactSidebar === true, mobileTabs: validTabs ? tabs : defaults.mobileTabs };
+    const compactSidebar = stored?.compactSidebar === true;
+    if (!Array.isArray(tabs) || tabs.length !== 2 || tabs[0] === tabs[1]) {
+      return { compactSidebar, mobileTabs: defaults.mobileTabs };
+    }
+    const [first, second] = tabs.map((tab) => MOBILE_TAB_OPTIONS.some(({ href }) => href === tab) ? tab : null);
+    const [defaultFirst, defaultSecond] = DEFAULT_MOBILE_TABS;
+    return { compactSidebar, mobileTabs: [
+      first ?? (second === defaultFirst ? defaultSecond : defaultFirst),
+      second ?? (first === defaultSecond ? defaultFirst : defaultSecond),
+    ] };
   } catch {
     return defaults;
   }
