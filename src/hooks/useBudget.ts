@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/hooks/useUser';
-import { addBudgetFund, archiveBudgetFund, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, getHiddenBudgetWeeks, hideBudgetWeek, saveBudgetAction, saveBudgetWeek, type BudgetAction } from '@/services/budget';
+import { addBudgetFund, archiveBudgetFund, budgetWeekEnabled, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, saveBudgetAction, saveBudgetWeek, type BudgetAction } from '@/services/budget';
 import type { BudgetWeekLimits } from '@/types/budget';
 
 export function useBudget(start: string | null) {
@@ -45,40 +45,34 @@ export function useBudgetFunds(enabled = true) {
   return { funds, addFund, archiveFund };
 }
 
-export function useBudgetWeek(start: string | null) {
+export function useBudgetWeek(start: string) {
   const { user } = useUser();
   const client = useQueryClient();
   const queryKey = ['personal-budget', user?.id, 'week', start];
   const week = useQuery({
     queryKey,
-    queryFn: () => getBudgetWeek(start!),
-    enabled: !!user && !!start,
+    queryFn: () => getBudgetWeek(start),
+    enabled: !!user,
     retry: false,
   });
   const save = useMutation({
-    mutationFn: (limits: BudgetWeekLimits) => saveBudgetWeek(start!, limits),
+    mutationFn: (limits: BudgetWeekLimits) => saveBudgetWeek(start, limits),
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
   return { week, save };
 }
 
-export function useHiddenBudgetWeeks() {
+export function useBudgetWeekPreference() {
   const { user } = useUser();
   const client = useQueryClient();
-  const queryKey = ['personal-budget', user?.id, 'hidden-weeks'];
-  const list = useQuery({ queryKey, queryFn: getHiddenBudgetWeeks, enabled: !!user, retry: false });
-  const changeVisibility = useMutation({
-    mutationFn: ({ start, hidden }: { start: string; hidden: boolean }) => hideBudgetWeek(start, hidden),
-    onSuccess: async (_, { start, hidden }) => {
-      const weekKey = ['personal-budget', user?.id, 'week', start];
-      // Make the restored week eligible to fetch before selecting it in the UI.
-      await client.invalidateQueries({ queryKey: weekKey, refetchType: hidden ? 'none' : 'active' });
-      client.setQueryData<string[]>(queryKey, (dates = []) => {
-        const updated = dates.filter((date) => date !== start);
-        return hidden ? [...updated, start].sort().reverse() : updated;
-      });
-      await client.invalidateQueries({ queryKey });
+  const queryKey = ['budget-week-preference', user?.id];
+  const preference = useQuery({ queryKey, queryFn: () => budgetWeekEnabled(null), enabled: !!user, retry: false });
+  const updatePreference = useMutation({
+    mutationFn: (enabled: boolean) => budgetWeekEnabled(enabled),
+    onSuccess: async (enabled) => {
+      await client.cancelQueries({ queryKey });
+      client.setQueryData(queryKey, enabled);
     },
   });
-  return { list, changeVisibility };
+  return { preference, updatePreference };
 }

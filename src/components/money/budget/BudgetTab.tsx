@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { MoneyPeriod } from '@/components/money/MoneyPeriod';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useBudget, useBudgetFunds } from '@/hooks/useBudget';
+import { useBudget, useBudgetFunds, useBudgetWeekPreference } from '@/hooks/useBudget';
 import { BUDGET_TEMPLATE_MONTH, budgetMonth, budgetPeriod, summarizeBudgetFunds } from '@/lib/budget';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,7 @@ export function BudgetTab({ today }: { today: string | null }) {
   const period = month ? budgetPeriod(month) : null;
   const { snapshot, save } = useBudget(period?.start ?? null);
   const { funds: catalog, addFund, archiveFund } = useBudgetFunds();
+  const { preference, updatePreference } = useBudgetWeekPreference();
   const [addingFund, setAddingFund] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmMove, setConfirmMove] = useState(false);
@@ -48,6 +49,7 @@ export function BudgetTab({ today }: { today: string | null }) {
   const transfer = plan?.savings_transfer ?? 0;
   const closed = today > period.end;
   const template = month >= '2027-01' && month <= '2027-03';
+  const showWeek = preference.data === true;
 
   function changeMonth(next: string) {
     setChosen(next);
@@ -74,6 +76,14 @@ export function BudgetTab({ today }: { today: string | null }) {
     }
   }
 
+  async function toggleBudgetWeek() {
+    try {
+      await updatePreference.mutateAsync(!showWeek);
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : 'Không lưu được tùy chọn Ngân sách tuần.');
+    }
+  }
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -81,8 +91,22 @@ export function BudgetTab({ today }: { today: string | null }) {
           <h2 className="text-lg font-bold tracking-tight">Ngân sách kỳ lương</h2>
           <p className="text-xs text-text-muted sm:text-sm">{calendarDateLabel(period.start)} – {calendarDateLabel(period.end)}</p>
         </div>
-        <MoneyPeriod month={month} current={current} onChange={changeMonth} groupLabel="Kỳ ngân sách" currentLabel="Kỳ này" />
+        <div className="flex flex-wrap items-center gap-2">
+          <MoneyPeriod month={month} current={current} onChange={changeMonth} groupLabel="Kỳ ngân sách" currentLabel="Kỳ này" />
+          {preference.data !== undefined && (
+            <Button type="button" size="sm" variant="outline" role="switch" aria-checked={showWeek}
+              disabled={updatePreference.isPending} onClick={() => void toggleBudgetWeek()}>
+              <span aria-hidden="true" className={cn('relative h-4 w-7 shrink-0 rounded-full', showWeek ? 'bg-primary' : 'bg-text-muted')}>
+                <span className={cn('absolute top-0.5 size-3 rounded-full bg-white', showWeek ? 'right-0.5' : 'left-0.5')} />
+              </span>
+              Hiển thị ngân sách tuần
+            </Button>
+          )}
+        </div>
       </header>
+
+      {preference.isError && <ErrorState title="Không tải được tùy chọn Ngân sách tuần" description={preference.error.message}
+        onRetry={() => void preference.refetch()} />}
 
       {snapshot.isError || catalog.isError ? (
         <ErrorState title="Không tải được ngân sách" description={(snapshot.error ?? catalog.error)?.message}
@@ -180,8 +204,8 @@ export function BudgetTab({ today }: { today: string | null }) {
           </section>}
         </div>
 
-        <BudgetWeeks key={`week-${month}`} anchor={!chosen || month === current ? today : period.start} today={today}
-          archivedFundIds={archivedFunds.map(({ id }) => id)} />
+        {showWeek && <BudgetWeeks key={`week-${month}`} anchor={!chosen || month === current ? today : period.start} today={today}
+          archivedFundIds={archivedFunds.map(({ id }) => id)} />}
         {plan && closed && ((hasSavingsFund && livingLeft > ZERO) || transfer > 0) && (
           <section aria-label="Chốt cuối kỳ" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="min-w-0">

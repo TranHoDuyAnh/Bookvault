@@ -41,8 +41,6 @@ export interface BudgetWeekSnapshot {
   other_funds: (BudgetFund & { spent: string })[];
 }
 
-export type BudgetWeekView = { hidden: true } | (BudgetWeekSnapshot & { hidden: false });
-
 export interface BudgetWeekLimits {
   revision: string | null;
   limits: Record<string, number>;

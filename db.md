@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **14** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql), [18-personal-debt.sql](./db/18-personal-debt.sql), [19-personal-debt-installments.sql](./db/19-personal-debt-installments.sql), [20-personal-debt-timing.sql](./db/20-personal-debt-timing.sql), [21-personal-budget.sql](./db/21-personal-budget.sql), [22-budget-funds-and-weeks.sql](./db/22-budget-funds-and-weeks.sql), [23-editable-budget-weeks.sql](./db/23-editable-budget-weeks.sql), [24-hide-budget-weeks-and-delete-funds.sql](./db/24-hide-budget-weeks-and-delete-funds.sql) và [25-budget-hidden-weeks-list.sql](./db/25-budget-hidden-weeks-list.sql) cho màn Thu chi. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **14** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql), [18-personal-debt.sql](./db/18-personal-debt.sql), [19-personal-debt-installments.sql](./db/19-personal-debt-installments.sql), [20-personal-debt-timing.sql](./db/20-personal-debt-timing.sql), [21-personal-budget.sql](./db/21-personal-budget.sql), [22-budget-funds-and-weeks.sql](./db/22-budget-funds-and-weeks.sql), [23-editable-budget-weeks.sql](./db/23-editable-budget-weeks.sql), [24-hide-budget-weeks-and-delete-funds.sql](./db/24-hide-budget-weeks-and-delete-funds.sql) và [27-budget-week-preference.sql](./db/27-budget-week-preference.sql) cho màn Thu chi. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -56,9 +56,9 @@ Chạy [22-budget-funds-and-weeks.sql](./db/22-budget-funds-and-weeks.sql) sau b
 
 Chạy tiếp [23-editable-budget-weeks.sql](./db/23-editable-budget-weeks.sql) để lưu hạn mức riêng theo tuần và theo người dùng. Mẫu thứ Hai vẫn có 880.000 ₫ Sinh hoạt và 100.000 ₫ Dự phòng. Các hạng mục Sinh hoạt đã lưu liên kết bằng ID danh mục chi trong Thu chi. Mục mẫu còn thiếu danh mục sẽ báo lỗi và người dùng có thể chọn danh mục đang dùng hoặc bỏ hạng mục khỏi tuần.
 
-Chạy [24-hide-budget-weeks-and-delete-funds.sql](./db/24-hide-budget-weeks-and-delete-funds.sql) sau bước 23 để ẩn hoặc hiện lại từng tuần và xóa hoặc khôi phục quỹ. Supabase giữ hạn mức của tuần đã ẩn, nhãn giao dịch và phân bổ kỳ lương đã lưu của quỹ đã xóa.
+Chạy [24-hide-budget-weeks-and-delete-funds.sql](./db/24-hide-budget-weeks-and-delete-funds.sql) sau bước 23 để xóa hoặc khôi phục quỹ. Supabase giữ nhãn giao dịch và phân bổ kỳ lương đã lưu của quỹ đã xóa.
 
-Chạy [25-budget-hidden-weeks-list.sql](./db/25-budget-hidden-weeks-list.sql) sau bước 24 để mở danh sách tuần đã ẩn và bỏ qua các tuần đó khi chuyển tuần.
+Chạy [27-budget-week-preference.sql](./db/27-budget-week-preference.sql) để lưu công tắc **Hiển thị ngân sách tuần** theo tài khoản. Công tắc áp dụng cho toàn bộ phần ngân sách tuần. Bước 25 dành cho phiên bản cũ có danh sách tuần ẩn.
 
 ## Gỡ Không gian cá nhân khỏi Supabase
 

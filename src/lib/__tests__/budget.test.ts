@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { budgetMonth, budgetPeriod, budgetWeekCycles, budgetWeekDates, budgetWeekStart, summarizeBudgetFunds, visibleBudgetWeek } from '../budget.ts';
+import { budgetMonth, budgetPeriod, budgetWeekCycles, budgetWeekDates, budgetWeekStart, summarizeBudgetFunds } from '../budget.ts';
 
 test('uses the fifth through the fourth, including year boundaries', () => {
   assert.equal(budgetMonth('2027-01-04'), '2026-12');
@@ -13,16 +13,6 @@ test('a Monday to Sunday week can include two salary periods around the fifth', 
   assert.deepEqual(budgetWeekDates('2027-02-01'), { start: '2027-02-01', end: '2027-02-07' });
   assert.deepEqual(budgetWeekCycles('2027-02-01', '2027-02-07'), ['2027-01-05', '2027-02-05']);
   assert.deepEqual(budgetWeekDates('2027-02-01', -1), { start: '2027-01-25', end: '2027-01-31' });
-});
-
-test('week navigation skips consecutive hidden weeks in both directions and includes restored weeks', () => {
-  const hidden = new Set(['2026-12-28', '2027-01-04']);
-  assert.equal(visibleBudgetWeek('2026-12-28', hidden, 1), '2027-01-11');
-  assert.equal(visibleBudgetWeek('2027-01-04', hidden, -1), '2026-12-21');
-  hidden.delete('2026-12-28');
-  assert.equal(visibleBudgetWeek('2027-01-04', hidden, -1), '2026-12-28');
-  assert.equal(visibleBudgetWeek('1900-01-01', new Set(['1900-01-01']), -1), null);
-  assert.equal(visibleBudgetWeek('9999-12-27', new Set(['9999-12-27']), 1), null);
 });
 
 test('uses custom funds from the catalog and moves closed-cycle surplus within the plan', () => {

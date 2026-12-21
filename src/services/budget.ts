@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
-import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekLimits, BudgetWeekView } from '@/types/budget';
+import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekLimits, BudgetWeekSnapshot } from '@/types/budget';
 
 export type BudgetAction =
   | { type: 'save'; amounts: BudgetAmounts }
@@ -54,24 +54,19 @@ export async function archiveBudgetFund(id: string, archived: boolean) {
   if (error) throw visibilityError(error);
 }
 
-export async function getBudgetWeek(start: string): Promise<BudgetWeekView> {
-  const { data, error } = await createClient().rpc('personal_budget_week_view', { p_start: start });
-  if (error) throw visibilityError(error);
-  return data as BudgetWeekView;
+export async function getBudgetWeek(start: string): Promise<BudgetWeekSnapshot> {
+  const { data, error } = await createClient().rpc('personal_budget_week_snapshot', { p_start: start });
+  if (error) throw budgetWeekError(error);
+  return data as BudgetWeekSnapshot;
 }
 
-export async function hideBudgetWeek(start: string, hidden: boolean) {
-  const { error } = await createClient().rpc('personal_budget_week_hide', { p_start: start, p_hidden: hidden });
-  if (error) throw visibilityError(error);
-}
-
-export async function getHiddenBudgetWeeks(): Promise<string[]> {
-  const { data, error } = await createClient().rpc('personal_budget_hidden_week_list');
+export async function budgetWeekEnabled(enabled: boolean | null): Promise<boolean> {
+  const { data, error } = await createClient().rpc('personal_budget_week_enabled', { p_enabled: enabled });
   if (error?.code === 'PGRST202' || error?.code === '42883') {
-    throw new Error('Chạy db/25-budget-hidden-weeks-list.sql sau bước 24 trên Supabase để mở danh sách tuần đã ẩn.');
+    throw new Error('Chạy db/27-budget-week-preference.sql trên Supabase để bật hoặc tắt Ngân sách tuần.');
   }
   if (error) throw new Error(error.message);
-  return data as string[];
+  return data as boolean;
 }
 
 export async function saveBudgetWeek(start: string, { revision, limits, reserve }: BudgetWeekLimits) {
