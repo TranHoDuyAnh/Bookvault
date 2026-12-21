@@ -8,13 +8,15 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 
-export function MoneyPeriod({ month, current, onChange }: { month: string; current: string; onChange: (month: string) => void }) {
+export function MoneyPeriod({ month, current, onChange, groupLabel = 'Tháng xem sổ', currentLabel = 'Tháng này' }: {
+  month: string; current: string; onChange: (month: string) => void; groupLabel?: string; currentLabel?: string;
+}) {
   const [picker, setPicker] = useState(false);
   const [year, monthNumber] = month.split('-');
   const move = (by: number) => onChange(format(addMonths(parseISO(`${month}-01`), by), 'yyyy-MM'));
   return (
     <>
-      <div aria-label="Tháng xem sổ" role="group" className="flex flex-wrap items-center gap-2">
+      <div aria-label={groupLabel} role="group" className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
           <Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label="Tháng trước" disabled={month <= '1900-01'} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" className="size-5" /></Button>
           <Button type="button" variant="ghost" aria-haspopup="dialog" onClick={() => setPicker(true)} className="gap-2 rounded-full font-semibold tabular-nums">
@@ -22,7 +24,7 @@ export function MoneyPeriod({ month, current, onChange }: { month: string; curre
           </Button>
           <Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label="Tháng sau" disabled={month >= '9999-12'} onClick={() => move(1)}><ChevronRight aria-hidden="true" className="size-5" /></Button>
         </div>
-        {month !== current && <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => onChange(current)}>Tháng này</Button>}
+        {month !== current && <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => onChange(current)}>{currentLabel}</Button>}
       </div>
       {picker && <MonthPicker month={month} onClose={() => setPicker(false)} onSelect={(value) => { onChange(value); setPicker(false); }} />}
     </>

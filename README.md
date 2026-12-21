@@ -45,6 +45,8 @@ Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân
 
 Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một quỹ trả nợ chung. Nhập số tiền bạn để dành trong quỹ, rồi chọn **Trừ tiền từ quỹ trả nợ** khi ghi khoản đã trả bằng tiền đó. Các thao tác trong tab chỉ cập nhật khoản nợ và quỹ. Với khoản trả góp, nhập số kỳ và ngày đến hạn đầu tiên. App chia đều số tiền theo tháng và tính tiền đã trả từ kỳ sớm nhất. **Trả nợ theo kỳ lương** mặc định dùng kỳ thanh toán thẻ từ ngày 20 tới ngày 5 tháng sau và lương ngày 5. Chọn hạn kỳ sao kê khi nhập nợ thẻ, hoặc ghi ngày đến hạn riêng. App tính mức góp đều tối thiểu mỗi kỳ lương và ngày dự kiến quỹ đủ để tất toán theo dư nợ đã ghi. App báo nếu có hạn thiếu tiền trước kỳ lương tới. [Thiết lập tab Nợ](./db.md#tab-nợ)
 
+Tab **Ngân sách** dùng kỳ lương từ ngày 5 đến hết ngày 4 tháng sau. Mẫu 01–03/2027 chia 7.400.000 ₫ vào bốn quỹ Trả nợ, Sinh hoạt, Dự phòng và Tiết kiệm, với checklist ngày lương và mức sinh hoạt chia cho 5 tuần. Khi ghi chi, có thể chọn **Quỹ ngân sách**. Khoản chi có nhãn cập nhật số còn lại của quỹ theo ngày giao dịch. Sau khi kết thúc kỳ, có thể phân bổ phần sinh hoạt còn dư sang Tiết kiệm trong ngân sách. [SQL cho Ngân sách](./db/21-personal-budget.sql)
+
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.

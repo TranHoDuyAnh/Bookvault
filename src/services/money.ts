@@ -15,7 +15,12 @@ const STARTERS = [
   { template_key: 'misc-in', kind: 'INCOME', name: 'Thu khác', color: '#7ea4ca', icon: 'tag' },
 ] as const;
 
+function missingBudgetFund(error: { code?: string; message: string }) {
+  return (error.code === '42703' || error.code === 'PGRST204') && error.message.includes('budget_fund');
+}
+
 function moneyError(error: { code?: string; message: string }) {
+  if (missingBudgetFund(error)) return new Error('Hãy chạy db/21-personal-budget.sql trên Supabase để gắn quỹ ngân sách.');
   if (error.code === '42P01' || error.code === 'PGRST205') return new Error('Để bật sổ thu chi, hãy chạy SQL trong db/12-money.md trên Supabase.');
   if (error.code === '23505') return new Error('Tên danh mục này đã có trong nhóm Thu hoặc Chi đã chọn.');
   if (error.code === '23502' && error.message.includes('account_id')) return new Error('Hãy chạy db/16-money-cleanup.sql trên Supabase để ghi giao dịch trong sổ thu chi.');
@@ -67,14 +72,24 @@ export async function getMoneyEntries(userId: string, month: string): Promise<Mo
   const supabase = createClient();
   const entries: MoneyEntry[] = [];
   const pageSize = 500;
+  const ledgerColumns = 'id,amount,kind,category_id,entry_date,note';
+  let columns = `${ledgerColumns},budget_fund`;
+  const read = () => supabase.from('money_entries').select(columns)
+    .eq('user_id', userId).gte('entry_date', first).lte('entry_date', last)
+    .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(entries.length, entries.length + pageSize - 1);
+
   while (true) {
-    const { data, error } = await supabase.from('money_entries').select('id,amount,kind,category_id,entry_date,note')
-      .eq('user_id', userId).gte('entry_date', first).lte('entry_date', last)
-      .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
-      .range(entries.length, entries.length + pageSize - 1);
-    if (error) throw moneyError(error);
-    entries.push(...data as MoneyEntry[]);
-    if (data.length < pageSize) return entries;
+    let result = await read();
+    // An existing ledger can still be used while the budget schema is being installed.
+    if (result.error && columns !== ledgerColumns && missingBudgetFund(result.error)) {
+      columns = ledgerColumns;
+      result = await read();
+    }
+    if (result.error) throw moneyError(result.error);
+    const page = result.data as unknown as MoneyEntry[];
+    entries.push(...page);
+    if (page.length < pageSize) return entries;
   }
 }
 

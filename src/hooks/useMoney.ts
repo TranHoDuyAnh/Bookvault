@@ -31,6 +31,7 @@ export function useMoney(month: string | null, today: string | null) {
     return Promise.all([
       client.invalidateQueries({ queryKey: entriesKey }),
       client.invalidateQueries({ queryKey: balanceKey }),
+      client.invalidateQueries({ queryKey: ['personal-budget', userId] }),
     ]);
   }
 

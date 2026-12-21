@@ -1,0 +1,167 @@
+'use client';
+
+import { useState } from 'react';
+import { ArrowRight, CircleCheck, Pencil, PiggyBank, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ErrorState } from '@/components/common/ErrorState';
+import { MoneyPeriod } from '@/components/money/MoneyPeriod';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { useBudget } from '@/hooks/useBudget';
+import { BUDGET_TEMPLATE_MONTH, budgetMonth, budgetPeriod, summarizeBudgetFunds } from '@/lib/budget';
+import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import { calendarDateLabel } from '@/lib/vietnamCalendar';
+import { BudgetEditor } from './BudgetEditor';
+import { BudgetWeeks } from './BudgetWeeks';
+
+const ZERO = BigInt(0);
+
+export function BudgetTab({ today }: { today: string | null }) {
+  const current = today && budgetMonth(today);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // Preview the first configured template if the current cycle starts before it.
+  const month = chosen ?? (current && current < BUDGET_TEMPLATE_MONTH ? BUDGET_TEMPLATE_MONTH : current);
+  const period = month ? budgetPeriod(month) : null;
+  const { snapshot, save } = useBudget(period?.start ?? null);
+  const [editing, setEditing] = useState(false);
+  const [confirmMove, setConfirmMove] = useState(false);
+  const data = snapshot.data;
+
+  if (!today || !current || !month || !period) return <Skeleton className="h-52 rounded-3xl" />;
+
+  const plan = data?.plan;
+  const funds = data ? summarizeBudgetFunds(data) : [];
+  const allocated = funds.reduce((total, fund) => total + fund.allocated, ZERO);
+  const spent = funds.reduce((total, fund) => total + fund.spent, ZERO);
+  const difference = BigInt(plan?.actual_salary ?? plan?.expected_salary ?? 0) - allocated;
+  const livingLeft = funds.find(({ id }) => id === 'LIVING')?.remaining ?? ZERO;
+  const transfer = plan?.savings_transfer ?? 0;
+  const closed = today > period.end;
+  const template = month >= '2027-01' && month <= '2027-03';
+
+  function changeMonth(next: string) {
+    setChosen(next);
+    setEditing(false);
+    setConfirmMove(false);
+  }
+
+  async function moveSurplus(move: boolean) {
+    try {
+      await save.mutateAsync({ type: 'surplus', move });
+      toast.success(move ? 'Đã phân bổ tiền dư vào Tiết kiệm.' : 'Đã hoàn tác chuyển dư.');
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : 'Không cập nhật được ngân sách.');
+    }
+  }
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-lg font-bold tracking-tight">Ngân sách kỳ lương</h2>
+          <p className="text-xs text-text-muted sm:text-sm">{calendarDateLabel(period.start)} – {calendarDateLabel(period.end)}</p>
+        </div>
+        <MoneyPeriod month={month} current={current} onChange={changeMonth} groupLabel="Kỳ ngân sách" currentLabel="Kỳ này" />
+      </header>
+
+      {snapshot.isError ? (
+        <ErrorState title="Không tải được ngân sách" description={snapshot.error.message} onRetry={() => void snapshot.refetch()} />
+      ) : !data ? <Skeleton className="h-56 rounded-3xl" /> : <>
+        <section aria-label="Tổng phân bổ" className="space-y-4 rounded-[1.75rem] bg-[#18342d] bg-[radial-gradient(ellipse_at_top_right,#42604a,transparent_72%)] p-5 text-white sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[#d3e9d8]"><Wallet aria-hidden="true" className="size-4" /> {plan ? 'Tổng phân bổ' : 'Chưa lập ngân sách'}</p>
+              {plan ? <p className="wrap-anywhere text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatMoney(allocated)}</p>
+                : <p className="text-sm text-[#d3e9d8]">{spent > ZERO ? `Đã chi có nhãn quỹ ${formatMoney(spent)}` : 'Lập kế hoạch cho kỳ lương này.'}</p>}
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}
+              className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white">
+              <Pencil aria-hidden="true" className="size-4" /> {plan ? 'Sửa ngân sách' : 'Lập ngân sách'}
+            </Button>
+          </div>
+          {plan && (
+            <dl className="grid gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-3 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:px-4">
+              <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">Lương dự kiến</dt><dd className="wrap-anywhere text-sm font-semibold tabular-nums">{formatMoney(plan.expected_salary)}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">Lương thực nhận</dt><dd className="wrap-anywhere text-sm font-semibold tabular-nums">{plan.actual_salary === null ? 'Chưa nhập' : formatMoney(plan.actual_salary)}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-[#d3e9d8]">{difference < ZERO ? 'Phân bổ vượt lương' : 'Còn để phân bổ'}</dt>
+                <dd className={cn('wrap-anywhere text-sm font-semibold tabular-nums', difference < ZERO && 'text-[#ffdc9b]')}>{formatMoney(difference < ZERO ? -difference : difference)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+
+        {!template && <Button type="button" variant="ghost" size="sm" onClick={() => changeMonth(BUDGET_TEMPLATE_MONTH)}>Xem mẫu 01–03/2027 <ArrowRight aria-hidden="true" className="size-4" /></Button>}
+        {plan && (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(16rem,1fr)]">
+            <section aria-labelledby="budget-funds-title" className="min-w-0 space-y-3 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
+              <h3 id="budget-funds-title" className="text-base font-bold">Các quỹ</h3>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {funds.map((fund) => (
+                  <li key={fund.id} className="min-w-0 rounded-2xl border border-border px-3 py-3 sm:px-4">
+                    <p className="text-sm font-semibold">{fund.name}</p>
+                    <p className={cn('mt-1 wrap-anywhere text-lg font-bold tabular-nums', fund.remaining < ZERO ? 'text-warning' : 'text-success')}>
+                      {fund.remaining < ZERO ? 'Vượt ' : 'Còn '}{formatMoney(fund.remaining < ZERO ? -fund.remaining : fund.remaining)}
+                    </p>
+                    <p className="wrap-anywhere text-xs text-text-muted">Phân bổ {formatMoney(fund.adjusted)} · Đã chi {formatMoney(fund.spent)}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-text-muted">Chỉ các khoản chi có nhãn quỹ mới được tính vào đây. Phần dành trả nợ dùng riêng cho việc trả nợ.</p>
+            </section>
+
+            <section aria-labelledby="budget-checklist-title" className="min-w-0 space-y-3 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
+              <h3 id="budget-checklist-title" className="flex items-center gap-2 text-base font-bold">
+                <CircleCheck aria-hidden="true" className="size-4 text-success" /> Checklist ngày nhận lương
+              </h3>
+              <ul className="divide-y divide-border">
+                {[
+                  { id: 'SALARY' as const, label: 'Kiểm tra số tiền lương thực nhận', amount: null },
+                  ...funds.map(({ id, checkLabel, allocated: amount }) => ({ id, label: checkLabel, amount })),
+                ].map(({ id, label, amount }) => (
+                  <li key={id}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-sm">
+                      <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={plan.checked.includes(id)} disabled={save.isPending}
+                        onChange={async (event) => {
+                          try { await save.mutateAsync({ type: 'check', item: id, checked: event.target.checked }); }
+                          catch (failure) { toast.error(failure instanceof Error ? failure.message : 'Không cập nhật được checklist.'); }
+                        }} />
+                      <span className="min-w-0 flex-1">{label}</span>
+                      {amount !== null && <span className="max-w-[44%] wrap-anywhere text-right text-xs font-semibold tabular-nums">{formatMoney(amount)}</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        )}
+
+        {plan && <BudgetWeeks month={month} amount={plan.living_amount} spent={data.living_weeks} />}
+        {plan && closed && (livingLeft > ZERO || transfer > 0) && (
+          <section aria-label="Chốt cuối kỳ" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><PiggyBank aria-hidden="true" className="size-4 text-success" /> Chốt cuối kỳ</h3>
+              <p className="mt-1 wrap-anywhere text-xs text-text-secondary">
+                {transfer > 0 ? `Đã phân bổ ${formatMoney(transfer)} tiền dư sang Tiết kiệm.` : `Sinh hoạt còn ${formatMoney(livingLeft)} sau khi kết thúc kỳ.`}
+              </p>
+            </div>
+            {transfer > 0
+              ? <Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => void moveSurplus(false)}>Hoàn tác</Button>
+              : <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => setConfirmMove(true)}>Chuyển dư sang tiết kiệm</Button>}
+          </section>
+        )}
+        {editing && <BudgetEditor key={month} plan={plan ?? null} busy={save.isPending} onClose={() => setEditing(false)}
+          onSave={async (amounts) => {
+            await save.mutateAsync({ type: 'save', amounts });
+            setEditing(false);
+            toast.success('Đã lưu ngân sách.');
+          }} />}
+        {confirmMove && <ConfirmDialog isOpen title="Chuyển dư sang tiết kiệm?"
+          description={`Xác nhận đã đủ chi phí cho kỳ vừa kết thúc trước khi phân bổ ${formatMoney(livingLeft)} trong ngân sách.`}
+          confirmText="Chuyển dư" isLoading={save.isPending} onClose={() => { if (!save.isPending) setConfirmMove(false); }}
+          onConfirm={() => moveSurplus(true)} />}
+      </>}
+    </div>
+  );
+}

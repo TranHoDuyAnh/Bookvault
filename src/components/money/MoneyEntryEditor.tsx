@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -12,6 +13,7 @@ import type { SaveCategory } from './MoneyCategoryManager';
 import { formatMoney, isMoneyDate, parseMoneyAmount } from '@/lib/money';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
+import { BUDGET_FUNDS, type BudgetFund } from '@/types/budget';
 import type { MoneyCategory, MoneyEntry, MoneyEntryDraft, MoneyKind } from '@/types/money';
 
 export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
@@ -32,6 +34,7 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
   const [amountInput, setAmount] = useState(entry?.amount.toString() ?? '');
   const [date, setDate] = useState(entry?.entry_date ?? initialDate);
   const [note, setNote] = useState(entry?.note ?? '');
+  const [fund, setFund] = useState<BudgetFund | ''>(entry?.budget_fund ?? '');
   const [categoryId, setCategoryId] = useState(entry?.category_id ?? '');
   const [newCategory, setNewCategory] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -44,7 +47,14 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
     event.preventDefault();
     if (!amount || !selected || !isMoneyDate(date) || busy) return;
     setError(null);
-    try { await onSave({ amount, kind, category_id: selected.id, entry_date: date, note: note.trim() || null }); }
+    const budgetFund = (kind === 'EXPENSE' && fund) || null;
+    try {
+      await onSave({
+        amount, kind, category_id: selected.id, entry_date: date, note: note.trim() || null,
+        // Omit the field when unused so ordinary entries also work on the previous schema.
+        ...((budgetFund || entry?.budget_fund) && { budget_fund: budgetFund }),
+      });
+    }
     catch (issue) { setError(issue instanceof Error ? issue.message : 'Không lưu được giao dịch.'); }
   }
 
@@ -86,6 +96,12 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
               <Plus aria-hidden="true" className="size-4" /> Thêm danh mục
             </Button>
           </fieldset>
+          {kind === 'EXPENSE' && (
+            <Select label="Quỹ ngân sách (tùy chọn)" value={fund} onChange={(event) => setFund(event.target.value as BudgetFund | '')}>
+              <option value="">Không gắn quỹ</option>
+              {BUDGET_FUNDS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </Select>
+          )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
             {entry && <Button type="button" variant="ghost" className="mr-auto text-destructive" disabled={busy} onClick={() => setDeleting(true)}><Trash2 aria-hidden="true" className="size-4" /> Xoá</Button>}
