@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { debtInstallmentDate, getDebtInstallments, MAX_DEBT_INSTALLMENTS } from '@/lib/debtInstallments';
+import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { formatMoney, isMoneyDate, parseMoneyAmount } from '@/lib/money';
 import type { PersonalDebt, PersonalDebtAction } from '@/services/personalDebt';
 
@@ -22,6 +24,11 @@ export function PersonalDebtForm({ editor, fund, today, busy, onClose, onSave }:
 }) {
   const [error, setError] = useState('');
   const debt = editor.type === 'fund' ? undefined : editor.debt;
+  const [installments, setInstallments] = useState(String(debt?.installment_count ?? 1));
+  const multiple = Number(installments) > 1;
+  const nextInstallment = editor.type === 'payment' && (editor.debt.installment_count ?? 1) > 1
+    ? getDebtInstallments(editor.debt).find(({ remaining }) => remaining > BigInt(0))
+    : undefined;
   const title = editor.type === 'debt' ? debt ? 'Sửa khoản nợ' : 'Thêm khoản nợ'
     : editor.type === 'payment' ? 'Ghi trả nợ'
     : editor.kind === 'FUND_IN' ? 'Thêm tiền vào quỹ' : 'Rút tiền khỏi quỹ';
@@ -43,7 +50,17 @@ export function PersonalDebtForm({ editor, fund, today, busy, onClose, onSave }:
       if (editor.type === 'debt') {
         const name = String(fields.get('name') ?? '').trim();
         if (!name || (date && !isMoneyDate(date))) throw new Error('Kiểm tra tên khoản nợ và ngày đến hạn.');
-        await onSave({ type: 'save', id: editor.id, name, remaining: amount, dueOn: date || null, expectedRemaining: debt?.remaining_amount ?? null });
+        const count = Number(installments);
+        if (!Number.isInteger(count) || count < 1 || count > MAX_DEBT_INSTALLMENTS) {
+          throw new Error(`Nhập số kỳ từ 1 đến ${MAX_DEBT_INSTALLMENTS}.`);
+        }
+        if (count > 1 && (!date || !isMoneyDate(debtInstallmentDate(date, count - 1)))) {
+          throw new Error('Chọn ngày đến hạn kỳ đầu hợp lệ.');
+        }
+        const total = BigInt(amount) + BigInt(debt?.paid_amount ?? '0');
+        if (total > BigInt(0) && total < BigInt(count)) throw new Error('Mỗi kỳ phải có ít nhất 1 đồng.');
+        await onSave({ type: 'save', id: editor.id, name, remaining: amount, dueOn: date || null,
+          expectedRemaining: debt?.remaining_amount ?? null, installmentCount: count });
         return;
       }
 
@@ -75,12 +92,22 @@ export function PersonalDebtForm({ editor, fund, today, busy, onClose, onSave }:
           {editor.type === 'payment' && <p className="rounded-xl bg-secondary p-3 text-sm">
             <span className="block wrap-break-word font-semibold">{editor.debt.name}</span>
             <span className="text-text-secondary">Dư nợ {formatMoney(BigInt(editor.debt.remaining_amount))}</span>
+            {nextInstallment && <span className="mt-1 block text-xs text-text-muted">
+              Kỳ {nextInstallment.number} · {calendarDateLabel(nextInstallment.dueOn)} · Còn {formatMoney(nextInstallment.remaining)}
+            </span>}
           </p>}
           <Input name="amount" label={editor.type === 'debt' ? 'Dư nợ hiện tại (₫)' : 'Số tiền (₫)'} inputMode="numeric"
-            maxLength={18} defaultValue={editor.type === 'debt' ? debt?.remaining_amount : undefined} placeholder="0" required />
-          <Input name="date" type="date" label={editor.type === 'debt' ? 'Ngày đến hạn (tùy chọn)' : 'Ngày ghi'}
-            min="1900-01-01" max={editor.type === 'debt' ? '9999-12-31' : today}
-            defaultValue={editor.type === 'debt' ? debt?.due_on ?? '' : today} required={editor.type !== 'debt'} />
+            maxLength={18} defaultValue={editor.type === 'debt' ? debt?.remaining_amount : nextInstallment?.remaining.toString()} placeholder="0" required />
+          <div className={editor.type === 'debt' ? 'grid items-start gap-3 min-[430px]:grid-cols-2' : undefined}>
+            {editor.type === 'debt' && <Input label="Số kỳ trả theo tháng" type="number" inputMode="numeric" min={1} max={MAX_DEBT_INSTALLMENTS}
+              step={1} value={installments} onChange={(event) => setInstallments(event.target.value)} required />}
+            <Input name="date" type="date" label={editor.type !== 'debt' ? 'Ngày ghi' : multiple ? 'Ngày đến hạn kỳ đầu' : 'Ngày đến hạn (tùy chọn)'}
+              min="1900-01-01" max={editor.type === 'debt' ? '9999-12-31' : today}
+              defaultValue={editor.type === 'debt' ? debt?.due_on ?? '' : today} required={editor.type !== 'debt' || multiple} />
+          </div>
+          {editor.type === 'debt' && multiple && <p className="text-xs text-text-muted">
+            Số tiền chia đều theo kỳ. Tháng ngắn hơn sẽ dùng ngày cuối tháng.
+          </p>}
           {editor.type === 'payment' && (
             <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm">
               <input type="checkbox" name="from-fund" defaultChecked={fund > BigInt(0)} className="size-5 shrink-0 accent-primary" />

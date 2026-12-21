@@ -4,6 +4,7 @@ export interface PersonalDebt {
   id: string;
   name: string;
   due_on: string | null;
+  installment_count?: number;
   remaining_amount: string;
   paid_amount: string;
 }
@@ -26,7 +27,7 @@ interface DebtSnapshot {
 }
 
 export type PersonalDebtAction =
-  | { type: 'save'; id: string; name: string; remaining: number; expectedRemaining: string | null; dueOn: string | null }
+  | { type: 'save'; id: string; name: string; remaining: number; expectedRemaining: string | null; dueOn: string | null; installmentCount: number }
   | { type: 'remove'; id: string }
   | { type: 'record'; id: string; kind: DebtEventKind; amount: number; date: string; debtId: string | null; fromFund: boolean };
 
@@ -45,14 +46,30 @@ export async function getPersonalDebt(): Promise<DebtSnapshot> {
 
 export async function savePersonalDebt(action: PersonalDebtAction) {
   const db = createClient();
-  const { error } = action.type === 'save'
-    ? await db.rpc('personal_debt_save', { p_id: action.id, p_name: action.name, p_remaining: action.remaining, p_due_on: action.dueOn,
-        p_expected_remaining: action.expectedRemaining })
-    : action.type === 'remove'
-      ? await db.rpc('personal_debt_remove', { p_id: action.id })
-      : await db.rpc('personal_debt_record', {
-        p_id: action.id, p_kind: action.kind, p_amount: action.amount, p_recorded_on: action.date,
-        p_debt_id: action.debtId, p_from_fund: action.fromFund,
-      });
+  if (action.type === 'save') {
+    const fields = {
+      p_id: action.id, p_name: action.name, p_remaining: action.remaining,
+      p_due_on: action.dueOn, p_expected_remaining: action.expectedRemaining,
+    };
+    const { error } = await db.rpc('personal_debt_save', { ...fields, p_installment_count: action.installmentCount });
+    if (!error) return;
+    if (error.code === '23514' && error.message.includes('personal_debts_installment_schedule')) {
+      throw new Error('Kiểm tra ngày đến hạn kỳ đầu và số kỳ trả.');
+    }
+    if (error.code !== 'PGRST202' && error.code !== '42883') throw personalDebtError(error);
+    if (action.installmentCount > 1) {
+      throw new Error('Hãy chạy db/19-personal-debt-installments.sql trên Supabase để lưu khoản nợ nhiều kỳ.');
+    }
+    const previous = await db.rpc('personal_debt_save', fields);
+    if (previous.error) throw personalDebtError(previous.error);
+    return;
+  }
+
+  const { error } = action.type === 'remove'
+    ? await db.rpc('personal_debt_remove', { p_id: action.id })
+    : await db.rpc('personal_debt_record', {
+      p_id: action.id, p_kind: action.kind, p_amount: action.amount, p_recorded_on: action.date,
+      p_debt_id: action.debtId, p_from_fund: action.fromFund,
+    });
   if (error) throw personalDebtError(error);
 }
