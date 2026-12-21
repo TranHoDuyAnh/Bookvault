@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import type { PersonalDebt, PersonalDebtAction } from '@/services/personalDebt';
+import { DebtFundingPlan } from './DebtFundingPlan';
 import { PersonalDebtForm, type DebtEditor } from './PersonalDebtForm';
 
 export function PersonalDebtTab({ today }: { today: string | null }) {
@@ -65,6 +66,8 @@ export function PersonalDebtTab({ today }: { today: string | null }) {
           </div>
         </div>
       </section>
+
+      {total > zero && <DebtFundingPlan debts={debts} fund={fund} today={today} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,1fr)]">
         <section aria-labelledby="personal-debt-title" className="min-w-0 space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
