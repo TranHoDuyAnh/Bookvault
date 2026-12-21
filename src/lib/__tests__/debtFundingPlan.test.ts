@@ -19,13 +19,8 @@ test('reserves the fund for pre-payday deadlines and puts the due-on-payday amou
   ], BigInt(1500000), '2026-12-21');
 
   assert.equal(plan.nextPayday, '2027-01-05');
-  assert.deepEqual(plan.beforePayday, {
-    due: BigInt(2000000), fromFund: BigInt(1500000), topUp: BigInt(500000), firstTopUpOn: '2027-01-04',
-  });
-  assert.deepEqual(plan.paydays.map(({ payday, topUp, dueOnPayday }) => ({ payday, topUp, dueOnPayday })), [
-    { payday: '2027-01-05', topUp: BigInt(1800000), dueOnPayday: BigInt(1000000) },
-    { payday: '2027-02-05', topUp: BigInt(500000), dueOnPayday: BigInt(500000) },
-  ]);
+  assert.equal(plan.beforePaydayGapOn, '2027-01-04');
+  assert.equal(plan.sameDayFunding, true);
   assert.equal(plan.regularTopUp, BigInt(1800000));
 });
 
@@ -34,8 +29,8 @@ test('counts salary on the current day and carries remaining fund from one insta
     BigInt(3000000), '2027-01-05');
 
   assert.equal(plan.nextPayday, '2027-01-05');
-  assert.equal(plan.beforePayday.due, BigInt(0));
-  assert.deepEqual(plan.paydays.map(({ topUp }) => topUp), [BigInt(0), BigInt(1000000), BigInt(2000000)]);
+  assert.equal(plan.beforePaydayGapOn, null);
+  assert.equal(plan.hasSchedule, true);
   assert.equal(plan.regularTopUp, BigInt(1000000));
 });
 
@@ -47,9 +42,8 @@ test('clamps short payroll months, treats overdue as due now, and keeps undated 
   ], BigInt(1000), '2027-02-22', { ...DEFAULT_DEBT_TIMING, payday: 31 });
 
   assert.equal(plan.nextPayday, '2027-02-28');
-  assert.equal(plan.beforePayday.firstTopUpOn, '2027-02-22');
-  assert.equal(plan.beforePayday.topUp, BigInt(1000));
-  assert.equal(plan.paydays[0].payday, '2027-02-28');
+  assert.equal(plan.beforePaydayGapOn, '2027-02-22');
+  assert.equal(plan.sameDayFunding, false);
   assert.equal(plan.regularTopUp, BigInt(1001));
   assert.equal(plan.undated, BigInt(700));
 });
@@ -58,4 +52,11 @@ test('counts an earlier salary with no scheduled payments when calculating a ste
   const plan = getDebtFundingPlan([{ due_on: '2027-02-05', remaining_amount: '1001', paid_amount: '0' }],
     BigInt(0), '2026-12-21');
   assert.equal(plan.regularTopUp, BigInt(501));
+});
+
+test('reports an early deadline even when the next salary needs no contribution', () => {
+  const plan = getDebtFundingPlan([{ due_on: '2027-01-02', remaining_amount: '1000', paid_amount: '0' }],
+    BigInt(0), '2026-12-21');
+  assert.equal(plan.regularTopUp, BigInt(0));
+  assert.equal(plan.beforePaydayGapOn, '2027-01-02');
 });

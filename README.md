@@ -43,7 +43,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân loại và theo dõi tổng thu, tổng chi. **Tổng tiền còn lại** là tổng thu trừ tổng chi trong toàn bộ sổ đến hôm nay. [Thiết lập Supabase](./db/12-money.md)
 
-Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một quỹ trả nợ chung. Nhập số tiền bạn để dành trong quỹ, rồi chọn **Trừ tiền từ quỹ trả nợ** khi ghi khoản đã trả bằng tiền đó. Các thao tác trong tab chỉ cập nhật khoản nợ và quỹ. Với khoản trả góp, nhập số kỳ và ngày đến hạn đầu tiên. App chia đều số tiền theo tháng và tính tiền đã trả từ kỳ sớm nhất. **Trả nợ theo kỳ lương** mặc định dùng kỳ thanh toán thẻ từ ngày 20 tới ngày 5 tháng sau và lương ngày 5. Chọn hạn kỳ sao kê khi nhập nợ thẻ, hoặc ghi ngày đến hạn riêng. App tính phần cần chuẩn bị trước lương và phần để dành từ từng kỳ lương. [Thiết lập tab Nợ](./db.md#tab-nợ)
+Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một quỹ trả nợ chung. Nhập số tiền bạn để dành trong quỹ, rồi chọn **Trừ tiền từ quỹ trả nợ** khi ghi khoản đã trả bằng tiền đó. Các thao tác trong tab chỉ cập nhật khoản nợ và quỹ. Với khoản trả góp, nhập số kỳ và ngày đến hạn đầu tiên. App chia đều số tiền theo tháng và tính tiền đã trả từ kỳ sớm nhất. **Trả nợ theo kỳ lương** mặc định dùng kỳ thanh toán thẻ từ ngày 20 tới ngày 5 tháng sau và lương ngày 5. Chọn hạn kỳ sao kê khi nhập nợ thẻ, hoặc ghi ngày đến hạn riêng. App tính một mức góp đều tối thiểu cho mỗi kỳ lương và báo nếu có hạn thiếu tiền trước kỳ lương tới. [Thiết lập tab Nợ](./db.md#tab-nợ)
 
 ## Cài đặt và chạy cục bộ
 

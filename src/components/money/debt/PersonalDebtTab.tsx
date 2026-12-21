@@ -31,7 +31,6 @@ export function PersonalDebtTab({ today }: { today: string | null }) {
   const zero = BigInt(0);
   const fund = BigInt(fund_amount);
   const total = debts.reduce((sum, debt) => sum + BigInt(debt.remaining_amount), zero);
-  const missing = total > fund ? total - fund : zero;
 
   async function saveEditor(action: PersonalDebtAction) {
     await save.mutateAsync(action);
@@ -49,9 +48,6 @@ export function PersonalDebtTab({ today }: { today: string | null }) {
               <CreditCard aria-hidden="true" className="size-4" /> Tổng dư nợ
             </p>
             <p className="mt-1 wrap-anywhere text-[clamp(1.9rem,5vw,3rem)] font-bold tracking-tight tabular-nums">{formatMoney(total)}</p>
-            {total > zero && <p className="mt-1 text-sm text-[#efe0dc]">
-              {missing > zero ? <>Cần thêm <strong>{formatMoney(missing)}</strong> vào quỹ để trả hết</> : 'Quỹ đã đủ để trả tổng dư nợ'}
-            </p>}
           </div>
           <div className="min-w-0 rounded-2xl border border-white/15 bg-white/8 p-4 sm:p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-[#f3e2d9]">

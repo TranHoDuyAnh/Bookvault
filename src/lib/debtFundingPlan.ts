@@ -11,23 +11,7 @@ export interface DebtTiming {
 
 export const DEFAULT_DEBT_TIMING: DebtTiming = { statement_day: 20, card_due_day: 5, payday: 5 };
 
-interface FundingAmounts {
-  due: bigint;
-  fromFund: bigint;
-  topUp: bigint;
-  firstTopUpOn: string | null;
-}
-
-export interface DebtPayday extends FundingAmounts {
-  payday: string;
-  dueOnPayday: bigint;
-}
-
 const zero = BigInt(0);
-
-function fundingAmounts(): FundingAmounts {
-  return { due: zero, fromFund: zero, topUp: zero, firstTopUpOn: null };
-}
 
 export function debtCalendarDay(anchor: string, day: number, offset = 0) {
   const month = addMonths(startOfMonth(parseISO(anchor)), offset);
@@ -49,8 +33,8 @@ function monthNumber(date: string) {
 export function getDebtFundingPlan(debts: ScheduledDebt[], fund: bigint, today: string, timing = DEFAULT_DEBT_TIMING) {
   const salaryThisMonth = debtCalendarDay(today, timing.payday);
   const nextPayday = salaryThisMonth >= today ? salaryThisMonth : debtCalendarDay(today, timing.payday, 1);
-  const beforePayday = fundingAmounts();
-  const paydays = new Map<string, DebtPayday>();
+  let beforePaydayGapOn: string | null = null;
+  let sameDayFunding = false;
   let undated = zero;
   let fundRemaining = fund;
   let futureTopUp = zero;
@@ -67,27 +51,24 @@ export function getDebtFundingPlan(debts: ScheduledDebt[], fund: bigint, today: 
     const topUp = period.remaining - fromFund;
     fundRemaining -= fromFund;
 
-    let row: FundingAmounts = beforePayday;
-    if (dueOn >= nextPayday) {
-      const salaryInDueMonth = debtCalendarDay(dueOn, timing.payday);
-      const payday = salaryInDueMonth <= dueOn ? salaryInDueMonth : debtCalendarDay(dueOn, timing.payday, -1);
-      const paydayRow = paydays.get(payday) ?? { ...fundingAmounts(), payday, dueOnPayday: zero };
-      if (period.dueOn === payday) paydayRow.dueOnPayday += topUp;
-      paydays.set(payday, paydayRow);
-      row = paydayRow;
-
-      // Earlier gaps are paid before this plan starts. Each later deadline must be funded by paydays up to that day.
-      futureTopUp += topUp;
-      const paydaysAvailable = BigInt(monthNumber(payday) - monthNumber(nextPayday) + 1);
-      const perPayday = (futureTopUp + paydaysAvailable - BigInt(1)) / paydaysAvailable;
-      if (perPayday > regularTopUp) regularTopUp = perPayday;
+    if (dueOn < nextPayday) {
+      if (topUp > zero) beforePaydayGapOn ??= dueOn;
+      continue;
     }
 
-    row.due += period.remaining;
-    row.fromFund += fromFund;
-    row.topUp += topUp;
-    if (topUp > zero) row.firstTopUpOn ??= dueOn;
+    const salaryInDueMonth = debtCalendarDay(dueOn, timing.payday);
+    const payday = salaryInDueMonth <= dueOn ? salaryInDueMonth : debtCalendarDay(dueOn, timing.payday, -1);
+    if (period.dueOn === payday && topUp > zero) sameDayFunding = true;
+
+    // Only paydays available by this deadline can contribute to its balance.
+    futureTopUp += topUp;
+    const paydaysAvailable = BigInt(monthNumber(payday) - monthNumber(nextPayday) + 1);
+    const perPayday = (futureTopUp + paydaysAvailable - BigInt(1)) / paydaysAvailable;
+    if (perPayday > regularTopUp) regularTopUp = perPayday;
   }
 
-  return { nextPayday, beforePayday, paydays: [...paydays.values()], undated, regularTopUp, window: getCardPaymentWindow(today, timing) };
+  return {
+    nextPayday, hasSchedule: dueDates.length > 0, beforePaydayGapOn, sameDayFunding,
+    undated, regularTopUp, window: getCardPaymentWindow(today, timing),
+  };
 }
