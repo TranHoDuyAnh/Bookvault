@@ -14,7 +14,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
 | Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND. Tab **Kế hoạch** chia lương theo quỹ, theo dõi nợ, quản lý ngân sách và lịch định kỳ, dự báo số dư từng ngày. |
-| Muốn mua | `/app/wishlist` | Lưu món chỉ với tên, xem trước ảnh từ URL, theo dõi giá mục tiêu, tiền để dành và ngày cân nhắc. |
+| Muốn mua | `/app/wishlist` | Lưu món, theo dõi giá và tiền để dành, xem trước tác động của việc mua lên dòng tiền và mục tiêu thoát nợ. |
 | Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
 
@@ -46,6 +46,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - Hạn mặc định là **30/04/2027** và có thể chỉnh. Dự báo dùng lịch trả hằng tháng, lãi/phí ước tính do bạn nhập và giả định trả bù mức tối thiểu đã quá hạn vào hôm nay. Nhập `0` cho khoản vay không có lãi/phí hoặc để trống khi chưa biết. Bạn có thể đặt ngân sách trả nợ mỗi tháng để kiểm tra khả năng đáp ứng kế hoạch. [SQL cho Kế hoạch tài chính](./db/16-financial-planner.md)
 - Trong **Ngân sách và dòng tiền**, đặt hạn mức ngày, tuần hoặc tháng cho mọi khoản chi hoặc từng danh mục. Mỗi hạn mức dùng giao dịch đã ghi trong kỳ tương ứng.
 - Thêm lịch chi định kỳ hoặc lịch thu như ngày nhận lương. Khi một kỳ đã thực hiện, ghi giao dịch mới hoặc ghép với giao dịch đã có để dự báo dùng số thực tế. Nhập số dư **đầu ngày** tại một ngày đối chiếu để xem số dư cuối ngày và mốc thiếu tiền trong 30, 60 hoặc 90 ngày tới. [SQL cho Ngân sách và dòng tiền](./db/17-financial-cashflow.md)
+- Trong chi tiết món **Muốn mua**, chọn **Thử mua** để so sánh chưa mua, mua hôm nay và dời ngày mua. Quỹ cho biết phần lương đã chia trong tháng. Chọn **Phần dành trả nợ** hoặc bật **Giữ trước tiền mua từ ngân sách trả nợ** nếu khoản mua dùng phần tiền đó. Ngày thiếu tiền giả định giữ lịch trả nợ, còn ngày hết nợ tính theo số tiền còn có thể trả. Phép thử chỉ dùng dữ liệu kế hoạch hiện có và không ghi giao dịch.
 
 ## Cài đặt và chạy cục bộ
 

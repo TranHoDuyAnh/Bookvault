@@ -40,8 +40,12 @@ export async function getMoneyCategories(userId: string): Promise<MoneyCategory[
 }
 
 export async function getMoneyEntries(userId: string, month: string): Promise<MoneyEntry[]> {
-  const supabase = createClient();
   const { first, last } = moneyMonth(month);
+  return getMoneyEntriesInRange(userId, first, last);
+}
+
+export async function getMoneyEntriesInRange(userId: string, first: string, last: string): Promise<MoneyEntry[]> {
+  const supabase = createClient();
   const entries: MoneyEntry[] = [];
   const pageSize = 500;
   while (true) {

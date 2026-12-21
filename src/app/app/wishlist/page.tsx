@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { WishlistCard } from '@/components/wishlist/WishlistCard';
 import { WishlistDetails } from '@/components/wishlist/WishlistDetails';
 import { WishlistEditor } from '@/components/wishlist/WishlistEditor';
+import { PurchaseSimulation } from '@/components/wishlist/PurchaseSimulation';
 import { useWishlist } from '@/hooks/useWishlist';
 import { fold, matches } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ export default function WishlistPage() {
   const [status, setStatus] = useState<WishlistStatus>('WATCHING');
   const [search, setSearch] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [simulating, setSimulating] = useState(false);
   const [editor, setEditor] = useState<{ item?: WishlistItem } | null>(null);
   const items = query.data ?? [];
   const detail = items.find(({ id }) => id === detailId);
@@ -93,9 +95,12 @@ export default function WishlistPage() {
             }
             setEditor(null);
           }} />
+      ) : simulating && detail && today ? (
+        <PurchaseSimulation key={detail.id} item={detail} today={today} onClose={() => setSimulating(false)} />
       ) : detail && today && (
         <WishlistDetails key={detail.id} item={detail} today={today} busy={update.isPending} onClose={() => setDetailId(null)}
           onEdit={() => setEditor({ item: detail })}
+          onSimulate={() => setSimulating(true)}
           onSavings={async (total) => {
             await update.mutateAsync({ item: detail, changes: { saved_amount: total } });
             toast.success('Đã cập nhật tiền để dành.');

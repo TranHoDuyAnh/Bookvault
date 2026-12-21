@@ -44,18 +44,26 @@ export function debtInstallments(debt: MoneyDebt, payments: DebtPayment[], today
   return installments;
 }
 
-function* debtProjection(debt: MoneyDebt, payments: DebtPayment[], today: string, horizon: string) {
-  let balance = debtPrincipal(debt, payments);
+export function* debtPeriodPlan(debt: MoneyDebt, payments: DebtPayment[], today: string, horizon: string) {
   const paid = groupDebtPeriods(payments.filter(({ debt_id }) => debt_id === debt.id));
   const charge = debt.estimated_charge;
-  for (let index = 0; balance > 0; index++) {
+  for (let index = 0; ; index++) {
     const due = debtDueDate(debt.first_due_on, index);
     if (due > horizon || due.length !== 10) return;
     const date = due < today ? today : due;
     const actual = paid.get(due);
-    const expected = charge === null || due < today ? debt.minimum_payment : debt.planned_payment;
-    const cash = Math.max(0, expected - (actual?.principal ?? 0) - (actual?.charge ?? 0));
-    const fee = charge === null ? cash : Math.min(cash, Math.max(0, charge - (actual?.charge ?? 0)));
+    const paidCash = (actual?.principal ?? 0) + (actual?.charge ?? 0);
+    const minimum = Math.max(0, debt.minimum_payment - paidCash);
+    const cash = charge === null || due < today ? minimum : Math.max(0, debt.planned_payment - paidCash);
+    yield { date, due, minimum, cash, charge: charge === null ? null : Math.max(0, charge - (actual?.charge ?? 0)) };
+  }
+}
+
+function* debtProjection(debt: MoneyDebt, payments: DebtPayment[], today: string, horizon: string) {
+  let balance = debtPrincipal(debt, payments);
+  for (const { date, cash, charge } of debtPeriodPlan(debt, payments, today, horizon)) {
+    if (balance === 0) return;
+    const fee = charge === null ? cash : Math.min(cash, charge);
     const principal = Math.min(balance, cash - fee);
     balance -= principal;
     yield { date, balance, amount: fee + principal };
