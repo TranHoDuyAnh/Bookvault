@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql) để tính số dư trực tiếp trong Supabase. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -35,3 +35,7 @@ Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. SQL tạo 
 ## Dọn dữ liệu Tiền cá nhân cũ
 
 Với dự án đã cài tài khoản, chuyển nội bộ, kế hoạch trả nợ hoặc dự báo dòng tiền, chạy [16-money-cleanup.sql](./db/16-money-cleanup.sql) trong Supabase SQL Editor trước khi triển khai app mới. File này xóa dữ liệu và lịch tự ghi của các phần đã bỏ. Sổ thu chi, danh mục và các khoản thu chi đã ghi vẫn dùng được sau khi dọn.
+
+## Số dư Thu chi
+
+Chạy [17-money-balance.sql](./db/17-money-balance.sql) sau khi đã cài [Thu chi](./db/12-money.md). Hàm tổng hợp đọc giao dịch của người đang đăng nhập. Với dự án chưa cài hàm, app tính số dư từ danh sách giao dịch.

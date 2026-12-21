@@ -41,7 +41,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 ### Thu chi
 
-Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân loại và theo dõi tổng thu, tổng chi. [Thiết lập Supabase](./db/12-money.md)
+Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân loại và theo dõi tổng thu, tổng chi. **Tổng tiền còn lại** là tổng thu trừ tổng chi trong toàn bộ sổ đến hôm nay. [Thiết lập Supabase](./db/12-money.md)
 
 ## Cài đặt và chạy cục bộ
 

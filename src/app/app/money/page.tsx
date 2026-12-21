@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { Plus, Tags } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Tags } from 'lucide-react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/ErrorState';
 import { QuickEntry } from '@/components/layout/QuickEntry';
+import { MoneyBalance } from '@/components/money/MoneyBalance';
 import { MoneyCategoryManager } from '@/components/money/MoneyCategoryManager';
 import { MoneyEntryEditor } from '@/components/money/MoneyEntryEditor';
 import { MoneyLedger, type LedgerFilter } from '@/components/money/MoneyLedger';
@@ -14,13 +15,14 @@ import { MoneyTransactionsChart } from '@/components/money/charts/MoneyTransacti
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useMoney } from '@/hooks/useMoney';
+import { useUser } from '@/hooks/useUser';
 import { formatMoney, moneyMonth, summarizeMoney } from '@/lib/money';
 import { fold } from '@/lib/search';
 import { vietnamDateKey } from '@/lib/vietnamCalendar';
-import type { MoneyEntry } from '@/types/money';
+import type { MoneyEntry, MoneyKind } from '@/types/money';
 
 type Editor =
-  | { type: 'entry'; entry?: MoneyEntry; date: string }
+  | { type: 'entry'; entry?: MoneyEntry; date: string; kind?: MoneyKind }
   | { type: 'categories' };
 
 function subscribeToDate(update: () => void) {
@@ -37,7 +39,8 @@ export default function MoneyPage() {
   const current = today?.slice(0, 7) ?? null;
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
   const month = chosenMonth ?? current;
-  const money = useMoney(month);
+  const money = useMoney(month, today);
+  const name = useUser().profile?.display_name?.trim();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>(EMPTY_FILTER);
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -66,8 +69,8 @@ export default function MoneyPage() {
     setLimit(PAGE_SIZE);
   }
 
-  function openEntry(date = month === current ? vietnamDateKey() : period?.first ?? vietnamDateKey()) {
-    setEditor({ type: 'entry', date });
+  function openEntry(kind?: MoneyKind, date = month === current ? vietnamDateKey() : period?.first ?? vietnamDateKey()) {
+    setEditor({ type: 'entry', date, kind });
   }
 
   function finishTransaction(message: string, date?: string) {
@@ -78,49 +81,72 @@ export default function MoneyPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-5">
-      {ready && <QuickEntry entry="money" open={() => openEntry(vietnamDateKey())} />}
+    <div className="mx-auto max-w-6xl space-y-5 sm:space-y-7">
+      {ready && <QuickEntry entry="money" open={() => openEntry(undefined, vietnamDateKey())} />}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="app-page-title">Thu chi</h1>
-        <Button size="sm" disabled={!ready} onClick={() => openEntry()}><Plus aria-hidden="true" className="size-4" /> Ghi thu chi</Button>
+        <div className="min-w-0 space-y-1">
+          <h1 className="app-page-title">Thu chi</h1>
+          {name && <p className="wrap-break-word text-sm text-text-secondary">Sổ của {name}</p>}
+        </div>
+        <Button type="button" size="sm" variant="outline" className="rounded-full px-4"
+          disabled={!money.categories.isSuccess} onClick={() => setEditor({ type: 'categories' })}>
+          <Tags aria-hidden="true" className="size-4" /> Danh mục
+        </Button>
       </header>
-      {error ? <ErrorState title="Không tải được sổ thu chi" description={error.message}
-        onRetry={() => { void money.categories.refetch(); void money.entries.refetch(); }} />
-        : !ready || !today ? <Skeleton className="h-60 rounded-3xl" />
-        : (
-          <section id="money-history" className="space-y-3 scroll-mt-4" aria-label="Lịch sử theo tháng">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card px-2 py-1 sm:px-3">
-              {current && month && <MoneyPeriod month={month} current={current} onChange={changeMonth} />}
-              <Button size="sm" variant="ghost" onClick={() => setEditor({ type: 'categories' })}><Tags aria-hidden="true" className="size-4" /> Danh mục</Button>
-            </div>
-            <dl className="grid grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-2xl border border-border bg-card px-3 py-2.5 sm:px-4">
-                <dt className="text-xs font-medium text-text-muted">Thu trong tháng</dt>
-                <dd className="wrap-anywhere font-bold tabular-nums text-success">{formatMoney(summary.totals.INCOME)}</dd>
+      <MoneyBalance balance={money.balance.data} hasError={money.balance.isError} canRecord={money.categories.isSuccess}
+        onRetry={() => void money.balance.refetch()} onRecord={(kind) => openEntry(kind, vietnamDateKey())} />
+      <section aria-label="Thu chi theo tháng" className="space-y-3 sm:space-y-4">
+        {current && month && <MoneyPeriod month={month} current={current} onChange={changeMonth} />}
+        {error ? <ErrorState title="Không tải được sổ thu chi" description={error.message}
+          onRetry={() => { void money.categories.refetch(); void money.entries.refetch(); }} />
+          : !ready || !today ? <Skeleton className="h-60 rounded-3xl" />
+          : (
+            <>
+              <div className="grid min-w-0 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(16rem,1fr)] lg:grid-rows-[auto_1fr]">
+                <dl className="grid min-w-0 grid-cols-2 gap-2.5 rounded-[1.5rem] border border-border bg-card p-3 sm:gap-3 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
+                  <div className="min-w-0 rounded-2xl bg-success-subtle p-3">
+                    <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-secondary">
+                      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-card text-success"><ArrowDownLeft className="size-4" /></span>
+                      Thu trong tháng
+                    </dt>
+                    <dd className="mt-1 wrap-anywhere text-base font-bold tabular-nums text-success sm:text-lg">{formatMoney(summary.totals.INCOME)}</dd>
+                  </div>
+                  <div className="min-w-0 rounded-2xl bg-warning-subtle p-3">
+                    <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-secondary">
+                      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-card text-warning"><ArrowUpRight className="size-4" /></span>
+                      Chi trong tháng
+                    </dt>
+                    <dd className="mt-1 wrap-anywhere text-base font-bold tabular-nums sm:text-lg">{formatMoney(summary.totals.EXPENSE)}</dd>
+                  </div>
+                </dl>
+                <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                  <MoneyLedger entries={filtered.slice(0, limit)} count={filtered.length} categories={categoryMap}
+                    availableCategories={availableCategories} filter={filter} today={today} onFilter={updateFilter} onAdd={() => openEntry()}
+                    onEdit={(entry) => setEditor({ type: 'entry', entry, date: entry.entry_date })}
+                    more={filtered.length > limit ? () => setLimit(limit + PAGE_SIZE) : null} />
+                </div>
+                {entries.length > 0 && (
+                  <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+                    <MoneyBreakdown summary={summary} categories={categoryMap} onChoose={(id, kind) => {
+                      updateFilter({ kind, category: id, term: '' });
+                      document.getElementById('money-ledger')?.scrollIntoView({ block: 'start' });
+                    }} />
+                  </div>
+                )}
               </div>
-              <div className="min-w-0 rounded-2xl border border-border bg-card px-3 py-2.5 sm:px-4">
-                <dt className="text-xs font-medium text-text-muted">Chi trong tháng</dt>
-                <dd className="wrap-anywhere font-bold tabular-nums">{formatMoney(summary.totals.EXPENSE)}</dd>
-              </div>
-            </dl>
-            <MoneyLedger entries={filtered.slice(0, limit)} count={filtered.length} categories={categoryMap}
-              availableCategories={availableCategories} filter={filter} today={today} onFilter={updateFilter} onAdd={() => openEntry()}
-              onEdit={(entry) => setEditor({ type: 'entry', entry, date: entry.entry_date })}
-              more={filtered.length > limit ? () => setLimit(limit + PAGE_SIZE) : null} />
-            {entries.length > 0 && <details className="rounded-2xl border border-border bg-card p-4">
-              <summary className="cursor-pointer font-semibold">Phân tích theo tháng</summary>
-              <div className="mt-3 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
-                {period && <MoneyTransactionsChart entries={entries} first={period.first} last={period.last} />}
-                <MoneyBreakdown summary={summary} categories={categoryMap} onChoose={(id, kind) => {
-                  updateFilter({ kind, category: id, term: '' });
-                  document.getElementById('money-ledger')?.scrollIntoView({ block: 'start' });
-                }} />
-              </div>
-            </details>}
-          </section>
-        )}
+              {entries.length > 0 && period && <details className="group min-w-0 rounded-[1.5rem] border border-border bg-card">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-[1.5rem] px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+                  Biểu đồ thu chi <ChevronDown aria-hidden="true" className="size-4 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="px-2 pb-2 sm:px-3 sm:pb-3">
+                  <MoneyTransactionsChart entries={entries} first={period.first} last={period.last} />
+                </div>
+              </details>}
+            </>
+          )}
+      </section>
 
-      {editor?.type === 'entry' && <MoneyEntryEditor entry={editor.entry} initialDate={editor.date}
+      {editor?.type === 'entry' && <MoneyEntryEditor entry={editor.entry} initialDate={editor.date} initialKind={editor.kind}
         categories={categories} loadingCategories={money.categories.isPending} categoryError={money.categories.error?.message}
         busy={money.saveEntry.isPending || money.removeEntry.isPending} savingCategory={money.saveCategory.isPending}
         onClose={() => setEditor(null)} onSave={async (draft) => {

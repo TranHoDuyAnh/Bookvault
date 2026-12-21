@@ -23,7 +23,7 @@ export function MoneyTransactionsChart({ entries, first, last }: { entries: Mone
   const net = current ? current.income - current.expense : BigInt(0);
 
   return (
-    <section aria-labelledby="money-trend-title" className="min-w-0 space-y-3 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
+    <section aria-labelledby="money-trend-title" className="min-w-0 space-y-3 px-2 pb-2 sm:px-3 sm:pb-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="money-trend-title" className="text-base font-bold">Thu chi theo thời gian</h2>
         <div role="group" aria-label="Gộp thu chi theo" className="flex gap-1 rounded-xl border border-border bg-secondary p-1">

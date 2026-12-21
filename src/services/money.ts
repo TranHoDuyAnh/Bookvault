@@ -40,6 +40,28 @@ export async function getMoneyCategories(userId: string): Promise<MoneyCategory[
   return next.data as MoneyCategory[];
 }
 
+export async function getMoneyBalance(userId: string, today: string): Promise<bigint> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc('money_balance', { p_as_of: today });
+  if (!error) return BigInt(data as string);
+  if (error.code !== 'PGRST202' && error.code !== '42883') throw moneyError(error);
+
+  // Existing databases can still show the balance before the aggregate RPC is installed.
+  const pageSize = 500;
+  let balance = BigInt(0);
+  for (let offset = 0; ; offset += pageSize) {
+    const { data: entries, error: readError } = await supabase.from('money_entries').select('amount,kind')
+      .eq('user_id', userId).lte('entry_date', today)
+      .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (readError) throw moneyError(readError);
+    for (const { amount, kind } of entries as Pick<MoneyEntry, 'amount' | 'kind'>[]) {
+      balance += kind === 'INCOME' ? BigInt(amount) : -BigInt(amount);
+    }
+    if (entries.length < pageSize) return balance;
+  }
+}
+
 export async function getMoneyEntries(userId: string, month: string): Promise<MoneyEntry[]> {
   const { first, last } = moneyMonth(month);
   const supabase = createClient();

@@ -14,9 +14,10 @@ import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
 import type { MoneyCategory, MoneyEntry, MoneyEntryDraft, MoneyKind } from '@/types/money';
 
-export function MoneyEntryEditor({ entry, initialDate, categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
+export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
   entry?: MoneyEntry;
   initialDate: string;
+  initialKind?: MoneyKind;
   categories: MoneyCategory[];
   loadingCategories: boolean;
   categoryError?: string;
@@ -27,7 +28,7 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
   onDelete: (id: string) => Promise<void>;
   onSaveCategory: SaveCategory;
 }) {
-  const [kind, setKind] = useState<MoneyKind>(entry?.kind ?? 'EXPENSE');
+  const [kind, setKind] = useState<MoneyKind>(entry?.kind ?? initialKind);
   const [amountInput, setAmount] = useState(entry?.amount.toString() ?? '');
   const [date, setDate] = useState(entry?.entry_date ?? initialDate);
   const [note, setNote] = useState(entry?.note ?? '');
@@ -49,7 +50,7 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
 
   return (
     <>
-      <Modal isOpen title={entry ? 'Sửa giao dịch' : 'Ghi thu chi'} onClose={() => { if (!busy && !savingCategory) onClose(); }} maxWidth="lg">
+      <Modal isOpen title={entry ? 'Sửa giao dịch' : kind === 'INCOME' ? 'Ghi khoản thu' : 'Ghi khoản chi'} onClose={() => { if (!busy && !savingCategory) onClose(); }} maxWidth="lg">
         <form onSubmit={submit} className="space-y-4">
           <KindToggle value={kind} onChange={(next) => {
             if (next === kind) return;

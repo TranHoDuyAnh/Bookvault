@@ -14,12 +14,14 @@ export function MoneyPeriod({ month, current, onChange }: { month: string; curre
   const move = (by: number) => onChange(format(addMonths(parseISO(`${month}-01`), by), 'yyyy-MM'));
   return (
     <>
-      <div aria-label="Tháng xem sổ" role="group" className="flex flex-wrap items-center gap-1">
-        <Button type="button" size="icon" variant="ghost" aria-label="Tháng trước" disabled={month <= '1900-01'} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" className="size-5" /></Button>
-        <Button type="button" variant="outline" aria-haspopup="dialog" onClick={() => setPicker(true)} className="gap-2 tabular-nums">
-          <CalendarDays aria-hidden="true" className="size-4 text-text-muted" /> Tháng {Number(monthNumber)}/{year}
-        </Button>
-        <Button type="button" size="icon" variant="ghost" aria-label="Tháng sau" disabled={month >= '9999-12'} onClick={() => move(1)}><ChevronRight aria-hidden="true" className="size-5" /></Button>
+      <div aria-label="Tháng xem sổ" role="group" className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
+          <Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label="Tháng trước" disabled={month <= '1900-01'} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" className="size-5" /></Button>
+          <Button type="button" variant="ghost" aria-haspopup="dialog" onClick={() => setPicker(true)} className="gap-2 rounded-full font-semibold tabular-nums">
+            <CalendarDays aria-hidden="true" className="size-4 text-text-muted" /> Tháng {Number(monthNumber)}/{year}
+          </Button>
+          <Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label="Tháng sau" disabled={month >= '9999-12'} onClick={() => move(1)}><ChevronRight aria-hidden="true" className="size-5" /></Button>
+        </div>
         {month !== current && <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => onChange(current)}>Tháng này</Button>}
       </div>
       {picker && <MonthPicker month={month} onClose={() => setPicker(false)} onSelect={(value) => { onChange(value); setPicker(false); }} />}
