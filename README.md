@@ -13,7 +13,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Thể hình | `/app/fitness`, `/app/fitness/session/[id]` | Lên lịch theo mẫu buổi tập, ghi số set, reps, mức tạ hoặc thời gian, dùng bộ đếm nghỉ và xem lịch sử. Ghi nhiều lần cân trong ngày và xem xu hướng cân nặng. |
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
-| Thu chi | `/app/money` | Ghi giao dịch bằng VND, phân loại theo danh mục và xem tổng thu chi theo tháng. |
+| Thu chi | `/app/money` | Ghi giao dịch bằng VND, xem số dư và theo dõi khoản nợ cùng quỹ trả nợ ở tab riêng. |
 | Muốn mua | `/app/wishlist` | Lưu món, theo dõi giá và tiền để dành, xem trước tác động của việc mua lên dòng tiền và mục tiêu thoát nợ. |
 | Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
@@ -42,6 +42,8 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 ### Thu chi
 
 Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân loại và theo dõi tổng thu, tổng chi. **Tổng tiền còn lại** là tổng thu trừ tổng chi trong toàn bộ sổ đến hôm nay. [Thiết lập Supabase](./db/12-money.md)
+
+Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một quỹ trả nợ chung. Nhập số tiền bạn để dành trong quỹ, rồi chọn **Trừ tiền từ quỹ trả nợ** khi ghi khoản đã trả bằng tiền đó. Các thao tác trong tab chỉ cập nhật khoản nợ và quỹ. [SQL cho tab Nợ](./db/18-personal-debt.sql)
 
 ## Cài đặt và chạy cục bộ
 

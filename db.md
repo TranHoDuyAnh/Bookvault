@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql) để tính số dư trực tiếp trong Supabase. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql) và [18-personal-debt.sql](./db/18-personal-debt.sql) cho màn Thu chi. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -39,3 +39,7 @@ Với dự án đã cài tài khoản, chuyển nội bộ, kế hoạch trả n
 ## Số dư Thu chi
 
 Chạy [17-money-balance.sql](./db/17-money-balance.sql) sau khi đã cài [Thu chi](./db/12-money.md). Hàm tổng hợp đọc giao dịch của người đang đăng nhập. Với dự án chưa cài hàm, app tính số dư từ danh sách giao dịch.
+
+## Tab Nợ
+
+Chạy [18-personal-debt.sql](./db/18-personal-debt.sql) trong Supabase SQL Editor. Tab lưu khoản nợ và lịch sử quỹ trả nợ trong hai bảng riêng theo người dùng. Việc thêm tiền vào quỹ, rút quỹ và ghi trả nợ chỉ cập nhật dữ liệu của tab Nợ.
