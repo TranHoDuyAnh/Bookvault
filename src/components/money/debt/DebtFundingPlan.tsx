@@ -14,7 +14,7 @@ export function DebtFundingPlan({ debts, fund, today, timing, onEdit }: {
   timing: DebtTiming;
   onEdit: () => void;
 }) {
-  const { nextPayday, hasSchedule, beforePaydayGapOn, sameDayFunding, undated, regularTopUp, window } =
+  const { nextPayday, hasSchedule, beforePaydayGapOn, sameDayFunding, undated, regularTopUp, payoffOn, window } =
     getDebtFundingPlan(debts, fund, today, timing);
 
   return (
@@ -36,15 +36,29 @@ export function DebtFundingPlan({ debts, fund, today, timing, onEdit }: {
 
       {hasSchedule ? (
         <div className="space-y-2 rounded-2xl bg-info-subtle p-4 sm:p-5">
-          <p className="text-sm font-semibold">Góp đều mỗi kỳ lương</p>
-          <p className="wrap-anywhere text-2xl font-bold tabular-nums text-info sm:text-3xl">
-            {formatMoney(regularTopUp)} <span className="text-sm font-medium text-text-secondary">/ kỳ lương</span>
-          </p>
-          <p className="text-xs text-text-secondary">
-            {regularTopUp > zero ? (
-              <>Bắt đầu từ lương ngày <time dateTime={nextPayday}>{calendarDateLabel(nextPayday)}</time>.</>
-            ) : 'Quỹ đủ cho các hạn từ kỳ lương này.'}
-          </p>
+          <dl className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-sm font-semibold">Góp đều mỗi kỳ lương</dt>
+              <dd className="wrap-anywhere text-2xl font-bold tabular-nums text-info sm:text-3xl">
+                {formatMoney(regularTopUp)} <span className="text-sm font-medium text-text-secondary">/ kỳ lương</span>
+              </dd>
+              <dd className="text-xs text-text-secondary">
+                {regularTopUp > zero ? (
+                  <>Bắt đầu từ lương ngày <time dateTime={nextPayday}>{calendarDateLabel(nextPayday)}</time>.</>
+                ) : 'Quỹ đủ cho các hạn từ kỳ lương này.'}
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1 border-t border-border pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+              <dt className="text-sm font-semibold">Dự kiến trả hết nợ</dt>
+              <dd className="text-2xl font-bold tabular-nums text-info sm:text-3xl">
+                {payoffOn ? <time dateTime={payoffOn}>{calendarDateLabel(payoffOn)}{payoffOn === today && <span className="ml-2 text-sm font-medium text-text-secondary">Hôm nay</span>}</time> : '—'}
+              </dd>
+              {payoffOn && <dd className="text-xs text-text-secondary">Ngày dự kiến quỹ đủ để tất toán theo dư nợ đã ghi.</dd>}
+              {!payoffOn && <dd className="text-xs text-text-secondary">
+                {beforePaydayGapOn ? 'Tính được sau khi xử lý khoản thiếu trước lương.' : 'Cần ngày đến hạn cho các khoản nợ còn lại.'}
+              </dd>}
+            </div>
+          </dl>
           {beforePaydayGapOn && <p className="text-xs font-medium text-warning" role="status">
             Có hạn <time dateTime={beforePaydayGapOn}>{calendarDateLabel(beforePaydayGapOn)}</time> thiếu tiền trước khi nhận lương.
           </p>}

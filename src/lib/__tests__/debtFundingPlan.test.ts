@@ -60,3 +60,31 @@ test('reports an early deadline even when the next salary needs no contribution'
   assert.equal(plan.regularTopUp, BigInt(0));
   assert.equal(plan.beforePaydayGapOn, '2027-01-02');
 });
+
+test('estimates the payday that makes the fund sufficient for all remaining debt', () => {
+  const plan = getDebtFundingPlan([
+    { due_on: '2027-01-05', paid_amount: '0', remaining_amount: '2000' },
+    { due_on: '2027-06-05', paid_amount: '0', remaining_amount: '1500' },
+  ], BigInt(1000), '2026-12-21');
+
+  assert.equal(plan.regularTopUp, BigInt(1000));
+  assert.equal(plan.payoffOn, '2027-03-05');
+});
+
+test('uses today for a fully funded plan and waits for missing dates or an early shortage', () => {
+  const dated = { due_on: '2027-01-05', paid_amount: '0', remaining_amount: '2000' };
+  assert.equal(getDebtFundingPlan([dated], BigInt(2000), '2026-12-21').payoffOn, '2026-12-21');
+  assert.equal(getDebtFundingPlan([dated, { ...dated, due_on: null }], BigInt(0), '2026-12-21').payoffOn, null);
+  assert.equal(getDebtFundingPlan([dated, { ...dated, due_on: '2027-01-04' }], BigInt(0), '2026-12-21').payoffOn, null);
+  assert.equal(getDebtFundingPlan([], BigInt(0), '2026-12-21').payoffOn, null);
+});
+
+test('keeps the configured payday when the first contribution falls in a short month', () => {
+  const timing = { ...DEFAULT_DEBT_TIMING, payday: 31 };
+  const plan = getDebtFundingPlan([{ due_on: '2027-04-01', paid_amount: '0', remaining_amount: '1001' }],
+    BigInt(0), '2027-02-22', timing);
+
+  assert.equal(plan.nextPayday, '2027-02-28');
+  assert.equal(plan.regularTopUp, BigInt(501));
+  assert.equal(plan.payoffOn, '2027-03-31');
+});

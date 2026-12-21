@@ -12,6 +12,7 @@ export interface DebtTiming {
 export const DEFAULT_DEBT_TIMING: DebtTiming = { statement_day: 20, card_due_day: 5, payday: 5 };
 
 const zero = BigInt(0);
+const one = BigInt(1);
 
 export function debtCalendarDay(anchor: string, day: number, offset = 0) {
   const month = addMonths(startOfMonth(parseISO(anchor)), offset);
@@ -28,6 +29,10 @@ export function getCardPaymentWindow(today: string, timing: DebtTiming) {
 
 function monthNumber(date: string) {
   return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+}
+
+function divideRoundUp(amount: bigint, divisor: bigint) {
+  return (amount + divisor - one) / divisor;
 }
 
 export function getDebtFundingPlan(debts: ScheduledDebt[], fund: bigint, today: string, timing = DEFAULT_DEBT_TIMING) {
@@ -63,12 +68,22 @@ export function getDebtFundingPlan(debts: ScheduledDebt[], fund: bigint, today: 
     // Only paydays available by this deadline can contribute to its balance.
     futureTopUp += topUp;
     const paydaysAvailable = BigInt(monthNumber(payday) - monthNumber(nextPayday) + 1);
-    const perPayday = (futureTopUp + paydaysAvailable - BigInt(1)) / paydaysAvailable;
+    const perPayday = divideRoundUp(futureTopUp, paydaysAvailable);
     if (perPayday > regularTopUp) regularTopUp = perPayday;
   }
 
+  const hasSchedule = dueDates.length > 0;
+  let payoffOn: string | null = null;
+  if (hasSchedule && !beforePaydayGapOn && undated === zero) {
+    // Scheduled payments reduce the fund and the remaining debt by the same amount.
+    // The gap closes when the sum of future contributions covers it in full.
+    payoffOn = futureTopUp === zero
+      ? today
+      : debtCalendarDay(nextPayday, timing.payday, Number(divideRoundUp(futureTopUp, regularTopUp) - one));
+  }
+
   return {
-    nextPayday, hasSchedule: dueDates.length > 0, beforePaydayGapOn, sameDayFunding,
-    undated, regularTopUp, window: getCardPaymentWindow(today, timing),
+    nextPayday, hasSchedule, beforePaydayGapOn, sameDayFunding,
+    undated, regularTopUp, payoffOn, window: getCardPaymentWindow(today, timing),
   };
 }
