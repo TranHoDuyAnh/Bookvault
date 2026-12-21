@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **18** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -25,12 +25,13 @@ Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 | 09 | [Thể hình](./db/09-fitness.md) | 01 |
 | 10 | [Thể hình — nhiều lần cân trong ngày](./db/10-fitness-weight-readings.md) | 09 |
 | 11 | [Ngày quan trọng](./db/11-important-dates.md) | 01 |
-| 12 | [Tiền cá nhân](./db/12-money.md) | Supabase Auth |
+| 12 | [Thu chi](./db/12-money.md) | Supabase Auth |
 | 13 | [Danh mục riêng cho việc định kỳ](./db/13-maintenance-categories.md) | 06 |
 | 14 | [Muốn mua](./db/14-wishlist.md) | 01 |
 | 15 | [Không gian cá nhân](./db/15-workspace.md) | 01 và Supabase Storage |
-| 16 | [Kế hoạch tài chính](./db/16-financial-planner.md) | 12 |
-| 17 | [Tài khoản và tự ghi trả nợ](./db/17-money-accounts.md) | 16 |
-| 18 | [Lịch tự ghi trả nợ](./db/18-money-schedule.sql) | 17 và Supabase Cron |
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. SQL tạo bảng này hiện chưa có trong repo.
+
+## Dọn dữ liệu Tiền cá nhân cũ
+
+Với dự án đã cài tài khoản, chuyển nội bộ, kế hoạch trả nợ hoặc dự báo dòng tiền, chạy [16-money-cleanup.sql](./db/16-money-cleanup.sql) trong Supabase SQL Editor trước khi triển khai app mới. File này xóa dữ liệu và lịch tự ghi của các phần đã bỏ. Sổ thu chi, danh mục và các khoản thu chi đã ghi vẫn dùng được sau khi dọn.

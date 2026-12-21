@@ -12,7 +12,7 @@ export const NAV_GROUPS = [
   { name: 'Cá nhân', items: [
     { name: 'Nhịp sống', href: '/app/rhythm', icon: Activity },
     { name: 'Thể hình', href: '/app/fitness', icon: Dumbbell },
-    { name: 'Tiền cá nhân', shortName: 'Thu chi', href: '/app/money', icon: Wallet },
+    { name: 'Thu chi', shortName: 'Thu chi', href: '/app/money', icon: Wallet },
     { name: 'Muốn mua', href: '/app/wishlist', icon: ShoppingBag },
     { name: 'Không gian cá nhân', shortName: 'Ghi chú', href: '/app/workspace', icon: NotebookPen },
   ] },

@@ -1,6 +1,6 @@
-# Tiền cá nhân
+# Thu chi
 
-Tạo danh mục và giao dịch thu chi theo tài khoản.
+Tạo danh mục và lưu giao dịch thu chi theo người dùng.
 
 **Yêu cầu trước khi chạy**
 

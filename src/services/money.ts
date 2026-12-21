@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import { moneyMonth } from '@/lib/money';
-import type { AccountMoneyEntry, MoneyAccount, MoneyAccountDraft, MoneyCategory, MoneyCategoryDraft, MoneyEntryDraft, MoneyTransfer, MoneyTransferDraft } from '@/types/money';
+import type { MoneyCategory, MoneyCategoryDraft, MoneyEntry, MoneyEntryDraft } from '@/types/money';
 
 const STARTERS = [
   { template_key: 'meals', kind: 'EXPENSE', name: 'Ăn uống', color: '#e79b46', icon: 'utensils' },
@@ -16,9 +16,10 @@ const STARTERS = [
 ] as const;
 
 function moneyError(error: { code?: string; message: string }) {
-  if (['42P01', '42703', '42883', 'PGRST202', 'PGRST204', 'PGRST205'].includes(error.code ?? '')) return new Error('Hãy cập nhật Supabase theo hướng dẫn trong db/17-money-accounts.md.');
+  if (error.code === '42P01' || error.code === 'PGRST205') return new Error('Để bật sổ thu chi, hãy chạy SQL trong db/12-money.md trên Supabase.');
   if (error.code === '23505') return new Error('Tên danh mục này đã có trong nhóm Thu hoặc Chi đã chọn.');
-  if (error.code === '23503') return new Error('Tài khoản hoặc danh mục không còn phù hợp. Hãy kiểm tra các giao dịch và khoản nợ đang liên kết.');
+  if (error.code === '23502' && error.message.includes('account_id')) return new Error('Hãy chạy db/16-money-cleanup.sql trên Supabase để ghi giao dịch trong sổ thu chi.');
+  if (error.code === '23503') return new Error('Danh mục không còn phù hợp. Hãy chọn lại danh mục.');
   return new Error(error.message);
 }
 
@@ -39,63 +40,26 @@ export async function getMoneyCategories(userId: string): Promise<MoneyCategory[
   return next.data as MoneyCategory[];
 }
 
-export async function getMoneyAccounts(): Promise<MoneyAccount[]> {
-  const { data, error } = await createClient().rpc('money_account_overview');
-  if (error) throw moneyError(error);
-  return data as MoneyAccount[];
-}
-
-export async function saveMoneyAccount(userId: string, draft: MoneyAccountDraft, id?: string) {
-  const table = createClient().from('money_accounts');
-  const write = id ? table.update(draft as never).eq('id', id).eq('user_id', userId)
-    : table.insert({ ...draft, user_id: userId } as never);
-  const { data, error } = await write.select('id').single();
-  if (error) throw moneyError(error);
-  return data as { id: string };
-}
-
-export async function getMoneyActivity(userId: string, month: string) {
-  const supabase = createClient();
+export async function getMoneyEntries(userId: string, month: string): Promise<MoneyEntry[]> {
   const { first, last } = moneyMonth(month);
-
-  async function readMonth<T>(table: 'money_entries' | 'money_transfers', columns: string): Promise<T[]> {
-    const rows: T[] = [];
-    const pageSize = 500;
-    while (true) {
-      const query = supabase.from(table).select(columns)
-        .eq('user_id', userId).gte('entry_date', first).lte('entry_date', last)
-        .order('entry_date', { ascending: false });
-      if (table === 'money_entries') query.order('created_at', { ascending: false });
-      const { data, error } = await query.order('id', { ascending: false }).range(rows.length, rows.length + pageSize - 1);
-      if (error) throw moneyError(error);
-      rows.push(...data as unknown as T[]);
-      if (data.length < pageSize) return rows;
-    }
+  const supabase = createClient();
+  const entries: MoneyEntry[] = [];
+  const pageSize = 500;
+  while (true) {
+    const { data, error } = await supabase.from('money_entries').select('id,amount,kind,category_id,entry_date,note')
+      .eq('user_id', userId).gte('entry_date', first).lte('entry_date', last)
+      .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(entries.length, entries.length + pageSize - 1);
+    if (error) throw moneyError(error);
+    entries.push(...data as MoneyEntry[]);
+    if (data.length < pageSize) return entries;
   }
-
-  const [entries, transfers] = await Promise.all([
-    readMonth<Omit<AccountMoneyEntry, 'is_debt_payment'> & { payment: { entry_id: string } | { entry_id: string }[] | null }>('money_entries',
-      'id,amount,kind,category_id,account_id,entry_date,note,payment:money_debt_payments(entry_id)'),
-    readMonth<MoneyTransfer>('money_transfers', 'id,from_account_id,to_account_id,amount,entry_date,note'),
-  ]);
-  return { entries: entries.map(({ payment, ...entry }) => ({ ...entry, is_debt_payment: Array.isArray(payment) ? payment.length > 0 : !!payment })), transfers };
 }
 
-export async function saveMoneyTransfer(userId: string, draft: MoneyTransferDraft, id: string) {
-  // Reuse the same ID if the client retries after a lost response.
-  const table = createClient().from('money_transfers');
-  const { error } = await table.upsert({ ...draft, id, user_id: userId } as never).select('id').single();
-  if (error) throw moneyError(error);
-}
-
-export async function deleteMoneyTransfer(userId: string, id: string) {
-  const { error } = await createClient().from('money_transfers').delete().eq('id', id).eq('user_id', userId).select('id').single();
-  if (error) throw moneyError(error);
-}
-
-export async function saveMoneyEntry(userId: string, draft: MoneyEntryDraft, id: string) {
-  const { error } = await createClient().from('money_entries')
-    .upsert({ ...draft, id, user_id: userId } as never).select('id').single();
+export async function saveMoneyEntry(userId: string, draft: MoneyEntryDraft, id?: string) {
+  const table = createClient().from('money_entries');
+  const write = id ? table.update(draft as never).eq('id', id).eq('user_id', userId) : table.insert({ ...draft, user_id: userId } as never);
+  const { error } = await write.select('id').single();
   if (error) throw moneyError(error);
 }
 

@@ -13,7 +13,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Thể hình | `/app/fitness`, `/app/fitness/session/[id]` | Lên lịch theo mẫu buổi tập, ghi số set, reps, mức tạ hoặc thời gian, dùng bộ đếm nghỉ và xem lịch sử. Ghi nhiều lần cân trong ngày và xem xu hướng cân nặng. |
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
-| Tiền cá nhân | `/app/money` | Ghi thu chi bằng VND. Tab **Kế hoạch** chia lương theo quỹ, theo dõi nợ, quản lý ngân sách và lịch định kỳ, dự báo số dư từng ngày. |
+| Thu chi | `/app/money` | Ghi giao dịch bằng VND, phân loại theo danh mục và xem tổng thu chi theo tháng. |
 | Muốn mua | `/app/wishlist` | Lưu món, theo dõi giá và tiền để dành, xem trước tác động của việc mua lên dòng tiền và mục tiêu thoát nợ. |
 | Không gian cá nhân | `/app/workspace` | Quản lý ghi chú Markdown, thư mục, tag, mẫu báo cáo và hồ sơ sự nghiệp. Tìm theo tiêu đề, nội dung hoặc tag. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
@@ -39,17 +39,15 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - Ảnh PNG, JPEG, WebP hoặc GIF tối đa 8 MB được lưu trong bucket riêng tư `workspace-images` và xem qua liên kết có thời hạn. Ghi chú cũng hỗ trợ ảnh qua URL HTTPS. Module cần kết nối để đọc và lưu dữ liệu.
 - Tab **Sự nghiệp** quản lý hồ sơ công việc, kỹ năng, thành tích, lương tháng bằng VND và đánh giá hiệu suất.
 
-### Tiền cá nhân
+### Thu chi
 
-- Tạo tài khoản **Thu chi**, **Trả nợ** hoặc **Tiết kiệm** và nhập số dư đầu kỳ. Chọn một tài khoản để xem giao dịch riêng. **Chuyển nội bộ** chuyển số dư giữa hai tài khoản, còn tổng thu và tổng chi trong tháng giữ nguyên.
-- Trong **Kế hoạch trả nợ**, nhập dư gốc, ngày đến hạn đầu tiên và số tiền trả mỗi tháng. Để tự ghi, chọn tài khoản **Trả nợ** và điền lãi/phí hằng tháng. Nhập 0 nếu không có. App ghi khoản chi khi đến hạn và tài khoản đủ số dư. Kỳ thiếu tiền chờ tới khi bạn bổ sung.
-- Bạn có thể ghi lần trả thủ công với tiền gốc và lãi/phí thực trả, xem lịch sử và đặt hạn mục tiêu. Số dư là số liệu đã ghi trong app. Bạn vẫn thực hiện chuyển tiền và thanh toán tại ngân hàng. [Thiết lập Supabase](./db/17-money-accounts.md)
+Ghi, sửa và xem giao dịch thu chi theo tháng. Dùng danh mục để phân loại và theo dõi tổng thu, tổng chi. [Thiết lập Supabase](./db/12-money.md)
 
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.
 
-1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **18** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
+1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **15** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
 2. Sao chép [.env.example](./.env.example) thành `.env.local`, rồi điền `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Cài phụ thuộc và chạy ứng dụng.
 

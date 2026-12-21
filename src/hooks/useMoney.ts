@@ -2,62 +2,31 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/hooks/useUser';
-import {
-  deleteMoneyEntry, deleteMoneyTransfer, getMoneyAccounts, getMoneyActivity, getMoneyCategories,
-  saveMoneyAccount, saveMoneyCategory, saveMoneyEntry, saveMoneyTransfer,
-} from '@/services/money';
-import type { MoneyAccountDraft, MoneyCategory, MoneyCategoryDraft, MoneyEntryDraft, MoneyTransferDraft } from '@/types/money';
+import { deleteMoneyEntry, getMoneyCategories, getMoneyEntries, saveMoneyCategory, saveMoneyEntry } from '@/services/money';
+import type { MoneyCategory, MoneyCategoryDraft, MoneyEntryDraft } from '@/types/money';
 
-export function useMoney(month: string | null, today: string | null) {
+export function useMoney(month: string | null) {
   const { user, loading } = useUser();
   const userId = user?.id;
   const client = useQueryClient();
   const categoriesKey = ['money-categories', userId];
-  const activityKey = ['money-activity', userId];
-  const accountsKey = ['money-accounts', userId];
-
+  const entriesKey = ['money-entries', userId];
   const requireUser = () => {
     if (!userId) throw new Error('Bạn cần đăng nhập để ghi thu chi.');
     return userId;
   };
 
   const categories = useQuery({ queryKey: categoriesKey, queryFn: () => getMoneyCategories(requireUser()), enabled: !!userId, retry: false });
-  const accounts = useQuery({
-    queryKey: [...accountsKey, today],
-    queryFn: async () => {
-      const rows = await getMoneyAccounts();
-      // The overview also catches up due payments before the ledger and plan read them.
-      void client.invalidateQueries({ queryKey: activityKey });
-      void client.invalidateQueries({ queryKey: ['money-plan', userId] });
-      void client.invalidateQueries({ queryKey: categoriesKey });
-      return rows;
-    },
-    enabled: !!userId && !!today, retry: false,
-  });
-  const activity = useQuery({
-    queryKey: [...activityKey, month],
-    queryFn: () => getMoneyActivity(requireUser(), month!),
-    enabled: !!userId && !!month && accounts.isSuccess, retry: false,
-  });
-
-  function refreshAccounts() {
-    return client.invalidateQueries({ queryKey: accountsKey });
-  }
+  const entries = useQuery({ queryKey: [...entriesKey, month], queryFn: () => month ? getMoneyEntries(requireUser(), month) : Promise.resolve([]), enabled: !!userId && !!month, retry: false });
 
   const saveEntry = useMutation({
-    mutationFn: ({ draft, id }: { draft: MoneyEntryDraft; id: string }) => saveMoneyEntry(requireUser(), draft, id),
-    onSuccess: refreshAccounts,
+    mutationFn: ({ draft, id }: { draft: MoneyEntryDraft; id?: string }) => saveMoneyEntry(requireUser(), draft, id),
+    onSuccess: () => client.invalidateQueries({ queryKey: entriesKey }),
   });
-  const removeEntry = useMutation({ mutationFn: (id: string) => deleteMoneyEntry(requireUser(), id), onSuccess: refreshAccounts });
-  const saveAccount = useMutation({
-    mutationFn: ({ draft, id }: { draft: MoneyAccountDraft; id?: string }) => saveMoneyAccount(requireUser(), draft, id),
-    onSuccess: refreshAccounts,
+  const removeEntry = useMutation({
+    mutationFn: (id: string) => deleteMoneyEntry(requireUser(), id),
+    onSuccess: () => client.invalidateQueries({ queryKey: entriesKey }),
   });
-  const saveTransfer = useMutation({
-    mutationFn: ({ draft, id }: { draft: MoneyTransferDraft; id: string }) => saveMoneyTransfer(requireUser(), draft, id),
-    onSuccess: refreshAccounts,
-  });
-  const removeTransfer = useMutation({ mutationFn: (id: string) => deleteMoneyTransfer(requireUser(), id), onSuccess: refreshAccounts });
   const saveCategory = useMutation({
     mutationFn: ({ draft, id }: { draft: MoneyCategoryDraft | Pick<MoneyCategory, 'is_archived'>; id?: string }) => saveMoneyCategory(requireUser(), draft, id),
     onSuccess: async (category) => {
@@ -68,5 +37,5 @@ export function useMoney(month: string | null, today: string | null) {
     },
   });
 
-  return { loading, categories, accounts, activity, saveEntry, removeEntry, saveAccount, saveTransfer, removeTransfer, saveCategory };
+  return { loading, categories, entries, saveEntry, removeEntry, saveCategory };
 }
