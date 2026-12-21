@@ -49,7 +49,10 @@ export function useMoney(month: string | null, today: string | null) {
       client.setQueryData<MoneyCategory[]>(categoriesKey, (rows = []) =>
         rows.some(({ id }) => id === category.id) ? rows.map((row) => row.id === category.id ? category : row) : [...rows, category],
       );
-      await client.invalidateQueries({ queryKey: categoriesKey });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: categoriesKey }),
+        client.invalidateQueries({ queryKey: ['personal-budget', userId, 'week'] }),
+      ]);
     },
   });
 

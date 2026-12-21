@@ -1,5 +1,5 @@
-import { addDays, addMonths, format, parseISO } from 'date-fns';
-import { BUDGET_FUNDS, type BudgetSnapshot } from '../types/budget.ts';
+import { addDays, addMonths, format, parseISO, startOfWeek } from 'date-fns';
+import type { BudgetFund, BudgetSnapshot } from '../types/budget.ts';
 
 export const BUDGET_TEMPLATE_MONTH = '2027-01';
 
@@ -16,30 +16,27 @@ export function budgetPeriod(month: string) {
   return { start, end };
 }
 
-export function summarizeBudgetFunds(snapshot: BudgetSnapshot) {
+export function summarizeBudgetFunds(snapshot: BudgetSnapshot, funds: BudgetFund[]) {
   const transfer = BigInt(snapshot.plan?.savings_transfer ?? 0);
-  return BUDGET_FUNDS.map((fund) => {
-    const allocated = BigInt(snapshot.plan?.[fund.amountField] ?? 0);
+  return funds.map((fund) => {
+    const allocated = BigInt(snapshot.plan?.allocations[fund.id] ?? 0);
     const adjusted = allocated + (fund.id === 'SAVINGS' ? transfer : fund.id === 'LIVING' ? -transfer : BigInt(0));
     const spent = BigInt(snapshot.spent[fund.id] ?? '0');
     return { ...fund, allocated, adjusted, spent, remaining: adjusted - spent };
   });
 }
 
-export function budgetWeeks(month: string, livingBudget: number, spent: string[]) {
-  const { start, end } = budgetPeriod(month);
-  const first = parseISO(start);
-  const base = Math.floor(livingBudget / 5);
-  const extra = livingBudget % 5;
-  return Array.from({ length: 5 }, (_, index) => {
-    const firstDay = addDays(first, 7 * index);
-    const lastDay = addDays(firstDay, 6);
-    const startsOn = firstDay.getFullYear() > 9999 ? null : format(firstDay, 'yyyy-MM-dd');
-    const endsOn = lastDay.getFullYear() > 9999 ? end : format(lastDay, 'yyyy-MM-dd');
-    const limit = base + (index < extra ? 1 : 0);
-    return {
-      number: index + 1, start: startsOn && startsOn <= end ? startsOn : null, end: endsOn < end ? endsOn : end,
-      limit, spent: BigInt(spent[index] ?? '0'),
-    };
-  });
+export function budgetWeekStart(date: string) {
+  return format(startOfWeek(parseISO(date), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+}
+
+export function budgetWeekDates(start: string, offset = 0) {
+  const first = addDays(parseISO(start), offset * 7);
+  return { start: format(first, 'yyyy-MM-dd'), end: format(addDays(first, 6), 'yyyy-MM-dd') };
+}
+
+export function budgetWeekCycles(start: string, end: string) {
+  const first = budgetPeriod(budgetMonth(start)).start;
+  const last = budgetPeriod(budgetMonth(end)).start;
+  return first === last ? [first] : [first, last];
 }

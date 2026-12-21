@@ -1,19 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, CircleCheck, Pencil, PiggyBank, Wallet } from 'lucide-react';
+import { ArrowRight, CircleCheck, Pencil, PiggyBank, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ErrorState } from '@/components/common/ErrorState';
 import { MoneyPeriod } from '@/components/money/MoneyPeriod';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useBudget } from '@/hooks/useBudget';
+import { useBudget, useBudgetFunds } from '@/hooks/useBudget';
 import { BUDGET_TEMPLATE_MONTH, budgetMonth, budgetPeriod, summarizeBudgetFunds } from '@/lib/budget';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { BudgetEditor } from './BudgetEditor';
+import { BudgetFundEditor } from './BudgetFundEditor';
 import { BudgetWeeks } from './BudgetWeeks';
 
 const ZERO = BigInt(0);
@@ -25,6 +26,8 @@ export function BudgetTab({ today }: { today: string | null }) {
   const month = chosen ?? (current && current < BUDGET_TEMPLATE_MONTH ? BUDGET_TEMPLATE_MONTH : current);
   const period = month ? budgetPeriod(month) : null;
   const { snapshot, save } = useBudget(period?.start ?? null);
+  const { funds: catalog, addFund } = useBudgetFunds();
+  const [addingFund, setAddingFund] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmMove, setConfirmMove] = useState(false);
   const data = snapshot.data;
@@ -32,7 +35,7 @@ export function BudgetTab({ today }: { today: string | null }) {
   if (!today || !current || !month || !period) return <Skeleton className="h-52 rounded-3xl" />;
 
   const plan = data?.plan;
-  const funds = data ? summarizeBudgetFunds(data) : [];
+  const funds = data ? summarizeBudgetFunds(data, catalog.data ?? []) : [];
   const allocated = funds.reduce((total, fund) => total + fund.allocated, ZERO);
   const spent = funds.reduce((total, fund) => total + fund.spent, ZERO);
   const difference = BigInt(plan?.actual_salary ?? plan?.expected_salary ?? 0) - allocated;
@@ -44,6 +47,7 @@ export function BudgetTab({ today }: { today: string | null }) {
   function changeMonth(next: string) {
     setChosen(next);
     setEditing(false);
+    setAddingFund(false);
     setConfirmMove(false);
   }
 
@@ -66,9 +70,10 @@ export function BudgetTab({ today }: { today: string | null }) {
         <MoneyPeriod month={month} current={current} onChange={changeMonth} groupLabel="Kỳ ngân sách" currentLabel="Kỳ này" />
       </header>
 
-      {snapshot.isError ? (
-        <ErrorState title="Không tải được ngân sách" description={snapshot.error.message} onRetry={() => void snapshot.refetch()} />
-      ) : !data ? <Skeleton className="h-56 rounded-3xl" /> : <>
+      {snapshot.isError || catalog.isError ? (
+        <ErrorState title="Không tải được ngân sách" description={(snapshot.error ?? catalog.error)?.message}
+          onRetry={() => { void snapshot.refetch(); void catalog.refetch(); }} />
+      ) : !data || !catalog.data ? <Skeleton className="h-56 rounded-3xl" /> : <>
         <section aria-label="Tổng phân bổ" className="space-y-4 rounded-[1.75rem] bg-[#18342d] bg-[radial-gradient(ellipse_at_top_right,#42604a,transparent_72%)] p-5 text-white sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -76,10 +81,16 @@ export function BudgetTab({ today }: { today: string | null }) {
               {plan ? <p className="wrap-anywhere text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatMoney(allocated)}</p>
                 : <p className="text-sm text-[#d3e9d8]">{spent > ZERO ? `Đã chi có nhãn quỹ ${formatMoney(spent)}` : 'Lập kế hoạch cho kỳ lương này.'}</p>}
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}
-              className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white">
-              <Pencil aria-hidden="true" className="size-4" /> {plan ? 'Sửa ngân sách' : 'Lập ngân sách'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setAddingFund(true)}
+                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white">
+                <Plus aria-hidden="true" className="size-4" /> Thêm quỹ
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}
+                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white">
+                <Pencil aria-hidden="true" className="size-4" /> {plan ? 'Sửa ngân sách' : 'Lập ngân sách'}
+              </Button>
+            </div>
           </div>
           {plan && (
             <dl className="grid gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-3 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:px-4">
@@ -118,7 +129,7 @@ export function BudgetTab({ today }: { today: string | null }) {
               <ul className="divide-y divide-border">
                 {[
                   { id: 'SALARY' as const, label: 'Kiểm tra số tiền lương thực nhận', amount: null },
-                  ...funds.map(({ id, checkLabel, allocated: amount }) => ({ id, label: checkLabel, amount })),
+                  ...funds.filter(({ allocated }) => allocated > ZERO).map(({ id, name, allocated: amount }) => ({ id, label: `Phân bổ cho ${name}`, amount })),
                 ].map(({ id, label, amount }) => (
                   <li key={id}>
                     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-sm">
@@ -137,7 +148,7 @@ export function BudgetTab({ today }: { today: string | null }) {
           </div>
         )}
 
-        {plan && <BudgetWeeks month={month} amount={plan.living_amount} spent={data.living_weeks} />}
+        <BudgetWeeks key={`week-${month}`} anchor={!chosen || month === current ? today : period.start} today={today} />
         {plan && closed && (livingLeft > ZERO || transfer > 0) && (
           <section aria-label="Chốt cuối kỳ" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="min-w-0">
@@ -151,7 +162,14 @@ export function BudgetTab({ today }: { today: string | null }) {
               : <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => setConfirmMove(true)}>Chuyển dư sang tiết kiệm</Button>}
           </section>
         )}
-        {editing && <BudgetEditor key={month} plan={plan ?? null} busy={save.isPending} onClose={() => setEditing(false)}
+        {addingFund && <BudgetFundEditor busy={addFund.isPending} onClose={() => setAddingFund(false)}
+          onSave={async (name) => {
+            await addFund.mutateAsync(name);
+            setAddingFund(false);
+            setEditing(true);
+            toast.success('Đã tạo quỹ. Bạn có thể phân bổ tiền cho quỹ ngay.');
+          }} />}
+        {editing && <BudgetEditor key={`editor-${month}`} plan={plan ?? null} funds={catalog.data} busy={save.isPending} onClose={() => setEditing(false)}
           onSave={async (amounts) => {
             await save.mutateAsync({ type: 'save', amounts });
             setEditing(false);

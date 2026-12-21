@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { parseMoneyAmount } from '@/lib/money';
-import { BUDGET_FUNDS, type BudgetAmounts } from '@/types/budget';
+import type { BudgetFund, BudgetAmounts } from '@/types/budget';
 
 function readAmount(value: FormDataEntryValue | null) {
   const text = String(value ?? '').trim();
@@ -15,8 +15,9 @@ function readAmount(value: FormDataEntryValue | null) {
   return amount;
 }
 
-export function BudgetEditor({ plan, busy, onSave, onClose }: {
+export function BudgetEditor({ plan, funds, busy, onSave, onClose }: {
   plan: BudgetAmounts | null;
+  funds: BudgetFund[];
   busy: boolean;
   onSave: (amounts: BudgetAmounts) => Promise<void>;
   onClose: () => void;
@@ -33,10 +34,7 @@ export function BudgetEditor({ plan, busy, onSave, onClose }: {
       await onSave({
         expected_salary: readAmount(fields.get('expected_salary')),
         actual_salary: String(actual ?? '').trim() ? readAmount(actual) : null,
-        debt_amount: readAmount(fields.get('debt_amount')),
-        living_amount: readAmount(fields.get('living_amount')),
-        reserve_amount: readAmount(fields.get('reserve_amount')),
-        savings_amount: readAmount(fields.get('savings_amount')),
+        allocations: Object.fromEntries(funds.map(({ id }) => [id, readAmount(fields.get(id))])),
       });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Không lưu được ngân sách.');
@@ -49,9 +47,9 @@ export function BudgetEditor({ plan, busy, onSave, onClose }: {
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={busy}>
           <Input name="expected_salary" label="Lương dự kiến (₫)" inputMode="numeric" maxLength={18} defaultValue={plan?.expected_salary ?? 0} required />
           <Input name="actual_salary" label="Lương thực nhận (₫)" inputMode="numeric" maxLength={18} defaultValue={plan?.actual_salary ?? ''} placeholder="Có thể để trống" />
-          {BUDGET_FUNDS.map(({ id, name, amountField }) => (
-            <Input key={id} name={amountField} label={`Quỹ ${name.toLocaleLowerCase('vi-VN')} (₫)`} inputMode="numeric"
-              maxLength={18} defaultValue={plan?.[amountField] ?? 0} required />
+          {funds.map(({ id, name }) => (
+            <Input key={id} name={id} label={`Quỹ ${name.toLocaleLowerCase('vi-VN')} (₫)`} inputMode="numeric"
+              maxLength={18} defaultValue={plan?.allocations[id] ?? 0} required />
           ))}
         </fieldset>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

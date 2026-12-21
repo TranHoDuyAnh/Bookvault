@@ -13,7 +13,7 @@ import type { SaveCategory } from './MoneyCategoryManager';
 import { formatMoney, isMoneyDate, parseMoneyAmount } from '@/lib/money';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
-import { BUDGET_FUNDS, type BudgetFund } from '@/types/budget';
+import { useBudgetFunds } from '@/hooks/useBudget';
 import type { MoneyCategory, MoneyEntry, MoneyEntryDraft, MoneyKind } from '@/types/money';
 
 export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
@@ -34,7 +34,9 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
   const [amountInput, setAmount] = useState(entry?.amount.toString() ?? '');
   const [date, setDate] = useState(entry?.entry_date ?? initialDate);
   const [note, setNote] = useState(entry?.note ?? '');
-  const [fund, setFund] = useState<BudgetFund | ''>(entry?.budget_fund ?? '');
+  const { funds } = useBudgetFunds(kind === 'EXPENSE');
+  const [fund, setFund] = useState(entry?.budget_fund ?? '');
+  const fundOptions = funds.data ?? [];
   const [categoryId, setCategoryId] = useState(entry?.category_id ?? '');
   const [newCategory, setNewCategory] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -97,9 +99,10 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
             </Button>
           </fieldset>
           {kind === 'EXPENSE' && (
-            <Select label="Quỹ ngân sách (tùy chọn)" value={fund} onChange={(event) => setFund(event.target.value as BudgetFund | '')}>
+            <Select label="Quỹ ngân sách (tùy chọn)" value={fund} onChange={(event) => setFund(event.target.value)}>
               <option value="">Không gắn quỹ</option>
-              {BUDGET_FUNDS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              {fund && !fundOptions.some(({ id }) => id === fund) && <option value={fund}>Quỹ đã gắn</option>}
+              {fundOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </Select>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

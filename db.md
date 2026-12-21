@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql), [18-personal-debt.sql](./db/18-personal-debt.sql), [19-personal-debt-installments.sql](./db/19-personal-debt-installments.sql), [20-personal-debt-timing.sql](./db/20-personal-debt-timing.sql) và [21-personal-budget.sql](./db/21-personal-budget.sql) cho màn Thu chi. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **15** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Chạy thêm [17-money-balance.sql](./db/17-money-balance.sql), [18-personal-debt.sql](./db/18-personal-debt.sql), [19-personal-debt-installments.sql](./db/19-personal-debt-installments.sql), [20-personal-debt-timing.sql](./db/20-personal-debt-timing.sql), [21-personal-budget.sql](./db/21-personal-budget.sql) và [22-budget-funds-and-weeks.sql](./db/22-budget-funds-and-weeks.sql) cho màn Thu chi. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -51,3 +51,6 @@ Chạy [20-personal-debt-timing.sql](./db/20-personal-debt-timing.sql) để lư
 ## Tab Ngân sách
 
 Chạy [21-personal-budget.sql](./db/21-personal-budget.sql) sau [Thu chi](./db/12-money.md) để bật tab Ngân sách. Các giao dịch cũ giữ quỹ trống. Mẫu tháng 01–03/2027 hiện sẵn và dữ liệu theo từng người dùng được lưu khi sửa kế hoạch hoặc cập nhật checklist. Nhãn quỹ và ngày giao dịch quyết định khoản chi được tính vào quỹ và kỳ lương nào.
+
+
+Chạy [22-budget-funds-and-weeks.sql](./db/22-budget-funds-and-weeks.sql) sau bước 21. SQL tạo bốn quỹ mẫu, chuyển phân bổ và giữ nhãn của các giao dịch đã có. Quỹ mới và phân bổ theo kỳ lưu theo người dùng. Mẫu tuần mở thứ Hai với 880.000 ₫ Sinh hoạt và 100.000 ₫ Dự phòng. Khi xem tuần lần đầu, app bổ sung danh mục chi còn thiếu để ghép với sáu hạng mục của mẫu.

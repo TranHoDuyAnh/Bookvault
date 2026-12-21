@@ -1,5 +1,3 @@
-import type { BudgetFund } from './budget.ts';
-
 export type MoneyKind = 'INCOME' | 'EXPENSE';
 
 export interface MoneyCategory {
@@ -18,7 +16,7 @@ export interface MoneyEntry {
   category_id: string;
   entry_date: string;
   note: string | null;
-  budget_fund?: BudgetFund | null;
+  budget_fund?: string | null;
 }
 
 export type MoneyEntryDraft = Omit<MoneyEntry, 'id'>;

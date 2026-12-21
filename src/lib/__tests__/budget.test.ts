@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { budgetMonth, budgetPeriod, budgetWeeks, summarizeBudgetFunds } from '../budget.ts';
+import { budgetMonth, budgetPeriod, budgetWeekCycles, budgetWeekDates, budgetWeekStart, summarizeBudgetFunds } from '../budget.ts';
 
 test('uses the fifth through the fourth, including year boundaries', () => {
   assert.equal(budgetMonth('2027-01-04'), '2026-12');
@@ -8,26 +8,28 @@ test('uses the fifth through the fourth, including year boundaries', () => {
   assert.deepEqual(budgetPeriod('2027-01'), { start: '2027-01-05', end: '2027-02-04' });
 });
 
-test('sets aside five shares and clips the fifth week to the days left in each period', () => {
-  const january = budgetWeeks('2027-01', 4_400_000, ['120000']);
-  assert.equal(january[0].spent, BigInt(120000));
-  assert.equal(january[0].limit, 880000);
-  assert.deepEqual(january[4], { number: 5, start: '2027-02-02', end: '2027-02-04', limit: 880000, spent: BigInt(0) });
-  const february = budgetWeeks('2027-02', 4_400_001, []);
-  assert.equal(february[4].start, null);
-  assert.equal(february.reduce((sum, week) => sum + week.limit, 0), 4_400_001);
+test('a Monday to Sunday week can include two salary periods around the fifth', () => {
+  assert.equal(budgetWeekStart('2027-02-05'), '2027-02-01');
+  assert.deepEqual(budgetWeekDates('2027-02-01'), { start: '2027-02-01', end: '2027-02-07' });
+  assert.deepEqual(budgetWeekCycles('2027-02-01', '2027-02-07'), ['2027-01-05', '2027-02-05']);
+  assert.deepEqual(budgetWeekDates('2027-02-01', -1), { start: '2027-01-25', end: '2027-01-31' });
 });
 
-test('keeps negative balances visible and reallocates closed-cycle savings within the plan', () => {
+test('uses custom funds from the catalog and moves closed-cycle surplus within the plan', () => {
   const funds = summarizeBudgetFunds({
     plan: {
-      expected_salary: 7400000, actual_salary: null, debt_amount: 2258154, living_amount: 4400000,
-      reserve_amount: 500000, savings_amount: 241846, checked: [], savings_transfer: 880000,
+      expected_salary: 7400000, actual_salary: null,
+      allocations: { DEBT: 2258154, LIVING: 4400000, RESERVE: 500000, SAVINGS: 191846, custom: 50000 },
+      checked: [], savings_transfer: 880000,
     },
-    spent: { LIVING: '3620000' }, living_weeks: [],
-  });
+    spent: { LIVING: '3620000', custom: '31000' },
+  }, [
+    { id: 'DEBT', name: 'Trả nợ' }, { id: 'LIVING', name: 'Sinh hoạt' }, { id: 'RESERVE', name: 'Dự phòng' },
+    { id: 'SAVINGS', name: 'Tiết kiệm' }, { id: 'custom', name: 'Du lịch' },
+  ]);
+
   assert.deepEqual(funds.map(({ remaining }) => remaining), [
-    BigInt(2258154), BigInt(-100000), BigInt(500000), BigInt(1121846),
+    BigInt(2258154), BigInt(-100000), BigInt(500000), BigInt(1071846), BigInt(19000),
   ]);
   assert.equal(funds.reduce((sum, fund) => sum + fund.adjusted, BigInt(0)), BigInt(7400000));
 });
