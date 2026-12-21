@@ -8,16 +8,19 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { usePersonalDebt } from '@/hooks/usePersonalDebt';
+import { getCardPaymentWindow } from '@/lib/debtFundingPlan';
 import { getDebtInstallments } from '@/lib/debtInstallments';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import type { PersonalDebt, PersonalDebtAction } from '@/services/personalDebt';
 import { DebtFundingPlan } from './DebtFundingPlan';
+import { DebtTimingForm } from './DebtTimingForm';
 import { PersonalDebtForm, type DebtEditor } from './PersonalDebtForm';
 
 export function PersonalDebtTab({ today }: { today: string | null }) {
-  const { snapshot, save } = usePersonalDebt();
+  const { snapshot, save, timing, saveTiming } = usePersonalDebt();
+  const [editingTiming, setEditingTiming] = useState(false);
   const [editor, setEditor] = useState<DebtEditor | null>(null);
   const [removing, setRemoving] = useState<PersonalDebt | null>(null);
 
@@ -67,7 +70,11 @@ export function PersonalDebtTab({ today }: { today: string | null }) {
         </div>
       </section>
 
-      {total > zero && <DebtFundingPlan debts={debts} fund={fund} today={today} />}
+      {timing.isError ? (
+        <ErrorState title="Không tải được lịch sao kê và lương" description={timing.error.message} onRetry={() => void timing.refetch()} />
+      ) : timing.data ? (
+        <DebtFundingPlan debts={debts} fund={fund} today={today} timing={timing.data} onEdit={() => setEditingTiming(true)} />
+      ) : <Skeleton className="h-36 rounded-3xl" />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,1fr)]">
         <section aria-labelledby="personal-debt-title" className="min-w-0 space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
@@ -159,7 +166,15 @@ export function PersonalDebtTab({ today }: { today: string | null }) {
         </section>
       </div>
 
-      {editor && <PersonalDebtForm editor={editor} fund={fund} today={today} busy={save.isPending} onClose={() => setEditor(null)} onSave={saveEditor} />}
+      {editingTiming && timing.data && <DebtTimingForm timing={timing.data} busy={saveTiming.isPending} onClose={() => setEditingTiming(false)}
+        onSave={async (value) => {
+          await saveTiming.mutateAsync(value);
+          setEditingTiming(false);
+          toast.success('Đã lưu lịch sao kê và nhận lương.');
+        }} />}
+      {editor && <PersonalDebtForm editor={editor} fund={fund} today={today}
+        cardDueOn={timing.data && getCardPaymentWindow(today, timing.data).closesOn}
+        busy={save.isPending} onClose={() => setEditor(null)} onSave={saveEditor} />}
       {removing && <ConfirmDialog isOpen title="Xóa khoản nợ?" description={removing.name} confirmText="Xóa khoản nợ"
         isDestructive isLoading={save.isPending} onClose={() => setRemoving(null)}
         onConfirm={async () => {

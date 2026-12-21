@@ -14,16 +14,18 @@ export type DebtEditor =
   | { type: 'fund'; id: string; kind: 'FUND_IN' | 'FUND_OUT' }
   | { type: 'payment'; id: string; debt: PersonalDebt };
 
-export function PersonalDebtForm({ editor, fund, today, busy, onClose, onSave }: {
+export function PersonalDebtForm({ editor, fund, today, cardDueOn, busy, onClose, onSave }: {
   editor: DebtEditor;
   fund: bigint;
   today: string;
+  cardDueOn?: string;
   busy: boolean;
   onClose: () => void;
   onSave: (action: PersonalDebtAction) => Promise<void>;
 }) {
   const [error, setError] = useState('');
   const debt = editor.type === 'fund' ? undefined : editor.debt;
+  const [dateValue, setDateValue] = useState(editor.type === 'debt' ? debt?.due_on ?? '' : today);
   const [installments, setInstallments] = useState(String(debt?.installment_count ?? 1));
   const multiple = Number(installments) > 1;
   const nextInstallment = editor.type === 'payment' && (editor.debt.installment_count ?? 1) > 1
@@ -103,8 +105,13 @@ export function PersonalDebtForm({ editor, fund, today, busy, onClose, onSave }:
               step={1} value={installments} onChange={(event) => setInstallments(event.target.value)} required />}
             <Input name="date" type="date" label={editor.type !== 'debt' ? 'Ngày ghi' : multiple ? 'Ngày đến hạn kỳ đầu' : 'Ngày đến hạn (tùy chọn)'}
               min="1900-01-01" max={editor.type === 'debt' ? '9999-12-31' : today}
-              defaultValue={editor.type === 'debt' ? debt?.due_on ?? '' : today} required={editor.type !== 'debt' || multiple} />
+              value={dateValue} onChange={(event) => setDateValue(event.target.value)} required={editor.type !== 'debt' || multiple} />
           </div>
+          {editor.type === 'debt' && cardDueOn && cardDueOn !== dateValue && (
+            <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => setDateValue(cardDueOn)}>
+              Dùng hạn kỳ sao kê {calendarDateLabel(cardDueOn)}
+            </Button>
+          )}
           {editor.type === 'debt' && multiple && <p className="text-xs text-text-muted">
             Số tiền chia đều theo kỳ. Tháng ngắn hơn sẽ dùng ngày cuối tháng.
           </p>}

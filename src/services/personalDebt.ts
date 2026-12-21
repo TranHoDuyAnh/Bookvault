@@ -1,3 +1,4 @@
+import { DEFAULT_DEBT_TIMING, type DebtTiming } from '@/lib/debtFundingPlan';
 import { createClient } from '@/lib/supabase/client';
 
 export interface PersonalDebt {
@@ -72,4 +73,21 @@ export async function savePersonalDebt(action: PersonalDebtAction) {
       p_debt_id: action.debtId, p_from_fund: action.fromFund,
     });
   if (error) throw personalDebtError(error);
+}
+
+export async function getPersonalDebtTiming(userId: string): Promise<DebtTiming> {
+  const { data, error } = await createClient().from('personal_debt_timing')
+    .select('statement_day,card_due_day,payday').eq('user_id', userId).maybeSingle();
+  if (error && !missingTimingTable(error)) throw new Error(error.message);
+  return (data as DebtTiming | null) ?? DEFAULT_DEBT_TIMING;
+}
+
+export async function savePersonalDebtTiming(userId: string, timing: DebtTiming) {
+  const { error } = await createClient().from('personal_debt_timing').upsert({ user_id: userId, ...timing } as never);
+  if (error && missingTimingTable(error)) throw new Error('Chạy db/20-personal-debt-timing.sql trên Supabase để lưu lịch riêng.');
+  if (error) throw new Error(error.message);
+}
+
+function missingTimingTable(error: { code?: string }) {
+  return error.code === 'PGRST205' || error.code === '42P01';
 }
