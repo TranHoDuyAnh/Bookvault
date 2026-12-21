@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
-import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekSnapshot } from '@/types/budget';
+import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekLimits, BudgetWeekSnapshot } from '@/types/budget';
 
 export type BudgetAction =
   | { type: 'save'; amounts: BudgetAmounts }
@@ -50,7 +50,21 @@ export async function addBudgetFund(name: string) {
 }
 
 export async function getBudgetWeek(start: string): Promise<BudgetWeekSnapshot> {
-  const { data, error } = await createClient().rpc('personal_budget_week', { p_start: start });
-  if (error) throw budgetError(error);
+  const { data, error } = await createClient().rpc('personal_budget_week_snapshot', { p_start: start });
+  if (error) throw budgetWeekError(error);
   return data as BudgetWeekSnapshot;
+}
+
+export async function saveBudgetWeek(start: string, { revision, limits, reserve }: BudgetWeekLimits) {
+  const { error } = await createClient().rpc('personal_budget_week_save', {
+    p_start: start, p_limits: limits, p_reserve: reserve, p_revision: revision,
+  });
+  if (error) throw budgetWeekError(error);
+}
+
+function budgetWeekError(error: { code?: string; message: string }) {
+  if (error.code === 'PGRST202' || error.code === '42883') {
+    return new Error('Chạy db/23-editable-budget-weeks.sql sau bước 22 trên Supabase để tùy chỉnh ngân sách tuần.');
+  }
+  return new Error(error.message);
 }

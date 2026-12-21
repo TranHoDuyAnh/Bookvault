@@ -2,8 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/hooks/useUser';
-import { getMoneyCategories } from '@/services/money';
-import { addBudgetFund, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, saveBudgetAction, type BudgetAction } from '@/services/budget';
+import { addBudgetFund, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, saveBudgetAction, saveBudgetWeek, type BudgetAction } from '@/services/budget';
+import type { BudgetWeekLimits } from '@/types/budget';
 
 export function useBudget(start: string | null) {
   const { user } = useUser();
@@ -41,19 +41,16 @@ export function useBudgetFunds(enabled = true) {
 export function useBudgetWeek(start: string) {
   const { user } = useUser();
   const client = useQueryClient();
-
-  return useQuery({
-    queryKey: ['personal-budget', user?.id, 'week', start],
-    queryFn: async () => {
-      if (!user) throw new Error('Bạn cần đăng nhập.');
-      const categoriesKey = ['money-categories', user.id];
-      // Reuse the ledger's category initialization before adding the weekly categories in SQL.
-      await client.ensureQueryData({ queryKey: categoriesKey, queryFn: () => getMoneyCategories(user.id) });
-      const week = await getBudgetWeek(start);
-      if (week.categories_changed) void client.invalidateQueries({ queryKey: categoriesKey });
-      return week;
-    },
+  const queryKey = ['personal-budget', user?.id, 'week', start];
+  const week = useQuery({
+    queryKey,
+    queryFn: () => getBudgetWeek(start),
     enabled: !!user,
     retry: false,
   });
+  const save = useMutation({
+    mutationFn: (limits: BudgetWeekLimits) => saveBudgetWeek(start, limits),
+    onSettled: () => client.invalidateQueries({ queryKey }),
+  });
+  return { week, save };
 }

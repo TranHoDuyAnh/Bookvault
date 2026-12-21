@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -10,6 +10,7 @@ import { budgetWeekCycles, budgetWeekDates, budgetWeekStart } from '@/lib/budget
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
+import { BudgetWeekEditor } from './BudgetWeekEditor';
 
 const zero = BigInt(0);
 const daysPerWeek = BigInt(7);
@@ -21,17 +22,17 @@ function dailyAverage(amount: bigint) {
 export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }) {
   const current = budgetWeekStart(today);
   const [chosenWeek, setChosenWeek] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const { start, end } = budgetWeekDates(chosenWeek ?? budgetWeekStart(anchor));
-  const week = useBudgetWeek(start);
+  const dates = `${calendarDateLabel(start)} – ${calendarDateLabel(end)}`;
+  const { week, save } = useBudgetWeek(start);
   const items = week.data?.items ?? [];
-  const food = items.find(({ id }) => id === 'FOOD');
-  const reserve = items.find(({ id }) => id === 'RESERVE');
-  const livingItems = items.filter(({ id }) => id !== 'RESERVE');
+  const food = items.find(({ is_meals }) => is_meals);
   const unmatched = BigInt(week.data?.unassigned ?? '0');
-  const livingSpent = livingItems.reduce((total, item) => total + BigInt(item.spent), unmatched);
-  const livingLimit = livingItems.reduce((total, item) => total + BigInt(item.limit), zero);
-  const reserveSpent = BigInt(reserve?.spent ?? '0');
-  const reserveLimit = BigInt(reserve?.limit ?? 0);
+  const livingSpent = items.reduce((total, item) => total + BigInt(item.spent), unmatched);
+  const livingLimit = items.reduce((total, item) => total + BigInt(item.limit), zero);
+  const reserveSpent = BigInt(week.data?.reserve_spent ?? '0');
+  const reserveLimit = BigInt(week.data?.reserve_limit ?? 0);
   const cycles = budgetWeekCycles(start, end);
 
   return (
@@ -41,7 +42,7 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
           <h3 id="budget-week-title" className="flex items-center gap-2 text-base font-bold">
             <CalendarDays aria-hidden="true" className="size-4 text-info" /> Ngân sách tuần
           </h3>
-          <p className="text-xs text-text-muted">{calendarDateLabel(start)} – {calendarDateLabel(end)}</p>
+          <p className="text-xs text-text-muted">{dates}</p>
         </div>
         <div role="group" aria-label="Chọn tuần ngân sách" className="flex items-center gap-1">
           <Button type="button" size="icon" variant="ghost" aria-label="Tuần trước"
@@ -61,9 +62,14 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
             <WeekTotal label="Sinh hoạt" spent={livingSpent} limit={livingLimit} />
             <WeekTotal label="Dự phòng" spent={reserveSpent} limit={reserveLimit} />
           </dl>
-          <p className="text-xs text-text-muted">Tổng hạn mức tuần {formatMoney(livingLimit + reserveLimit)} · Mở tuần vào thứ Hai</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-text-muted">Tổng hạn mức tuần {formatMoney(livingLimit + reserveLimit)} · {week.data.revision ? 'Hạn mức riêng' : 'Mẫu tuần thứ Hai'}</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" className="size-4" /> Sửa ngân sách tuần
+            </Button>
+          </div>
           <ul className="divide-y divide-border">
-            {livingItems.map((item) => {
+            {items.map((item) => {
               const remaining = BigInt(item.limit) - BigInt(item.spent);
               return (
                 <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
@@ -71,6 +77,7 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
                   <span className={cn('wrap-anywhere text-right tabular-nums', remaining < zero ? 'text-warning' : 'text-text-secondary')}>
                     {remaining < zero ? 'Vượt ' : 'Còn '}{formatMoney(remaining < zero ? -remaining : remaining)} / {formatMoney(item.limit)}
                   </span>
+                  {!item.available && <p className="w-full text-xs text-destructive">Danh mục chưa có hoặc đã lưu trữ trong Thu chi.</p>}
                 </li>
               );
             })}
@@ -81,7 +88,7 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
             )}
           </ul>
           <p className="text-xs text-text-muted">
-            Trung bình mỗi ngày · Ăn uống {dailyAverage(BigInt(food?.limit ?? 0))} · Sinh hoạt {dailyAverage(livingLimit)} · Cả dự phòng {dailyAverage(livingLimit + reserveLimit)}
+            Trung bình mỗi ngày · {food && `${food.name} ${dailyAverage(BigInt(food.limit))} · `}Sinh hoạt {dailyAverage(livingLimit)} · Cả dự phòng {dailyAverage(livingLimit + reserveLimit)}
           </p>
           {week.data.other_funds.length > 0 && (
             <div className="space-y-2 rounded-xl bg-background p-3">
@@ -104,6 +111,11 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
               })}
             </div>
           )}
+          {editing && <BudgetWeekEditor key={start} dates={dates} snapshot={week.data} busy={save.isPending}
+            onClose={() => setEditing(false)} onSave={async (limits) => {
+              await save.mutateAsync(limits);
+              setEditing(false);
+            }} />}
         </>
       )}
     </section>

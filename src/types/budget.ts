@@ -22,14 +22,26 @@ export interface BudgetSnapshot {
 export interface BudgetWeekItem {
   id: string;
   name: string;
+  category_id: string | null;
+  available: boolean;
+  is_meals: boolean;
   limit: number;
   spent: string;
 }
 
 export interface BudgetWeekSnapshot {
+  revision: string | null;
+  categories: { id: string; name: string }[];
   items: BudgetWeekItem[];
+  reserve_limit: number | null;
+  reserve_spent: string;
   unassigned: string;
   cycles: Partial<Record<string, { living: string; reserve: string }>>;
   other_funds: (BudgetFund & { spent: string })[];
-  categories_changed: boolean;
+}
+
+export interface BudgetWeekLimits {
+  revision: string | null;
+  limits: Record<string, number>;
+  reserve: number | null;
 }
