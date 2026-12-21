@@ -3,6 +3,7 @@ import { AppToaster } from "@/components/ui/AppToaster";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { themeBootstrap } from "@/lib/appearance";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -36,20 +37,6 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
-const themeScript = `
-  (function() {
-    try {
-      var saved = localStorage.getItem('homebase-theme');
-      var isDark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    } catch(e) {}
-  })();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -58,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`h-full antialiased ${beVietnamPro.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <QueryProvider>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { hexToHsv, isMoneyDate, moneyIconInk, moneyMonth, parseMoneyAmount, hsvToHex, summarizeMoney } from '../money.ts';
+import { hexToHsv, hsvToHex } from '../color.ts';
+import { isMoneyDate, moneyIconInk, moneyMonth, parseMoneyAmount, summarizeMoney } from '../money.ts';
 import type { MoneyEntry } from '../../types/money.ts';
 
 describe('personal ledger amounts and dates', () => {

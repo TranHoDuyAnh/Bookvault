@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { CategoryIcon, MONEY_ICONS } from './CategoryIcon';
-import { hexToHsv, hsvToHex, MONEY_KINDS } from '@/lib/money';
-import { MoneyColorPicker } from './MoneyColorPicker';
+import { ColorPicker } from '@/components/ui/ColorPicker';
+import { hexToHsv, hsvToHex } from '@/lib/color';
+import { MONEY_KINDS } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { MoneyCategory, MoneyCategoryDraft, MoneyKind } from '@/types/money';
 
@@ -51,7 +52,7 @@ export function MoneyCategoryEditor({ category, initialKind, lockedKind, busy, o
             <KindToggle value={kind} onChange={setKind} />
           </fieldset>
         )}
-        <MoneyColorPicker value={pickerColor} onChange={setPickerColor} />
+        <ColorPicker label="Màu danh mục" value={pickerColor} onChange={setPickerColor} />
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Biểu tượng</legend>
           <div className="grid max-h-52 grid-cols-6 gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-border bg-background p-1.5 sm:grid-cols-8">

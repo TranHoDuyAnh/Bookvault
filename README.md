@@ -15,7 +15,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
 | Thu chi | `/app/money` | Ghi giao dịch bằng VND, xem số dư và theo dõi khoản nợ cùng quỹ trả nợ ở tab riêng. |
 | Muốn mua | `/app/wishlist` | Lưu món, theo dõi giá và tiền để dành, xem trước tác động của việc mua lên dòng tiền và mục tiêu thoát nợ. |
-| Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn giao diện sáng/tối/theo hệ thống, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
+| Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn chủ đề hoặc chỉnh màu nền và màu nhấn, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
 
 Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`.
 
@@ -40,6 +40,10 @@ Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một qu�
 Tab **Ngân sách** dùng kỳ lương từ ngày 5 đến hết ngày 4 tháng sau. Mẫu 01–03/2027 chia 7.400.000 ₫ vào bốn quỹ Trả nợ, Sinh hoạt, Dự phòng và Tiết kiệm. Chọn **Thêm quỹ** để lưu một quỹ mới và dùng quỹ đó trong form ghi chi. Mẫu tuần mở thứ Hai với 880.000 ₫ Sinh hoạt và 100.000 ₫ Dự phòng. Chọn **Sửa ngân sách tuần** để thêm, sửa hoặc xóa hạn mức của tuần đang xem. Hạng mục Sinh hoạt dùng danh mục chi đang hoạt động trong Thu chi. Khoản chi có nhãn cập nhật quỹ theo ngày giao dịch, kể cả tuần có ngày 5 nằm giữa. [Thiết lập Supabase](./db.md#tab-ngân-sách)
 
 Dùng công tắc **Hiển thị ngân sách tuần** để bật hoặc tắt toàn bộ phần theo tuần. Tùy chọn lưu theo tài khoản. Hạn mức đã lưu vẫn có khi bật lại. Xóa quỹ sẽ gỡ quỹ khỏi ngân sách đang dùng và nhãn khi ghi chi mới. Mục **Quỹ đã xóa** giữ lịch sử và có nút khôi phục.
+
+### Giao diện
+
+Trong **Cài đặt → Giao diện**, chọn chế độ Sáng, Tối hoặc Hệ thống rồi chọn chủ đề màu. Có thể chỉnh màu nền và màu nhấn bằng bảng màu, mã HEX hoặc RGB. Màu tùy chỉnh lưu riêng cho chế độ Sáng và Tối trong trình duyệt.
 
 ## Cài đặt và chạy cục bộ
 

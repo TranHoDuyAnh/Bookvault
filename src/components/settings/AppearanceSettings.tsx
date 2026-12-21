@@ -7,6 +7,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/utils';
+import { ThemePaletteSettings } from './ThemePaletteSettings';
 
 const MODES = [
   { id: 'system', label: 'Hệ thống', icon: Laptop, preview: 'bg-[linear-gradient(115deg,#f4f6fa_50%,#1c2534_50%)]' },
@@ -40,6 +41,7 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
+        <ThemePaletteSettings />
       </section>
 
       <section id="navigation" aria-labelledby="navigation-title" className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">

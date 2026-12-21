@@ -1,20 +1,21 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
-
-export type Theme = 'light' | 'dark' | 'system';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { applyAppearance, COLORS_STORAGE_KEY, resolveAppearance, THEME_PRESETS, THEME_STORAGE_KEY, type AppearanceSettings, type Theme } from '@/lib/appearance';
 
 interface ThemeContextType {
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  appearance: ReturnType<typeof resolveAppearance>;
+  setAppearance: (settings: AppearanceSettings) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const STORAGE_KEY = 'homebase-theme';
 const THEME_EVENT = 'homebase-theme-change';
+let temporaryColors: string | undefined;
 
 function subscribeTheme(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -27,7 +28,7 @@ function subscribeTheme(callback: () => void) {
 
 function getThemeSnapshot(): Theme {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark' || saved === 'system') {
       return saved;
     }
@@ -35,6 +36,15 @@ function getThemeSnapshot(): Theme {
     // localStorage may be disabled
   }
   return 'system';
+}
+
+function getColorsSnapshot() {
+  if (temporaryColors !== undefined) return temporaryColors;
+  try { return localStorage.getItem(COLORS_STORAGE_KEY) ?? ''; } catch { return ''; }
+}
+
+function getColorsServerSnapshot() {
+  return '';
 }
 
 function getThemeServerSnapshot(): Theme {
@@ -57,6 +67,7 @@ function getSystemDarkServerSnapshot(): boolean {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
+  const colors = useSyncExternalStore(subscribeTheme, getColorsSnapshot, getColorsServerSnapshot);
   const systemIsDark = useSyncExternalStore(
     subscribeSystemDark,
     getSystemDarkSnapshot,
@@ -65,19 +76,28 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const resolvedTheme: 'light' | 'dark' =
     theme === 'system' ? (systemIsDark ? 'dark' : 'light') : theme;
+  const appearance = useMemo(() => resolveAppearance(colors, resolvedTheme, THEME_PRESETS), [colors, resolvedTheme]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', resolvedTheme === 'dark');
-    const background = getComputedStyle(root).getPropertyValue('--background').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', background));
-  }, [resolvedTheme]);
+    applyAppearance(document.documentElement, resolvedTheme, appearance);
+  }, [resolvedTheme, appearance]);
 
   const setTheme = useCallback((newTheme: Theme) => {
     try {
-      localStorage.setItem(STORAGE_KEY, newTheme);
+      localStorage.setItem(THEME_STORAGE_KEY, newTheme);
     } catch {
       // Ignore storage errors
+    }
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
+
+  const setAppearance = useCallback((settings: AppearanceSettings) => {
+    const saved = JSON.stringify(settings);
+    try {
+      localStorage.setItem(COLORS_STORAGE_KEY, saved);
+      temporaryColors = undefined;
+    } catch {
+      temporaryColors = saved;
     }
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
@@ -87,7 +107,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [resolvedTheme, setTheme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme, appearance, setAppearance }}>
       {children}
     </ThemeContext.Provider>
   );

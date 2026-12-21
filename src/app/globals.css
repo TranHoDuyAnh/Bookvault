@@ -144,6 +144,43 @@
   --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.5);
 }
 
+:root[data-theme-background] {
+  --background: var(--theme-background);
+  --card: color-mix(in srgb, var(--background) 48%, white);
+  --sidebar: color-mix(in srgb, var(--background) 96%, #182236);
+  --popover: var(--card);
+  --secondary: color-mix(in srgb, var(--background) 95%, #182236);
+  --muted: var(--secondary);
+  --border: color-mix(in srgb, var(--background) 85%, #526078);
+  --input: color-mix(in srgb, var(--background) 70%, #526078);
+}
+
+:root.dark[data-theme-background] {
+  --card: color-mix(in srgb, var(--background) 89%, #9cabca);
+  --sidebar: color-mix(in srgb, var(--background) 95%, #9cabca);
+  --popover: color-mix(in srgb, var(--background) 82%, #9cabca);
+  --secondary: color-mix(in srgb, var(--background) 80%, #9cabca);
+  --border: color-mix(in srgb, var(--background) 70%, #9cabca);
+  --input: color-mix(in srgb, var(--background) 48%, #9cabca);
+  --field: color-mix(in srgb, var(--background) 97%, #9cabca);
+}
+
+:root[data-theme-accent] {
+  --primary: var(--theme-accent);
+  --primary-hover: color-mix(in srgb, var(--primary) 82%, black);
+  --accent: color-mix(in srgb, var(--primary) 8%, transparent);
+  --accent-foreground: var(--primary-hover);
+  --ring: var(--primary);
+  --info: var(--primary);
+  --info-subtle: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+:root.dark[data-theme-accent] {
+  --primary-hover: color-mix(in srgb, var(--primary) 78%, white);
+  --accent: color-mix(in srgb, var(--primary) 17%, transparent);
+  --info-subtle: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

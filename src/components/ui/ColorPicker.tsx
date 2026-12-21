@@ -2,7 +2,7 @@
 
 import { useId, type KeyboardEvent, type PointerEvent } from 'react';
 import { Check } from 'lucide-react';
-import { hexToHsv, hsvToHex, type HsvColor } from '@/lib/money';
+import { hexToHsv, hsvToHex, type HsvColor } from '@/lib/color';
 import { cn } from '@/lib/utils';
 
 const SWATCHES = [
@@ -13,7 +13,7 @@ const SWATCHES = [
 
 const clampPercent = (value: number) => Math.max(0, Math.min(100, value));
 
-export function MoneyColorPicker({ value, onChange }: { value: HsvColor; onChange: (next: HsvColor) => void }) {
+export function ColorPicker({ label, value, onChange }: { label: string; value: HsvColor; onChange: (next: HsvColor) => void }) {
   const helpId = useId();
   const color = hsvToHex(value);
   const hueColor = hsvToHex({ hue: value.hue, saturation: 100, brightness: 100 });
@@ -45,7 +45,7 @@ export function MoneyColorPicker({ value, onChange }: { value: HsvColor; onChang
 
   return (
     <fieldset className="min-w-0 space-y-2">
-      <legend className="mb-2 text-sm font-semibold">Màu danh mục</legend>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
       <p id={helpId} className="sr-only">Dùng phím trái và phải để chỉnh độ đậm, phím lên và xuống để chỉnh độ sáng.</p>
       <div
         role="slider"
