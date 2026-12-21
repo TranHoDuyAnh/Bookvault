@@ -34,7 +34,11 @@ export function BudgetEditor({ plan, funds, busy, onSave, onClose }: {
       await onSave({
         expected_salary: readAmount(fields.get('expected_salary')),
         actual_salary: String(actual ?? '').trim() ? readAmount(actual) : null,
-        allocations: Object.fromEntries(funds.map(({ id }) => [id, readAmount(fields.get(id))])),
+        allocations: Object.fromEntries(funds.flatMap(({ id, archived_at }) => {
+          const previous = plan?.allocations[id];
+          if (archived_at) return previous === undefined ? [] : [[id, previous]];
+          return [[id, readAmount(fields.get(id))]];
+        })),
       });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Không lưu được ngân sách.');
@@ -47,7 +51,7 @@ export function BudgetEditor({ plan, funds, busy, onSave, onClose }: {
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={busy}>
           <Input name="expected_salary" label="Lương dự kiến (₫)" inputMode="numeric" maxLength={18} defaultValue={plan?.expected_salary ?? 0} required />
           <Input name="actual_salary" label="Lương thực nhận (₫)" inputMode="numeric" maxLength={18} defaultValue={plan?.actual_salary ?? ''} placeholder="Có thể để trống" />
-          {funds.map(({ id, name }) => (
+          {funds.filter(({ archived_at }) => !archived_at).map(({ id, name }) => (
             <Input key={id} name={id} label={`Quỹ ${name.toLocaleLowerCase('vi-VN')} (₫)`} inputMode="numeric"
               maxLength={18} defaultValue={plan?.allocations[id] ?? 0} required />
           ))}

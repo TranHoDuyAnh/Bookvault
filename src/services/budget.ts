@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
-import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekLimits, BudgetWeekSnapshot } from '@/types/budget';
+import type { BudgetAmounts, BudgetFund, BudgetSnapshot, BudgetWeekLimits, BudgetWeekView } from '@/types/budget';
 
 export type BudgetAction =
   | { type: 'save'; amounts: BudgetAmounts }
@@ -49,10 +49,20 @@ export async function addBudgetFund(name: string) {
   if (error) throw budgetError(error);
 }
 
-export async function getBudgetWeek(start: string): Promise<BudgetWeekSnapshot> {
-  const { data, error } = await createClient().rpc('personal_budget_week_snapshot', { p_start: start });
-  if (error) throw budgetWeekError(error);
-  return data as BudgetWeekSnapshot;
+export async function archiveBudgetFund(id: string, archived: boolean) {
+  const { error } = await createClient().rpc('personal_budget_fund_archive', { p_fund: id, p_archived: archived });
+  if (error) throw visibilityError(error);
+}
+
+export async function getBudgetWeek(start: string): Promise<BudgetWeekView> {
+  const { data, error } = await createClient().rpc('personal_budget_week_view', { p_start: start });
+  if (error) throw visibilityError(error);
+  return data as BudgetWeekView;
+}
+
+export async function hideBudgetWeek(start: string, hidden: boolean) {
+  const { error } = await createClient().rpc('personal_budget_week_hide', { p_start: start, p_hidden: hidden });
+  if (error) throw visibilityError(error);
 }
 
 export async function saveBudgetWeek(start: string, { revision, limits, reserve }: BudgetWeekLimits) {
@@ -65,6 +75,13 @@ export async function saveBudgetWeek(start: string, { revision, limits, reserve 
 function budgetWeekError(error: { code?: string; message: string }) {
   if (error.code === 'PGRST202' || error.code === '42883') {
     return new Error('Chạy db/23-editable-budget-weeks.sql sau bước 22 trên Supabase để tùy chỉnh ngân sách tuần.');
+  }
+  return new Error(error.message);
+}
+
+function visibilityError(error: { code?: string; message: string }) {
+  if (error.code === 'PGRST202' || error.code === '42883') {
+    return new Error('Chạy db/24-hide-budget-weeks-and-delete-funds.sql sau bước 23 trên Supabase.');
   }
   return new Error(error.message);
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff, Pencil } from 'lucide-react';
+import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -19,21 +20,32 @@ function dailyAverage(amount: bigint) {
   return formatMoney((amount + daysPerWeek / BigInt(2)) / daysPerWeek);
 }
 
-export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }) {
+export function BudgetWeeks({ anchor, today, archivedFundIds }: { anchor: string; today: string; archivedFundIds: string[] }) {
   const current = budgetWeekStart(today);
   const [chosenWeek, setChosenWeek] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const { start, end } = budgetWeekDates(chosenWeek ?? budgetWeekStart(anchor));
   const dates = `${calendarDateLabel(start)} – ${calendarDateLabel(end)}`;
-  const { week, save } = useBudgetWeek(start);
-  const items = week.data?.items ?? [];
+  const { week, save, hide } = useBudgetWeek(start);
+  const hidden = week.data?.hidden;
+  const details = week.data?.hidden === false ? week.data : undefined;
+  const items = details?.items ?? [];
   const food = items.find(({ is_meals }) => is_meals);
-  const unmatched = BigInt(week.data?.unassigned ?? '0');
+  const unmatched = BigInt(details?.unassigned ?? '0');
   const livingSpent = items.reduce((total, item) => total + BigInt(item.spent), unmatched);
   const livingLimit = items.reduce((total, item) => total + BigInt(item.limit), zero);
-  const reserveSpent = BigInt(week.data?.reserve_spent ?? '0');
-  const reserveLimit = BigInt(week.data?.reserve_limit ?? 0);
+  const reserveSpent = BigInt(details?.reserve_spent ?? '0');
+  const reserveLimit = BigInt(details?.reserve_limit ?? 0);
   const cycles = budgetWeekCycles(start, end);
+  const otherFunds = details?.other_funds.filter(({ id }) => !archivedFundIds.includes(id)) ?? [];
+
+  async function changeVisibility(next: boolean) {
+    try {
+      await hide.mutateAsync(next);
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : 'Không cập nhật được tuần.');
+    }
+  }
 
   return (
     <section aria-labelledby="budget-week-title" className="min-w-0 space-y-4 rounded-[1.5rem] border border-border bg-card p-4 sm:p-5">
@@ -46,27 +58,39 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
         </div>
         <div role="group" aria-label="Chọn tuần ngân sách" className="flex items-center gap-1">
           <Button type="button" size="icon" variant="ghost" aria-label="Tuần trước"
-            disabled={start <= '1900-01-01'} onClick={() => setChosenWeek(budgetWeekDates(start, -1).start)}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
-          <Button type="button" size="sm" variant="outline" disabled={start === current} onClick={() => setChosenWeek(current)}>Tuần này</Button>
+            disabled={hide.isPending || start <= '1900-01-01'} onClick={() => setChosenWeek(budgetWeekDates(start, -1).start)}><ChevronLeft aria-hidden="true" className="size-4" /></Button>
+          <Button type="button" size="sm" variant="outline" disabled={hide.isPending || start === current} onClick={() => setChosenWeek(current)}>Tuần này</Button>
           <Button type="button" size="icon" variant="ghost" aria-label="Tuần sau"
-            disabled={end >= '9999-12-25' || end.startsWith('10000-')}
+            disabled={hide.isPending || end >= '9999-12-25' || end.startsWith('10000-')}
             onClick={() => setChosenWeek(budgetWeekDates(start, 1).start)}><ChevronRight aria-hidden="true" className="size-4" /></Button>
         </div>
       </div>
 
       {week.isError ? (
         <ErrorState title="Không tải được ngân sách tuần" description={week.error.message} onRetry={() => void week.refetch()} />
-      ) : !week.data ? <Skeleton className="h-44 rounded-2xl" /> : (
+      ) : hidden ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <p className="text-sm text-text-secondary">Tuần này đã ẩn.</p>
+          <Button type="button" size="sm" variant="outline" disabled={hide.isPending} onClick={() => void changeVisibility(false)}>
+            <Eye aria-hidden="true" className="size-4" /> Hiện lại tuần
+          </Button>
+        </div>
+      ) : !details ? <Skeleton className="h-44 rounded-2xl" /> : (
         <>
           <dl className="grid gap-2 sm:grid-cols-2">
             <WeekTotal label="Sinh hoạt" spent={livingSpent} limit={livingLimit} />
             <WeekTotal label="Dự phòng" spent={reserveSpent} limit={reserveLimit} />
           </dl>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-text-muted">Tổng hạn mức tuần {formatMoney(livingLimit + reserveLimit)} · {week.data.revision ? 'Hạn mức riêng' : 'Mẫu tuần thứ Hai'}</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden="true" className="size-4" /> Sửa ngân sách tuần
-            </Button>
+            <p className="text-xs text-text-muted">Tổng hạn mức tuần {formatMoney(livingLimit + reserveLimit)} · {details.revision ? 'Hạn mức riêng' : 'Mẫu tuần thứ Hai'}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="ghost" disabled={hide.isPending} onClick={() => void changeVisibility(true)}>
+                <EyeOff aria-hidden="true" className="size-4" /> Ẩn tuần
+              </Button>
+              <Button type="button" size="sm" variant="outline" disabled={hide.isPending} onClick={() => setEditing(true)}>
+                <Pencil aria-hidden="true" className="size-4" /> Sửa ngân sách tuần
+              </Button>
+            </div>
           </div>
           <ul className="divide-y divide-border">
             {items.map((item) => {
@@ -90,11 +114,11 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
           <p className="text-xs text-text-muted">
             Trung bình mỗi ngày · {food && `${food.name} ${dailyAverage(BigInt(food.limit))} · `}Sinh hoạt {dailyAverage(livingLimit)} · Cả dự phòng {dailyAverage(livingLimit + reserveLimit)}
           </p>
-          {week.data.other_funds.length > 0 && (
+          {otherFunds.length > 0 && (
             <div className="space-y-2 rounded-xl bg-background p-3">
               <p className="text-xs font-semibold text-text-secondary">Chi từ quỹ khác trong tuần</p>
               <ul className="space-y-1">
-                {week.data.other_funds.map(({ id, name, spent }) => (
+                {otherFunds.map(({ id, name, spent }) => (
                   <li key={id} className="flex flex-wrap justify-between gap-2 text-xs text-text-secondary">
                     <span className="wrap-anywhere">{name}</span><span className="wrap-anywhere tabular-nums">{formatMoney(BigInt(spent))}</span>
                   </li>
@@ -106,12 +130,12 @@ export function BudgetWeeks({ anchor, today }: { anchor: string; today: string }
             <div className="space-y-1 rounded-xl bg-secondary p-3 text-xs text-text-secondary">
               <p className="font-semibold text-foreground">Chi trong tuần này theo kỳ lương</p>
               {cycles.map((cycle) => {
-                const split = week.data.cycles[cycle];
+                const split = details.cycles[cycle];
                 return <p key={cycle}>Kỳ {calendarDateLabel(cycle)} · Sinh hoạt {formatMoney(BigInt(split?.living ?? '0'))} · Dự phòng {formatMoney(BigInt(split?.reserve ?? '0'))}</p>;
               })}
             </div>
           )}
-          {editing && <BudgetWeekEditor key={start} dates={dates} snapshot={week.data} busy={save.isPending}
+          {editing && <BudgetWeekEditor key={start} dates={dates} snapshot={details} busy={save.isPending}
             onClose={() => setEditing(false)} onSave={async (limits) => {
               await save.mutateAsync(limits);
               setEditing(false);

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/hooks/useUser';
-import { addBudgetFund, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, saveBudgetAction, saveBudgetWeek, type BudgetAction } from '@/services/budget';
+import { addBudgetFund, archiveBudgetFund, getBudgetFunds, getBudgetSnapshot, getBudgetWeek, hideBudgetWeek, saveBudgetAction, saveBudgetWeek, type BudgetAction } from '@/services/budget';
 import type { BudgetWeekLimits } from '@/types/budget';
 
 export function useBudget(start: string | null) {
@@ -35,7 +35,14 @@ export function useBudgetFunds(enabled = true) {
     mutationFn: addBudgetFund,
     onSuccess: () => client.invalidateQueries({ queryKey }),
   });
-  return { funds, addFund };
+  const archiveFund = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) => archiveBudgetFund(id, archived),
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey }),
+      client.invalidateQueries({ queryKey: ['personal-budget', user?.id] }),
+    ]),
+  });
+  return { funds, addFund, archiveFund };
 }
 
 export function useBudgetWeek(start: string) {
@@ -52,5 +59,9 @@ export function useBudgetWeek(start: string) {
     mutationFn: (limits: BudgetWeekLimits) => saveBudgetWeek(start, limits),
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
-  return { week, save };
+  const hide = useMutation({
+    mutationFn: (hidden: boolean) => hideBudgetWeek(start, hidden),
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  });
+  return { week, save, hide };
 }

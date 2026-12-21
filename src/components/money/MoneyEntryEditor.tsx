@@ -36,7 +36,8 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
   const [note, setNote] = useState(entry?.note ?? '');
   const { funds } = useBudgetFunds(kind === 'EXPENSE');
   const [fund, setFund] = useState(entry?.budget_fund ?? '');
-  const fundOptions = funds.data ?? [];
+  const fundOptions = funds.data?.filter(({ archived_at }) => !archived_at) ?? [];
+  const archivedFund = funds.data?.find(({ id, archived_at }) => id === entry?.budget_fund && archived_at);
   const [categoryId, setCategoryId] = useState(entry?.category_id ?? '');
   const [newCategory, setNewCategory] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -101,7 +102,8 @@ export function MoneyEntryEditor({ entry, initialDate, initialKind = 'EXPENSE', 
           {kind === 'EXPENSE' && (
             <Select label="Quỹ ngân sách (tùy chọn)" value={fund} onChange={(event) => setFund(event.target.value)}>
               <option value="">Không gắn quỹ</option>
-              {fund && !fundOptions.some(({ id }) => id === fund) && <option value={fund}>Quỹ đã gắn</option>}
+              {archivedFund && <option value={archivedFund.id}>{archivedFund.name} (đã xóa)</option>}
+              {fund && !archivedFund && !fundOptions.some(({ id }) => id === fund) && <option value={fund}>Quỹ đã gắn</option>}
               {fundOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </Select>
           )}

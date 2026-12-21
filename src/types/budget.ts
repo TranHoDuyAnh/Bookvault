@@ -1,6 +1,7 @@
 export interface BudgetFund {
   id: string;
   name: string;
+  archived_at?: string | null;
 }
 
 export interface BudgetAmounts {
@@ -39,6 +40,8 @@ export interface BudgetWeekSnapshot {
   cycles: Partial<Record<string, { living: string; reserve: string }>>;
   other_funds: (BudgetFund & { spent: string })[];
 }
+
+export type BudgetWeekView = { hidden: true } | (BudgetWeekSnapshot & { hidden: false });
 
 export interface BudgetWeekLimits {
   revision: string | null;
