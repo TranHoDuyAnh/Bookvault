@@ -22,6 +22,7 @@ import type { DebtPayment, MoneyDebt } from '@/types/financialPlanner';
 import type { MoneyCategory } from '@/types/money';
 import { OpeningCashForm, ResolveScheduleForm, ScheduleRuleForm, SpendingLimitForm } from './CashflowForms';
 import { RecurringSchedule } from './RecurringSchedule';
+import { CashBalanceChart } from '../charts/CashBalanceChart';
 
 const ZERO = BigInt(0);
 
@@ -112,6 +113,7 @@ export function CashflowPlanner({ today, month, categories, debts, payments }: {
               </div>
               <div><dt className="text-xs text-text-muted">Số dư cuối kỳ</dt><dd className="font-semibold tabular-nums">{formatMoney(forecast.closing)}</dd></div>
             </dl>
+            <CashBalanceChart rows={forecast.rows} firstShortageOn={forecast.firstShortage?.day} />
             <div className="space-y-2">
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {forecast.rows.slice(0, fullCalendar ? days : 7).map((row) => {

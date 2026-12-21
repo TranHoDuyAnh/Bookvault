@@ -13,6 +13,7 @@ import { MoneyLedger, type LedgerFilter } from '@/components/money/MoneyLedger';
 import { MoneyBreakdown } from '@/components/money/MoneyBreakdown';
 import { MoneyPeriod } from '@/components/money/MoneyPeriod';
 import { MoneySummary } from '@/components/money/MoneySummary';
+import { MoneyTransactionsChart } from '@/components/money/charts/MoneyTransactionsChart';
 import { FinancialPlanner } from '@/components/money/planner/FinancialPlanner';
 import { calendarDateLabel, vietnamDateKey } from '@/lib/vietnamCalendar';
 import { moneyMonth, summarizeMoney } from '@/lib/money';
@@ -127,6 +128,7 @@ export default function MoneyPage() {
         <Skeleton className="h-56 rounded-3xl" />
       ) : (
         <>
+          {period && <MoneyTransactionsChart entries={entries} first={period.first} last={period.last} />}
           <div role="group" aria-label="Góc xem thu chi" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1 lg:hidden">
             {([['ledger', 'Giao dịch'], ['categories', 'Theo danh mục']] as const).map(([value, label]) => (
               <button key={value} type="button" aria-pressed={panel === value} onClick={() => setPanel(value)}
