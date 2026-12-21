@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Search, Wallet } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Plus, Search, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -6,14 +6,18 @@ import { CategoryIcon } from './CategoryIcon';
 import { formatMoney, MONEY_KINDS } from '@/lib/money';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
-import type { MoneyCategory, MoneyEntry, MoneyKind } from '@/types/money';
+import type { AccountMoneyEntry, MoneyCategory, MoneyKind, MoneyTransfer } from '@/types/money';
 
-export type LedgerFilter = { kind: MoneyKind | 'all'; category: string; term: string };
+export type LedgerFilter = { kind: MoneyKind | 'all' | 'TRANSFER'; category: string; term: string };
+
+export type LedgerEntry = AccountMoneyEntry | MoneyTransfer;
 
 const WEEKDAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' });
 
-export function MoneyLedger({ entries, count, categories, availableCategories, filter, today, onFilter, onAdd, onEdit, more }: {
-  entries: MoneyEntry[];
+export function MoneyLedger({ entries, count, accountNames, selectedAccount, categories, availableCategories, filter, today, onFilter, onAdd, onEdit, onDebt, more }: {
+  entries: LedgerEntry[];
+  accountNames: Map<string, string>;
+  selectedAccount: string;
   count: number;
   categories: ReadonlyMap<string, MoneyCategory>;
   availableCategories: MoneyCategory[];
@@ -21,10 +25,11 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
   today: string;
   onFilter: (filter: LedgerFilter) => void;
   onAdd: () => void;
-  onEdit: (entry: MoneyEntry) => void;
+  onEdit: (entry: LedgerEntry) => void;
+  onDebt: () => void;
   more: (() => void) | null;
 }) {
-  const groups = new Map<string, MoneyEntry[]>();
+  const groups = new Map<string, LedgerEntry[]>();
   for (const entry of entries) {
     const group = groups.get(entry.entry_date);
     if (group) group.push(entry);
@@ -39,16 +44,16 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
       </div>
       <div className="grid min-w-0 gap-2 min-[375px]:grid-cols-[auto_minmax(0,1fr)]">
         <div role="group" aria-label="Lọc loại giao dịch" className="flex flex-wrap gap-1">
-          {(['all', 'EXPENSE', 'INCOME'] as const).map((kind) => (
+          {(['all', 'EXPENSE', 'INCOME', 'TRANSFER'] as const).map((kind) => (
             <button key={kind} type="button" aria-pressed={filter.kind === kind}
               onClick={() => onFilter({ ...filter, kind, category: '' })}
               className={cn('min-h-11 rounded-xl px-2.5 text-sm font-semibold hover:bg-accent md:min-h-9',
                 filter.kind === kind ? 'bg-accent text-accent-foreground' : 'bg-secondary text-text-secondary')}>
-              {kind === 'all' ? 'Tất cả' : MONEY_KINDS[kind]}
+              {kind === 'all' ? 'Tất cả' : kind === 'TRANSFER' ? 'Chuyển' : MONEY_KINDS[kind]}
             </button>
           ))}
         </div>
-        <Select aria-label="Lọc theo danh mục" value={filter.category} onChange={(event) => onFilter({ ...filter, category: event.target.value })}>
+        <Select aria-label="Lọc theo danh mục" value={filter.category} disabled={filter.kind === 'TRANSFER'} onChange={(event) => onFilter({ ...filter, category: event.target.value })}>
           <option value="">Mọi danh mục</option>
           {availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.is_archived && ' (đã ẩn)'}</option>)}
         </Select>
@@ -74,18 +79,27 @@ export function MoneyLedger({ entries, count, categories, availableCategories, f
               </h3>
               <ul className="divide-y divide-border">
                 {items.map((entry) => {
-                  const category = categories.get(entry.category_id);
-                  const income = entry.kind === 'INCOME';
+                  const transfer = 'from_account_id' in entry;
+                  const category = transfer ? undefined : categories.get(entry.category_id);
+                  const title = entry.note || category?.name || (transfer ? 'Chuyển nội bộ' : 'Giao dịch');
+                  const account = transfer
+                    ? `${accountNames.get(entry.from_account_id)} → ${accountNames.get(entry.to_account_id)}`
+                    : [accountNames.get(entry.account_id), entry.note && category?.name].filter(Boolean).join(' · ');
+                  const income = transfer ? entry.to_account_id === selectedAccount : entry.kind === 'INCOME';
+                  const outgoing = transfer ? entry.from_account_id === selectedAccount : entry.kind === 'EXPENSE';
+                  const debtPayment = !transfer && entry.is_debt_payment;
                   return (
                     <li key={entry.id}>
-                      <button type="button" onClick={() => onEdit(entry)}
+                      <button type="button" onClick={() => debtPayment ? onDebt() : onEdit(entry)}
                         className="flex min-h-14 w-full min-w-0 items-center gap-2 rounded-lg px-1 py-2 text-left hover:bg-accent sm:px-2">
-                        <CategoryIcon icon={category?.icon} color={category?.color} />
+                        {transfer
+                          ? <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-info-subtle text-info"><ArrowLeftRight aria-hidden="true" className="size-4" /></span>
+                          : <CategoryIcon icon={category?.icon} color={category?.color} />}
                         <span className="min-w-0 flex-1">
-                          <span className="block wrap-break-word text-sm font-semibold">{entry.note || category?.name || 'Giao dịch'}</span>
-                          <span className="block wrap-break-word text-xs text-text-muted">{MONEY_KINDS[entry.kind]}{entry.note && category ? ` · ${category.name}` : ''}</span>
+                          <span className="block wrap-break-word text-sm font-semibold">{title}</span>
+                          <span className="block wrap-break-word text-xs text-text-muted">{account}</span>
                         </span>
-                        <span className={cn('max-w-[45%] wrap-anywhere text-right text-sm font-bold tabular-nums', income ? 'text-success' : 'text-foreground')}>{income ? '+' : '−'}{formatMoney(entry.amount)}</span>
+                        <span className={cn('max-w-[45%] wrap-anywhere text-right text-sm font-bold tabular-nums', income ? 'text-success' : 'text-foreground')}>{income ? '+' : outgoing ? '−' : ''}{formatMoney(entry.amount)}</span>
                         <ChevronRight className="hidden size-4 shrink-0 text-text-muted sm:block" aria-hidden="true" />
                       </button>
                     </li>

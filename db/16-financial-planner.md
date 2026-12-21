@@ -1,9 +1,7 @@
-# Tiền cá nhân — Kế hoạch tài chính
+# Tiền cá nhân và kế hoạch trả nợ
 
-Tạo quỹ, phân bổ lương, khoản nợ, kỳ trả nợ và cấu hình dự báo. Các giao dịch tài chính dùng sổ thu chi hiện có.
+Tạo các bảng lưu mục tiêu, khoản nợ và lịch sử trả nợ.
 
-**Yêu cầu trước khi chạy**
+Chạy [16-financial-planner.sql](./16-financial-planner.sql) trong Supabase SQL Editor sau [12 — Tiền cá nhân](./12-money.md). Sau đó chạy [17 — Tài khoản và trả nợ](./17-money-accounts.md) để hoàn tất thiết lập.
 
-[12 — Tiền cá nhân](./12-money.md).
-
-Mở file SQL, sao chép toàn bộ từ `begin;` đến `commit;` và chạy trong Supabase SQL Editor. [File SQL](./16-financial-planner.sql) · [Thứ tự cài đặt](../db.md)
+[Thứ tự cài đặt](../db.md)

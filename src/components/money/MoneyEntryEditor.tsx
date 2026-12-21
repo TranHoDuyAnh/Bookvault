@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CategoryIcon } from './CategoryIcon';
@@ -12,10 +13,12 @@ import type { SaveCategory } from './MoneyCategoryManager';
 import { formatMoney, isMoneyDate, parseMoneyAmount } from '@/lib/money';
 import { calendarDateLabel } from '@/lib/vietnamCalendar';
 import { cn } from '@/lib/utils';
-import type { MoneyCategory, MoneyEntry, MoneyEntryDraft, MoneyKind } from '@/types/money';
+import type { AccountMoneyEntry, MoneyAccount, MoneyCategory, MoneyEntryDraft, MoneyKind } from '@/types/money';
 
-export function MoneyEntryEditor({ entry, initialDate, categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
-  entry?: MoneyEntry;
+export function MoneyEntryEditor({ entry, initialDate, accounts, initialAccount, categories, loadingCategories, categoryError, busy, savingCategory, onClose, onSave, onDelete, onSaveCategory }: {
+  entry?: AccountMoneyEntry;
+  accounts: MoneyAccount[];
+  initialAccount: string;
   initialDate: string;
   categories: MoneyCategory[];
   loadingCategories: boolean;
@@ -27,6 +30,7 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
   onDelete: (id: string) => Promise<void>;
   onSaveCategory: SaveCategory;
 }) {
+  const [accountId, setAccountId] = useState(entry?.account_id ?? initialAccount);
   const [kind, setKind] = useState<MoneyKind>(entry?.kind ?? 'EXPENSE');
   const [amountInput, setAmount] = useState(entry?.amount.toString() ?? '');
   const [date, setDate] = useState(entry?.entry_date ?? initialDate);
@@ -41,9 +45,9 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!amount || !selected || !isMoneyDate(date) || busy) return;
+    if (!amount || !accountId || !selected || !isMoneyDate(date) || busy) return;
     setError(null);
-    try { await onSave({ amount, kind, category_id: selected.id, entry_date: date, note: note.trim() || null }); }
+    try { await onSave({ amount, kind, account_id: accountId, category_id: selected.id, entry_date: date, note: note.trim() || null }); }
     catch (issue) { setError(issue instanceof Error ? issue.message : 'Không lưu được giao dịch.'); }
   }
 
@@ -62,6 +66,10 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
               error={amountInput && !amount ? 'Nhập số tiền nguyên dương bằng đồng, ví dụ 45.000.' : undefined} />
             {amount && <p className="mt-1 text-xs font-medium tabular-nums text-text-muted">{formatMoney(amount)}</p>}
           </div>
+          <Select label="Tài khoản" value={accountId} onChange={(event) => setAccountId(event.target.value)} required>
+            <option value="" disabled>Chọn tài khoản</option>
+            {accounts.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </Select>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <Input label="Ngày giao dịch" type="date" min="1900-01-01" max="9999-12-31" value={date}
               onChange={(event) => setDate(event.target.value)} required className="min-w-0" />
@@ -88,7 +96,7 @@ export function MoneyEntryEditor({ entry, initialDate, categories, loadingCatego
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
             {entry && <Button type="button" variant="ghost" className="mr-auto text-destructive" disabled={busy} onClick={() => setDeleting(true)}><Trash2 aria-hidden="true" className="size-4" /> Xoá</Button>}
-            <Button type="submit" disabled={!amount || !selected || !isMoneyDate(date) || busy}>{busy ? 'Đang lưu…' : 'Lưu giao dịch'}</Button>
+            <Button type="submit" disabled={!amount || !accountId || !selected || !isMoneyDate(date) || busy}>{busy ? 'Đang lưu…' : 'Lưu giao dịch'}</Button>
           </div>
         </form>
       </Modal>

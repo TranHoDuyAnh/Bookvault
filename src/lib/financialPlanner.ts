@@ -70,17 +70,6 @@ function* debtProjection(debt: MoneyDebt, payments: DebtPayment[], today: string
   }
 }
 
-export function forecastDebtCash(debts: MoneyDebt[], payments: DebtPayment[], today: string, endOn: string) {
-  const rows: { date: string; amount: number; name: string; minimumOnly: boolean }[] = [];
-  for (const debt of debts) {
-    if (debt.balance_on > today) continue;
-    for (const planned of debtProjection(debt, payments, today, endOn)) {
-      if (planned.amount > 0) rows.push({ date: planned.date, amount: planned.amount, name: debt.name, minimumOnly: debt.estimated_charge === null });
-    }
-  }
-  return rows;
-}
-
 export function forecastDebt(debts: MoneyDebt[], payments: DebtPayment[], today: string, settings: FinancialPlanSettings) {
   const outstanding = debts.map((debt) => ({ debt, remaining: debtPrincipal(debt, payments) })).filter(({ remaining }) => remaining > 0);
   const total = outstanding.reduce((sum, { remaining }) => sum + remaining, 0);

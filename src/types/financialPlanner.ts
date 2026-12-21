@@ -3,17 +3,6 @@ export interface FinancialPlanSettings {
   monthly_debt_budget: number | null;
 }
 
-export interface MoneyFund {
-  id: string;
-  name: string;
-}
-
-export interface FundAllocation {
-  entry_id: string;
-  fund_id: string;
-  amount: number;
-}
-
 export interface MoneyDebtDraft {
   name: string;
   opening_principal: number;
@@ -28,6 +17,11 @@ export interface MoneyDebt extends MoneyDebtDraft {
   id: string;
 }
 
+export interface AccountMoneyDebt extends MoneyDebt {
+  auto_account_id: string | null;
+  next_auto_due_on: string | null;
+}
+
 export interface DebtPayment {
   entry_id: string;
   debt_id: string;
@@ -38,9 +32,7 @@ export interface DebtPayment {
 }
 
 export interface FinancialPlanSnapshot {
-  settings: FinancialPlanSettings | null;
-  funds: MoneyFund[];
-  allocations: FundAllocation[];
-  debts: MoneyDebt[];
-  payments: DebtPayment[];
+  settings: Pick<FinancialPlanSettings, 'target_on'> | null;
+  debts: AccountMoneyDebt[];
+  payments: (DebtPayment & { automatic: boolean })[];
 }

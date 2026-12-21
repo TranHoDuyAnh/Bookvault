@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Calculator, ExternalLink, Pencil, PiggyBank } from 'lucide-react';
+import { ExternalLink, Pencil, PiggyBank } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -14,13 +14,12 @@ import type { WishlistItem, WishlistStatus } from '@/types/wishlist';
 import { WishlistImage } from './WishlistImage';
 import { WishlistProgress } from './WishlistProgress';
 
-export function WishlistDetails({ item, today, busy, onClose, onEdit, onSimulate, onSavings, onStatus }: {
+export function WishlistDetails({ item, today, busy, onClose, onEdit, onSavings, onStatus }: {
   item: WishlistItem;
   today: string;
   busy: boolean;
   onClose: () => void;
   onEdit: () => void;
-  onSimulate: () => void;
   onSavings: (total: number) => Promise<void>;
   onStatus: (status: WishlistStatus) => Promise<void>;
 }) {
@@ -124,7 +123,6 @@ export function WishlistDetails({ item, today, busy, onClose, onEdit, onSimulate
           <Button type="button" variant="outline" size="sm" onClick={onEdit} disabled={busy}><Pencil aria-hidden="true" className="size-3.5" /> Sửa món</Button>
           {watching ? (
             <>
-              <Button type="button" variant="outline" size="sm" onClick={onSimulate} disabled={busy}><Calculator aria-hidden="true" className="size-3.5" /> Thử mua</Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => void changeStatus('DISMISSED')} disabled={busy}>Bỏ qua</Button>
               <Button type="button" size="sm" onClick={() => void changeStatus('PURCHASED')} disabled={busy}>Đánh dấu đã mua</Button>
             </>

@@ -2,7 +2,7 @@
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 
-- **Cài mới** — Mở từng mục từ **01** đến **17** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
+- **Cài mới** — Mở từng mục từ **01** đến **18** theo thứ tự bên dưới. Chạy SQL của từng mục trong Supabase SQL Editor trước khi chuyển sang mục tiếp theo. Tạo tài khoản trong **Authentication → Users** sau khi đã cài phần hồ sơ và trigger Auth.
 - **Dự án đang dùng** — Chạy file của tính năng còn thiếu và những phần phụ thuộc chưa được cài. Nếu SQL đã chạy theo phiên bản tài liệu cũ, việc tách file không yêu cầu chạy lại.
 
 ## Nền tảng, Auth và Tủ sách
@@ -30,6 +30,7 @@ Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 | 14 | [Muốn mua](./db/14-wishlist.md) | 01 |
 | 15 | [Không gian cá nhân](./db/15-workspace.md) | 01 và Supabase Storage |
 | 16 | [Kế hoạch tài chính](./db/16-financial-planner.md) | 12 |
-| 17 | [Ngân sách và dòng tiền](./db/17-financial-cashflow.md) | 16 |
+| 17 | [Tài khoản và tự ghi trả nợ](./db/17-money-accounts.md) | 16 |
+| 18 | [Lịch tự ghi trả nợ](./db/18-money-schedule.sql) | 17 và Supabase Cron |
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. SQL tạo bảng này hiện chưa có trong repo.

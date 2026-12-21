@@ -39,20 +39,17 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - Ảnh PNG, JPEG, WebP hoặc GIF tối đa 8 MB được lưu trong bucket riêng tư `workspace-images` và xem qua liên kết có thời hạn. Ghi chú cũng hỗ trợ ảnh qua URL HTTPS. Module cần kết nối để đọc và lưu dữ liệu.
 - Tab **Sự nghiệp** quản lý hồ sơ công việc, kỹ năng, thành tích, lương tháng bằng VND và đánh giá hiệu suất.
 
-### Kế hoạch tài chính
+### Tiền cá nhân
 
-- Trong **Tiền cá nhân → Kế hoạch**, thêm quỹ rồi chọn **Phân bổ lương**. Bạn có thể chọn khoản thu đã ghi trong tháng đang xem hoặc ghi khoản lương mới. Các quỹ hiển thị tiền đã phân bổ trong tháng.
-- Thêm khoản nợ bằng dư gốc tại ngày chốt, ngày trả kỳ đầu và mức trả hằng tháng. Khi ghi lần trả, nhập riêng tiền gốc và lãi/phí thực trả để app cập nhật dư nợ và tạo giao dịch chi. Bạn có thể hoàn tác trong **Lịch sử trả nợ**.
-- Hạn mặc định là **30/04/2027** và có thể chỉnh. Dự báo dùng lịch trả hằng tháng, lãi/phí ước tính do bạn nhập và giả định trả bù mức tối thiểu đã quá hạn vào hôm nay. Nhập `0` cho khoản vay không có lãi/phí hoặc để trống khi chưa biết. Bạn có thể đặt ngân sách trả nợ mỗi tháng để kiểm tra khả năng đáp ứng kế hoạch. [SQL cho Kế hoạch tài chính](./db/16-financial-planner.md)
-- Trong **Ngân sách và dòng tiền**, đặt hạn mức ngày, tuần hoặc tháng cho mọi khoản chi hoặc từng danh mục. Mỗi hạn mức dùng giao dịch đã ghi trong kỳ tương ứng.
-- Thêm lịch chi định kỳ hoặc lịch thu như ngày nhận lương. Khi một kỳ đã thực hiện, ghi giao dịch mới hoặc ghép với giao dịch đã có để dự báo dùng số thực tế. Nhập số dư **đầu ngày** tại một ngày đối chiếu để xem số dư cuối ngày và mốc thiếu tiền trong 30, 60 hoặc 90 ngày tới. [SQL cho Ngân sách và dòng tiền](./db/17-financial-cashflow.md)
-- Trong chi tiết món **Muốn mua**, chọn **Thử mua** để so sánh chưa mua, mua hôm nay và dời ngày mua. Quỹ cho biết phần lương đã chia trong tháng. Chọn **Phần dành trả nợ** hoặc bật **Giữ trước tiền mua từ ngân sách trả nợ** nếu khoản mua dùng phần tiền đó. Ngày thiếu tiền giả định giữ lịch trả nợ, còn ngày hết nợ tính theo số tiền còn có thể trả. Phép thử chỉ dùng dữ liệu kế hoạch hiện có và không ghi giao dịch.
+- Tạo tài khoản **Thu chi**, **Trả nợ** hoặc **Tiết kiệm** và nhập số dư đầu kỳ. Chọn một tài khoản để xem giao dịch riêng. **Chuyển nội bộ** chuyển số dư giữa hai tài khoản, còn tổng thu và tổng chi trong tháng giữ nguyên.
+- Trong **Kế hoạch trả nợ**, nhập dư gốc, ngày đến hạn đầu tiên và số tiền trả mỗi tháng. Để tự ghi, chọn tài khoản **Trả nợ** và điền lãi/phí hằng tháng. Nhập 0 nếu không có. App ghi khoản chi khi đến hạn và tài khoản đủ số dư. Kỳ thiếu tiền chờ tới khi bạn bổ sung.
+- Bạn có thể ghi lần trả thủ công với tiền gốc và lãi/phí thực trả, xem lịch sử và đặt hạn mục tiêu. Số dư là số liệu đã ghi trong app. Bạn vẫn thực hiện chuyển tiền và thanh toán tại ngân hàng. [Thiết lập Supabase](./db/17-money-accounts.md)
 
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.
 
-1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **17** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
+1. Với dự án Supabase mới, mở [mục lục schema](./db.md) và chạy SQL của từng mục từ **01** đến **18** bằng **SQL Editor**. Tạo tài khoản email/mật khẩu trong **Authentication → Users** sau khi đã thiết lập schema và trigger hồ sơ.
 2. Sao chép [.env.example](./.env.example) thành `.env.local`, rồi điền `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Cài phụ thuộc và chạy ứng dụng.
 
