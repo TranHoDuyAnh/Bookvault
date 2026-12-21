@@ -1,4 +1,4 @@
-# Schema Supabase của HomeBase
+# Schema Supabase của SHI
 
 Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 

@@ -76,7 +76,7 @@ export function PushNotificationCard() {
 
   const handleEnable = async () => {
     if (!vapidPublicKey) {
-      toast.error('Bản HomeBase này chưa cấu hình thông báo thiết bị.');
+      toast.error('Bản SHI này chưa cấu hình thông báo thiết bị.');
       return;
     }
 
@@ -181,26 +181,26 @@ export function PushNotificationCard() {
         {status === 'enabled' && <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden="true" /> Đang bật</Badge>}
         {status === 'disabled' && vapidPublicKey && <Badge variant="secondary">Đang tắt</Badge>}
       </div>
-      <p className="text-sm text-text-muted">Nhận bản tin lúc 08:00 giờ Việt Nam vào ngày có mục cần nhắc. Chuông trong HomeBase vẫn hiển thị lịch nhắc.</p>
+      <p className="text-sm text-text-muted">Nhận bản tin lúc 08:00 giờ Việt Nam vào ngày có mục cần nhắc. Chuông trong SHI vẫn hiển thị lịch nhắc.</p>
 
       {status === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-text-muted"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Đang kiểm tra thiết bị…</p>
       ) : status === 'ios-not-installed' ? (
         <div className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">
-          <p>Để nhận thông báo trên iPhone, hãy cài HomeBase lên Màn hình chính rồi mở từ biểu tượng ứng dụng.</p>
+          <p>Để nhận thông báo trên iPhone, hãy cài SHI lên Màn hình chính rồi mở từ biểu tượng ứng dụng.</p>
           <a href="#installation" className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">Xem cách cài trên iPhone</a>
         </div>
       ) : status === 'unsupported' ? (
         <p className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">Trình duyệt này chưa hỗ trợ thông báo thiết bị.</p>
       ) : status === 'denied' ? (
-        <p className="rounded-xl bg-warning-subtle p-3.5 text-sm text-text-secondary">Quyền thông báo đang bị chặn. Bạn có thể mở lại trong cài đặt thông báo của thiết bị hoặc trình duyệt rồi tải lại HomeBase.</p>
+        <p className="rounded-xl bg-warning-subtle p-3.5 text-sm text-text-secondary">Quyền thông báo đang bị chặn. Bạn có thể mở lại trong cài đặt thông báo của thiết bị hoặc trình duyệt rồi tải lại SHI.</p>
       ) : status === 'enabled' ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleSendTest} disabled={isBusy}><Send className="size-4" aria-hidden="true" /> Gửi thử tới thiết bị này</Button>
           <Button type="button" variant="ghost" size="sm" onClick={handleDisable} disabled={isBusy}><BellOff className="size-4" aria-hidden="true" /> Tắt trên thiết bị này</Button>
         </div>
       ) : !vapidPublicKey ? (
-        <p className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">Bản HomeBase này chưa cấu hình thông báo thiết bị.</p>
+        <p className="rounded-xl bg-secondary p-3.5 text-sm text-text-secondary">Bản SHI này chưa cấu hình thông báo thiết bị.</p>
       ) : (
         <Button type="button" size="sm" onClick={handleEnable} disabled={isBusy}>
           {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Bell className="size-4" aria-hidden="true" />}

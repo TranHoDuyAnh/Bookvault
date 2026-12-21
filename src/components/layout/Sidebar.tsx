@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HOME_HREF, NAV_GROUPS, SETTINGS_ITEM, isNavActive } from '@/config/nav';
 import { useDeviceLayout } from '@/hooks/useDeviceLayout';
+import { APP_NAME } from '@/config/brand';
+import { BrandIcon } from '@/components/ui/BrandIcon';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -31,9 +33,9 @@ export function Sidebar() {
     <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col self-start overflow-y-auto overscroll-contain border-r border-border bg-sidebar lg:flex',
       compactSidebar ? 'w-[4.5rem] px-2.5' : 'w-[13rem] px-3 xl:w-[14rem] xl:px-4')}>
       <div className={cn('flex min-h-[4.25rem] items-center gap-2 px-1', compactSidebar ? 'flex-col py-3' : 'justify-between')}>
-        <Link href={HOME_HREF} aria-label="HomeBase · Hôm nay" className="flex min-w-0 items-center gap-2.5 rounded-xl">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><Home className="size-[18px]" aria-hidden="true" /></span>
-          {!compactSidebar && <span className="truncate text-base font-bold tracking-tight">HomeBase</span>}
+        <Link href={HOME_HREF} aria-label={`${APP_NAME} · Hôm nay`} className="flex min-w-0 items-center gap-2.5 rounded-xl">
+          <BrandIcon size={36} />
+          {!compactSidebar && <span className="truncate text-base font-bold tracking-tight">{APP_NAME}</span>}
         </Link>
         <button type="button" aria-label={toggleLabel} title={toggleLabel} onClick={() => setCompactSidebar(!compactSidebar)}
           className="grid size-9 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-accent hover:text-foreground"><ToggleIcon className="size-4" aria-hidden="true" /></button>

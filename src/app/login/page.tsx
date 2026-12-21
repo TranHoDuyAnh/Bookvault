@@ -3,11 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Home, Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
+import { Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { toast } from 'sonner';
+import { APP_NAME } from '@/config/brand';
+import { BrandIcon } from '@/components/ui/BrandIcon';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -54,13 +56,11 @@ export default function LoginPage() {
     <main id="homebase-login" className="app-gutter flex min-h-dvh flex-col items-center justify-center bg-background py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <Link href="/" aria-label="HomeBase" className="inline-flex items-center justify-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Home className="h-5 w-5" aria-hidden="true" />
-            </div>
+          <Link href="/" aria-label={APP_NAME} className="inline-flex items-center justify-center">
+            <BrandIcon size={48} />
           </Link>
           <h1 className="app-page-title">
-            Đăng nhập HomeBase
+            Đăng nhập {APP_NAME}
           </h1>
           <p className="text-[13px] text-text-muted">
             Truy cập không gian quản lý cá nhân của bạn

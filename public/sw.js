@@ -2,7 +2,7 @@ self.addEventListener('push', (event) => {
   if (!event.data) return;
 
   let payload = {
-    title: 'HomeBase',
+    title: 'SHI',
     body: 'Bạn có nhắc nhở mới.',
     url: '/app/today',
     tag: 'homebase-reminder',
@@ -27,8 +27,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     Promise.all([badgeUpdate, self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/icon',
-      badge: '/apple-icon',
+      icon: '/icon.png',
+      badge: '/apple-icon.png',
       tag: payload.tag,
       renotify: true,
       data: { url: payload.url || '/app/today' },

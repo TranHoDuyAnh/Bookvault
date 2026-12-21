@@ -56,7 +56,7 @@ export function QuickAddSheet({ isOpen, onClose, onAddBook }: {
             </div>
           </div>
           <div role="group" aria-labelledby="quick-create-label">
-            <p id="quick-create-label" className="mb-2 text-xs font-semibold text-text-muted">Thêm vào HomeBase</p>
+            <p id="quick-create-label" className="mb-2 text-xs font-semibold text-text-muted">Thêm vào SHI</p>
             <div className="grid grid-cols-2 gap-2">
               {CREATE_ACTIONS.map(({ label, href, icon: Icon }) => (
                 <Link key={href} href={href} className={ACTION} onClick={close}><Icon className="size-[18px] shrink-0 text-primary" aria-hidden="true" /> {label}</Link>

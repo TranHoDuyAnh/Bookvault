@@ -4,16 +4,18 @@ import { Be_Vietnam_Pro } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { themeBootstrap } from "@/lib/appearance";
+import { APP_NAME } from "@/config/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "HomeBase — Trung Tâm Cuộc Sống",
+  title: APP_NAME,
+  applicationName: APP_NAME,
   description: "Ứng dụng quản lý cuộc sống toàn diện: sách, giải trí, ngày quan trọng và nhiều hơn nữa.",
-  keywords: ["life management", "homebase", "quản lý cuộc sống", "personal os", "home manager"],
+  keywords: ["life management", "SHI", "quản lý cuộc sống", "personal os", "home manager"],
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "HomeBase",
+    title: APP_NAME,
   },
   formatDetection: {
     telephone: false,

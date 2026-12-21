@@ -274,7 +274,7 @@ export function BookSearchModal({
               Mẹo tra cứu tại nhà sách
             </p>
             <p className="text-text-muted">
-              Nhập tên sách hoặc số ISBN trên bìa sau để HomeBase kiểm tra ngay xem bạn đã từng mua hoặc đọc cuốn này chưa.
+              Nhập tên sách hoặc số ISBN trên bìa sau để SHI kiểm tra ngay xem bạn đã từng mua hoặc đọc cuốn này chưa.
             </p>
           </div>
         )}
