@@ -1,8 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { LayoutList } from 'lucide-react';
+import { ArrowRight, CalendarCheck, LayoutList } from 'lucide-react';
 import { useUser } from '@/hooks/useUser';
 import { useMaintenanceItems } from '@/hooks/useMaintenance';
 import { useImportantDates } from '@/hooks/useImportantDates';
@@ -123,6 +124,13 @@ export default function TodayPage() {
         now={now} hour={day.hour} date={day.date} focus={focus} loading={loading || waitingForPersonal}
         taskError={tasks.isError || dates.isError}
       />
+      {/* Sunday wraps up this week; Monday looks back at the one just ended. */}
+      {now && (day.civil.getDay() === 0 || day.civil.getDay() === 1) && (
+        <Link href={day.civil.getDay() === 1 ? '/app/week?tuan=truoc' : '/app/week'} className="flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-card px-4 text-sm font-semibold hover:bg-accent">
+          <CalendarCheck aria-hidden="true" className="size-4 shrink-0 text-primary" /> Xem tổng kết tuần
+          <ArrowRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
+        </Link>
+      )}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <TodayTasks groups={groups} day={day} />
         <section aria-labelledby="today-personal-title" className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">

@@ -7,6 +7,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Module | Route | Chức năng |
 |---|---|---|
 | Hôm nay | `/app/today` | Xem việc đến hạn, ngày quan trọng sắp tới và thời tiết TP.HCM. Đánh dấu xong, hoãn hoặc hoàn tác ngay tại trang. Chọn ưu tiên cho lịch tập, thói quen và sách đang đọc trong **Nhịp cá nhân**. |
+| Tổng kết tuần | `/app/week` | Chi tiêu, việc đã làm và đang trễ, buổi tập, thói quen và sách của tuần này hoặc tuần trước. Số ngày đọc lấy từ thói quen có chữ “đọc” trong Nhịp sống; số trang là trang đang đọc tới. Chủ nhật và thứ Hai có lối tắt ở trang Hôm nay. |
 | Việc | `/app/maintenance` | Thêm việc lặp từ ngày hoàn thành hoặc theo lịch cố định, có thể kết hợp mốc km. Dùng mẫu, hoãn, tạm ngưng, xem lịch sử và lọc theo danh mục. |
 | Ngày quan trọng | `/app/dates` | Lịch tháng và danh sách sự kiện một lần hoặc hằng năm theo dương lịch hay âm lịch Việt Nam. Có thể bật hoặc tắt nhắc cho từng sự kiện. |
 | Nhịp sống | `/app/rhythm` | Lên lịch thói quen, check-in, ghi nhật ký và xem tiến độ tuần hoặc lịch hoạt động dạng heatmap. |
