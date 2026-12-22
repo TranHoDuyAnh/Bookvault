@@ -13,6 +13,7 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { Select } from '@/components/ui/Select';
 import { TodayHeader } from '@/components/today/TodayHeader';
 import { TodayTasks } from '@/components/today/TodayTasks';
+import { TodayTodos } from '@/components/today/TodayTodos';
 import { TodayHabits } from '@/components/today/TodayHabits';
 import { TodayReading } from '@/components/today/TodayReading';
 import { TodayUpcoming } from '@/components/today/TodayUpcoming';
@@ -132,7 +133,10 @@ export default function TodayPage() {
         </Link>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <TodayTasks groups={groups} day={day} />
+        <div className="min-w-0 space-y-4">
+          <TodayTodos today={day.date} />
+          <TodayTasks groups={groups} day={day} />
+        </div>
         <section aria-labelledby="today-personal-title" className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <h2 id="today-personal-title" className="flex items-center gap-2 text-base font-bold text-foreground">

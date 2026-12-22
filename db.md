@@ -28,6 +28,7 @@ Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 | 12 | [Thu chi](./db/12-money.md) | Supabase Auth |
 | 13 | [Danh mục riêng cho việc định kỳ](./db/13-maintenance-categories.md) | 06 |
 | 14 | [Muốn mua](./db/14-wishlist.md) | 01 |
+| 28 | [Việc hôm nay](./db/28-todos.md) | Supabase Auth |
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. SQL tạo bảng này hiện chưa có trong repo.
 
