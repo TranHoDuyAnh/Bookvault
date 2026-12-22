@@ -272,6 +272,8 @@ export interface WorkoutTemplate {
   weekdays: number[];
   notes: string | null;
   items: WorkoutItem[];
+  /** Estimated kcal, typed in by the user; absent until db/29 has been run. */
+  calories?: number | null;
   is_active: boolean;
   sort_order: number;
   created_at: string;
@@ -280,6 +282,7 @@ export interface WorkoutTemplate {
 
 /** Snapshot of the template stored with each session. */
 export interface WorkoutPlan {
+  calories?: number;
   kind: WorkoutKind;
   rounds: number;
   notes: string | null;

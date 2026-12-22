@@ -47,7 +47,7 @@ export function WorkoutHero({
           </p>
         ) : upcoming && (
           <p className="mt-2 text-sm text-white/80">
-            {[SLOT_LABEL[upcoming.slot], `${upcoming.items.length} bài`, upcoming.kind === 'CIRCUIT' ? `${upcoming.rounds} vòng` : 'Tập tạ'].filter(Boolean).join(' · ')}
+            {[SLOT_LABEL[upcoming.slot], `${upcoming.items.length} bài`, upcoming.kind === 'CIRCUIT' ? `${upcoming.rounds} vòng` : 'Tập tạ', upcoming.calories && `~${upcoming.calories} kcal`].filter(Boolean).join(' · ')}
           </p>
         )}
         <div className="mt-5">

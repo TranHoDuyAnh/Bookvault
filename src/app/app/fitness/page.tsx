@@ -126,6 +126,8 @@ export default function FitnessPage() {
                   </h3>
                   <ul>
                     {sessions.map((s) => {
+                      // Sessions logged before calories were entered borrow the template's number.
+                      const kcal = s.plan?.calories ?? templates.find((t) => t.id === s.template_id)?.calories;
                       const sum = summarizeSets(recent.sets.filter((set) => set.session_id === s.id));
                       const minutes = s.finished_at
                         ? Math.max(1, Math.round((Date.parse(s.finished_at) - Date.parse(s.started_at)) / 60_000))
@@ -138,6 +140,7 @@ export default function FitnessPage() {
                               <p className="text-xs tabular-nums text-text-muted">
                                 <time dateTime={s.started_at}>{formatFitnessTime(new Date(s.started_at))}</time>
                                 {minutes !== null && ` · ${minutes} phút`}
+                                {kcal && ` · ~${kcal} kcal`}
                               </p>
                             </div>
                             <p className="ml-auto shrink-0 text-right text-xs tabular-nums text-text-secondary">
@@ -177,6 +180,7 @@ export default function FitnessPage() {
                         {[
                           template.kind === 'CIRCUIT' ? `${template.rounds} vòng` : 'Tập tạ',
                           `${template.items.length} bài`,
+                          template.calories && `~${template.calories} kcal`,
                           SLOT_LABEL[template.slot],
                           template.weekdays.map((day) => WEEKDAY_LABELS[day]).join(', '),
                         ].filter(Boolean).join(' · ')}

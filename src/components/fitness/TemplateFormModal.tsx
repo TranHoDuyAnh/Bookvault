@@ -21,6 +21,7 @@ export interface TemplateDraft {
   weekdays: number[];
   notes: string | null;
   items: WorkoutItem[];
+  calories?: number | null;
 }
 
 interface FormItem {
@@ -93,6 +94,7 @@ function TemplateForm({ onClose, initial, isEditing, isSaving, onSave }: Templat
   const [slot, setSlot] = useState<WorkoutSlot>(initial?.slot ?? 'ANY');
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
   const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [calories, setCalories] = useState(initial?.calories?.toString() ?? '');
   const [items, setItems] = useState<FormItem[]>(
     (initial?.items?.length ? initial.items : [emptyItem()]).map(toForm)
   );
@@ -124,8 +126,13 @@ function TemplateForm({ onClose, initial, isEditing, isSaving, onSave }: Templat
       parsed.push(result);
     }
 
+    const kcal = num(calories);
+    if (kcal !== null && (kcal < 1 || kcal > 10000)) return toast.error('Calo nhập từ 1 đến 10000.');
+
     try {
       await onSave({
+        // Left out when empty on a database without the column, so saving still works there.
+        ...(kcal !== null || initial?.calories !== undefined ? { calories: kcal } : {}),
         name: name.trim(),
         kind,
         rounds: kind === 'CIRCUIT' ? Math.min(20, Math.max(1, Math.round(num(rounds) ?? 1))) : 1,
@@ -167,6 +174,8 @@ function TemplateForm({ onClose, initial, isEditing, isSaving, onSave }: Templat
             <option value="EVENING">Tối</option>
           </Select>
         )}
+
+        <Input label="Calo ước tính (kcal, có thể bỏ trống)" inputMode="numeric" value={calories} onChange={(e) => setCalories(e.target.value.replace(/\D/g, ''))} placeholder="Ví dụ: 250" />
 
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-medium text-text-secondary">Ngày tập trong tuần</legend>

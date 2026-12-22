@@ -20,7 +20,13 @@ export interface TemplateInput {
   weekdays: number[];
   notes: string | null;
   items: WorkoutItem[];
+  calories?: number | null;
   is_active?: boolean;
+}
+
+function templateError(error: { code?: string; message: string }) {
+  if (error.code === 'PGRST204' && error.message.includes('calories')) return new Error('Để lưu calo, hãy chạy SQL trong db/29-workout-calories.md trên Supabase.');
+  return new Error(error.message);
 }
 
 export async function getWorkoutTemplates(userId: string): Promise<WorkoutTemplate[]> {
@@ -45,7 +51,7 @@ export async function createWorkoutTemplate(
     .insert({ ...input, user_id: userId } as never)
     .select('*')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw templateError(error);
   return data as WorkoutTemplate;
 }
 
@@ -60,7 +66,7 @@ export async function updateWorkoutTemplate(
     .eq('id', id)
     .select('*')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw templateError(error);
   return data as WorkoutTemplate;
 }
 
@@ -88,6 +94,7 @@ export async function startWorkoutSession(
         rounds: template.rounds,
         notes: template.notes,
         items: template.items,
+        ...(template.calories ? { calories: template.calories } : {}),
       },
     } as never)
     .select('*')
