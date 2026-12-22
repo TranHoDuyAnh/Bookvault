@@ -1,6 +1,6 @@
-# SHI — Trung Tâm Cuộc Sống
+# HomeBase — Trung Tâm Cuộc Sống
 
-SHI là ứng dụng cá nhân cho người Việt, tập trung lịch việc, thói quen, tập luyện, đọc sách và thu chi. Ứng dụng dùng Supabase cho đăng nhập, dữ liệu và lưu trữ ảnh.
+HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch việc, thói quen, tập luyện, đọc sách và thu chi. Ứng dụng dùng Supabase cho đăng nhập, dữ liệu và lưu trữ ảnh.
 
 ## Module hiện có
 
@@ -12,7 +12,7 @@ SHI là ứng dụng cá nhân cho người Việt, tập trung lịch việc, t
 | Nhịp sống | `/app/rhythm` | Lên lịch thói quen, check-in, ghi nhật ký và xem tiến độ tuần hoặc lịch hoạt động dạng heatmap. |
 | Thể hình | `/app/fitness`, `/app/fitness/session/[id]` | Lên lịch theo mẫu buổi tập, ghi số set, reps, mức tạ hoặc thời gian, dùng bộ đếm nghỉ và xem lịch sử. Ghi nhiều lần cân trong ngày và xem xu hướng cân nặng. |
 | Tủ sách | `/app/library`, `/app/library/[id]` | Tra cứu sách đã lưu theo tên, tác giả hoặc ISBN. Theo dõi kệ sách, trạng thái, số trang, ghi chú và ảnh bìa. |
-| Giải trí & Văn hoá | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
+| Giải trí | `/app/entertainment` | Lưu phim, series, anime, game, podcast và tài liệu. Theo dõi trạng thái, chấm điểm, viết nhận xét và lọc thư viện. |
 | Thu chi | `/app/money` | Ghi giao dịch bằng VND, xem số dư và theo dõi khoản nợ cùng quỹ trả nợ ở tab riêng. |
 | Muốn mua | `/app/wishlist` | Lưu món, theo dõi giá và tiền để dành, xem trước tác động của việc mua lên dòng tiền và mục tiêu thoát nợ. |
 | Cài đặt | `/app/settings` | Sửa tên hiển thị, chọn chủ đề hoặc chỉnh màu nền và màu nhấn, đổi hai lối tắt trên iPhone, thu gọn thanh bên và quản lý thông báo theo thiết bị. |
@@ -33,7 +33,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 ### Thu chi
 
-Ghi, sửa và xem giao dịch thu chi theo tháng. **Tổng tiền còn lại** là tổng thu trừ tổng chi trong toàn bộ sổ đến hôm nay. Chạm **Đã chi hôm nay** để lọc sổ theo khoản chi trong ngày. Trên iPhone, **Thu chi** nằm trong thanh điều hướng mặc định cạnh **Sách** và **Hôm nay**. [Thiết lập Supabase](./db/12-money.md)
+Ghi, sửa và xem giao dịch thu chi theo tháng. **Tổng tiền còn lại** là tổng thu trừ tổng chi trong toàn bộ sổ đến hôm nay. Chạm **Đã chi hôm nay** để lọc sổ theo khoản chi trong ngày. Trên iPhone, **Thu chi** nằm trong thanh điều hướng mặc định cạnh **Tủ sách** và **Hôm nay**. [Thiết lập Supabase](./db/12-money.md)
 
 Tab **Nợ** gom dư nợ thẻ tín dụng và các khoản vay với một quỹ trả nợ chung. Nhập số tiền bạn để dành trong quỹ, rồi chọn **Trừ tiền từ quỹ trả nợ** khi ghi khoản đã trả bằng tiền đó. Các thao tác trong tab chỉ cập nhật khoản nợ và quỹ. Với khoản trả góp, nhập số kỳ và ngày đến hạn đầu tiên. App chia đều số tiền theo tháng và tính tiền đã trả từ kỳ sớm nhất. **Trả nợ theo kỳ lương** mặc định dùng kỳ thanh toán thẻ từ ngày 20 tới ngày 5 tháng sau và lương ngày 5. Chọn hạn kỳ sao kê khi nhập nợ thẻ, hoặc ghi ngày đến hạn riêng. App tính mức góp đều tối thiểu mỗi kỳ lương và ngày dự kiến quỹ đủ để tất toán theo dư nợ đã ghi. App báo nếu có hạn thiếu tiền trước kỳ lương tới. [Thiết lập tab Nợ](./db.md#tab-nợ)
 
@@ -64,12 +64,12 @@ Mở [http://localhost:3000](http://localhost:3000) và đăng nhập bằng tà
 
 Chạy file của tính năng cần bổ sung và các phần phụ thuộc chưa cài. Ví dụ, nếu đã có Thể hình và chỉ cần lưu nhiều lần cân mỗi ngày, chạy file **10**. [Mục lục schema và phụ thuộc](./db.md)
 
-Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. Script SQL tạo bảng này hiện chưa có trong repo, nên cài đặt mới cần bổ sung schema tương ứng để dùng màn này. Các trường ứng dụng sử dụng được khai báo trong kiểu `MediaEntry`. [Kiểu dữ liệu](./src/types/database.ts) · [Truy vấn Giải trí](./src/services/entertainment.ts)
+Màn **Giải trí** cần bảng `public.media_entries`. Script SQL tạo bảng này hiện chưa có trong repo, nên cài đặt mới cần bổ sung schema tương ứng để dùng màn này. Các trường ứng dụng sử dụng được khai báo trong kiểu `MediaEntry`. [Kiểu dữ liệu](./src/types/database.ts) · [Truy vấn Giải trí](./src/services/entertainment.ts)
 
 ## PWA và thông báo
 
-- Trên **iPhone**, trong Safari chọn **Chia sẻ → Thêm vào MH chính**, bật **Mở dưới dạng ứng dụng web** nếu có tùy chọn đó, rồi mở SHI từ màn hình chính và đăng nhập. Để nhận thông báo trên iOS 16.4 trở lên, vào **Cài đặt → Thông báo** và bật cho thiết bị này.
-- Trên **MacBook**, trong Safari chọn **Tệp → Thêm vào Dock** để mở SHI từ Dock.
+- Trên **iPhone**, trong Safari chọn **Chia sẻ → Thêm vào MH chính**, bật **Mở dưới dạng ứng dụng web** nếu có tùy chọn đó, rồi mở HomeBase từ màn hình chính và đăng nhập. Để nhận thông báo trên iOS 16.4 trở lên, vào **Cài đặt → Thông báo** và bật cho thiết bị này.
+- Trên **MacBook**, trong Safari chọn **Tệp → Thêm vào Dock** để mở HomeBase từ Dock.
 - **Chuông trong app** hiển thị việc đến hạn và lời nhắc ngày quan trọng. **Web push** gửi một bản tổng hợp khi có việc cần chú ý, sự kiện đến mốc nhắc hoặc thói quen chưa check-in. Số trên biểu tượng app hiển thị số việc quá hạn hoặc đến hạn hôm nay trên thiết bị hỗ trợ.
 
 ### Cấu hình web push và cron

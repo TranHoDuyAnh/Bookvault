@@ -2,26 +2,27 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, CalendarHeart, CheckCircle2, Dumbbell, Flame, Plus, ShoppingBag, Tv, Wallet, Wrench } from 'lucide-react';
+import { ArrowLeft, BookOpen, BookPlus, CalendarHeart, CheckCircle2, Dumbbell, Flame, ShoppingBag, Tv, Wallet, Wrench } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { cn } from '@/lib/utils';
 import { TodayTasks } from '@/components/today/TodayTasks';
 import { TodayReading } from '@/components/today/TodayReading';
 import { TodayHabits } from '@/components/today/TodayHabits';
 
+// The everyday actions come first and get the large buttons.
 const RECORD_ACTIONS = [
   { id: 'tasks', label: 'Xong việc', icon: CheckCircle2 },
-  { id: 'reading', label: 'Ghi số trang', icon: BookOpen },
   { id: 'habits', label: 'Check-in', icon: Flame },
+  { id: 'reading', label: 'Ghi số trang', icon: BookOpen },
 ] as const;
 
 const CREATE_ACTIONS = [
-  { label: 'Ghi thu chi', href: '/app/money?add=money', icon: Wallet },
-  { label: 'Thêm món muốn mua', href: '/app/wishlist?add=wishlist', icon: ShoppingBag },
-  { label: 'Ghi cân nặng', href: '/app/fitness?add=weight', icon: Dumbbell },
-  { label: 'Thêm ngày', href: '/app/dates?add=date', icon: CalendarHeart },
-  { label: 'Thêm việc', href: '/app/maintenance?add=task', icon: Wrench },
-  { label: 'Thêm thói quen', href: '/app/rhythm?add=habit', icon: Flame },
-  { label: 'Thêm giải trí', href: '/app/entertainment?add=media', icon: Tv },
+  { label: 'Việc', href: '/app/maintenance?add=task', icon: Wrench },
+  { label: 'Ngày', href: '/app/dates?add=date', icon: CalendarHeart },
+  { label: 'Muốn mua', href: '/app/wishlist?add=wishlist', icon: ShoppingBag },
+  { label: 'Cân nặng', href: '/app/fitness?add=weight', icon: Dumbbell },
+  { label: 'Thói quen', href: '/app/rhythm?add=habit', icon: Flame },
+  { label: 'Giải trí', href: '/app/entertainment?add=media', icon: Tv },
 ];
 
 type View = 'home' | typeof RECORD_ACTIONS[number]['id'];
@@ -33,7 +34,8 @@ const TITLES: Record<View, string> = {
   habits: 'Check-in thói quen',
 };
 
-const ACTION = 'flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-left text-sm font-semibold hover:bg-accent';
+const ACTION = 'flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-left text-sm font-semibold hover:bg-accent';
+const TILE = 'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-medium text-text-secondary hover:bg-accent hover:text-foreground';
 
 export function QuickAddSheet({ isOpen, onClose, onAddBook }: {
   isOpen: boolean;
@@ -48,21 +50,24 @@ export function QuickAddSheet({ isOpen, onClose, onAddBook }: {
       {view === 'home' ? (
         <div className="space-y-5">
           <div role="group" aria-labelledby="quick-record-label">
-            <p id="quick-record-label" className="mb-2 text-xs font-semibold text-text-muted">Ghi nhận hôm nay</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <p id="quick-record-label" className="mb-2 text-xs font-semibold text-text-muted">Hay dùng</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href="/app/money?add=money" className={cn(ACTION, 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover')} onClick={close}>
+                <Wallet className="size-[18px] shrink-0" aria-hidden="true" /> Ghi thu chi
+              </Link>
               {RECORD_ACTIONS.map(({ id, label, icon: Icon }) => (
                 <button key={id} type="button" className={ACTION} onClick={() => setView(id)}><Icon className="size-[18px] shrink-0 text-primary" aria-hidden="true" /> {label}</button>
               ))}
             </div>
           </div>
           <div role="group" aria-labelledby="quick-create-label">
-            <p id="quick-create-label" className="mb-2 text-xs font-semibold text-text-muted">Thêm vào SHI</p>
-            <div className="grid grid-cols-2 gap-2">
+            <p id="quick-create-label" className="mb-1 text-xs font-semibold text-text-muted">Thêm mới</p>
+            <div className="grid grid-cols-4 gap-1">
               {CREATE_ACTIONS.map(({ label, href, icon: Icon }) => (
-                <Link key={href} href={href} className={ACTION} onClick={close}><Icon className="size-[18px] shrink-0 text-primary" aria-hidden="true" /> {label}</Link>
+                <Link key={href} href={href} className={TILE} onClick={close}><Icon className="size-5 shrink-0" aria-hidden="true" /> {label}</Link>
               ))}
-              <button type="button" className={ACTION} onClick={() => { close(); onAddBook(); }}>
-                <Plus className="size-[18px] shrink-0 text-primary" aria-hidden="true" /> Thêm sách
+              <button type="button" className={TILE} onClick={() => { close(); onAddBook(); }}>
+                <BookPlus className="size-5 shrink-0" aria-hidden="true" /> Sách
               </button>
             </div>
           </div>

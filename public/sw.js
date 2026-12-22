@@ -2,7 +2,7 @@ self.addEventListener('push', (event) => {
   if (!event.data) return;
 
   let payload = {
-    title: 'SHI',
+    title: 'HomeBase',
     body: 'Bạn có nhắc nhở mới.',
     url: '/app/today',
     tag: 'homebase-reminder',

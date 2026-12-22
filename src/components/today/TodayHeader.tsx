@@ -47,7 +47,7 @@ export function TodayHeader({
     <header className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#0b2038] text-white">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[url('/today/city-morning.webp')] bg-cover bg-[position:69%_50%] sm:bg-center" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#0b2038fb_1%,#0b2038da_44%,#0b203884_100%)]" />
-      <div className="grid min-h-[13.5rem] items-center gap-4 p-5 sm:gap-6 sm:p-7 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
+      <div className="grid items-center gap-4 p-5 sm:gap-6 sm:p-7 md:min-h-[13.5rem] md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
         <div className="min-w-0 space-y-2">
           {now && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-[#d2e4f7]">
@@ -64,19 +64,22 @@ export function TodayHeader({
             </p>
           )}
         </div>
-        {focus ? (
-          <div className="min-w-0 rounded-2xl border border-white/20 bg-[#081c32]/75 p-3.5 sm:p-4">
-            <p className="text-xs font-semibold text-[#f8d69c]">{focus.label}</p>
-            <p className="mt-1 line-clamp-2 text-base font-bold sm:text-lg">{focus.title}</p>
-            <Link href={focus.href} className="mt-1 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-white">
-              {focus.action}<ArrowUpRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
-        ) : loading ? (
-          <p className="rounded-2xl border border-white/20 bg-[#081c32]/75 p-4 text-sm text-white/80">Đang tải lịch hôm nay…</p>
-        ) : !taskError && (
-          <p className="rounded-2xl border border-white/20 bg-[#081c32]/75 p-4 text-sm font-semibold">Không còn việc nào đến hạn hôm nay.</p>
-        )}
+        {/* Phones list the same items right below, so the summary card starts at md. */}
+        <div className="hidden min-w-0 empty:hidden md:block">
+          {focus ? (
+            <div className="min-w-0 rounded-2xl border border-white/20 bg-[#081c32]/75 p-3.5 sm:p-4">
+              <p className="text-xs font-semibold text-[#f8d69c]">{focus.label}</p>
+              <p className="mt-1 line-clamp-2 text-base font-bold sm:text-lg">{focus.title}</p>
+              <Link href={focus.href} className="mt-1 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-white">
+                {focus.action}<ArrowUpRight aria-hidden="true" className="size-4" />
+              </Link>
+            </div>
+          ) : loading ? (
+            <p className="rounded-2xl border border-white/20 bg-[#081c32]/75 p-4 text-sm text-white/80">Đang tải lịch hôm nay…</p>
+          ) : !taskError && (
+            <p className="rounded-2xl border border-white/20 bg-[#081c32]/75 p-4 text-sm font-semibold">Không còn việc nào đến hạn hôm nay.</p>
+          )}
+        </div>
       </div>
     </header>
   );

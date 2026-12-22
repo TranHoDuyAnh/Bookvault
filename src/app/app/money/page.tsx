@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { CreditCard, ListChecks, Wallet } from 'lucide-react';
 import { MoneyLedgerTab } from '@/components/money/MoneyLedgerTab';
 import { BudgetTab } from '@/components/money/budget/BudgetTab';
 import { PersonalDebtTab } from '@/components/money/debt/PersonalDebtTab';
-import { useUser } from '@/hooks/useUser';
 import { cn } from '@/lib/utils';
 import { vietnamDateKey } from '@/lib/vietnamCalendar';
 
@@ -21,16 +21,30 @@ function subscribeToDate(update: () => void) {
   return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
 }
 
+type TabId = typeof tabs[number]['id'];
+
+// The open tab lives in the address (?tab=debt) so a reload or a shared link lands on it.
+function setActive(tab: TabId) {
+  const url = new URL(window.location.href);
+  if (tab === 'ledger') url.searchParams.delete('tab');
+  else url.searchParams.set('tab', tab);
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+}
+
 export default function MoneyPage() {
+  return <Suspense fallback={null}><MoneyTabs /></Suspense>;
+}
+
+function MoneyTabs() {
   const today = useSyncExternalStore(subscribeToDate, vietnamDateKey, () => null);
-  const name = useUser().profile?.display_name?.trim();
-  const [active, setActive] = useState<typeof tabs[number]['id']>('ledger');
+  const requested = useSearchParams().get('tab');
+  const active: TabId = tabs.find(({ id }) => id === requested)?.id ?? 'ledger';
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="app-page-title wrap-anywhere">{name ? `Sổ của ${name}` : 'Thu chi cá nhân'}</h1>
+          <h1 className="app-page-title">Thu chi</h1>
         </div>
         <div role="tablist" aria-label="Các mục trong Thu chi" className="grid w-full max-w-lg grid-cols-3 gap-1 rounded-2xl border border-border bg-card p-1 sm:w-auto sm:min-w-80">
           {tabs.map(({ id, name: label, Icon }, index) => (

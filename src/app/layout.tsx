@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: APP_NAME,
   applicationName: APP_NAME,
   description: "Ứng dụng quản lý cuộc sống toàn diện: sách, giải trí, ngày quan trọng và nhiều hơn nữa.",
-  keywords: ["life management", "SHI", "quản lý cuộc sống", "personal os", "home manager"],
+  keywords: ["life management", "HomeBase", "quản lý cuộc sống", "personal os", "home manager"],
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

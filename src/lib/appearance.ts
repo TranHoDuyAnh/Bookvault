@@ -16,7 +16,7 @@ export const THEME_STORAGE_KEY = 'homebase-theme';
 export const COLORS_STORAGE_KEY = 'homebase-theme-colors';
 
 export const THEME_PRESETS = [
-  { id: 'homebase', name: 'SHI', light: { background: '#f4f6fa', accent: '#2852cf' }, dark: { background: '#10141c', accent: '#a3b9ff' } },
+  { id: 'homebase', name: 'HomeBase', light: { background: '#f4f6fa', accent: '#2852cf' }, dark: { background: '#10141c', accent: '#a3b9ff' } },
   { id: 'forest', name: 'Rừng sớm', light: { background: '#eaf4ec', accent: '#196040' }, dark: { background: '#10251a', accent: '#88dcac' } },
   { id: 'lavender', name: 'Tím sương', light: { background: '#f2edf9', accent: '#6c42a4' }, dark: { background: '#221b33', accent: '#c4a7fb' } },
   { id: 'sand', name: 'Cát ấm', light: { background: '#f7efe1', accent: '#874724' }, dark: { background: '#291c14', accent: '#efb68a' } },

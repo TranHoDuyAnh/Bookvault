@@ -128,7 +128,7 @@ export async function GET(request: Request) {
     const targetUrl = upcomingDates.length > 0 && !dueMaint.length && !pendingHabits.length ? '/app/dates#date-agenda' : '/app/today';
 
     const payload = {
-      title: `SHI • Hôm nay có ${totalCount} mục cần chú ý`,
+      title: `HomeBase • Hôm nay có ${totalCount} mục cần chú ý`,
       body: bodyText,
       url: targetUrl,
       tag: 'homebase-daily-reminders',

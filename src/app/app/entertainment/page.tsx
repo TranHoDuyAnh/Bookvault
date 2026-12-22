@@ -107,7 +107,7 @@ export default function EntertainmentPage() {
     <div className="space-y-5">
       <QuickEntry entry="media" open={() => setDialog({ mode: 'add' })} />
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="app-page-title">Giải trí &amp; Văn hoá</h1>
+        <h1 className="app-page-title">Giải trí</h1>
         <Button variant="outline" className="shrink-0" onClick={() => setDialog({ mode: 'add' })}>
           <Plus aria-hidden="true" className="size-4" /> Thêm mục
         </Button>

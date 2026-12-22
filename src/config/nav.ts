@@ -16,7 +16,7 @@ export const NAV_GROUPS = [
     { name: 'Muốn mua', href: '/app/wishlist', icon: ShoppingBag },
   ] },
   { name: 'Thư viện', items: [
-    { name: 'Sách', href: '/app/library', icon: BookOpen },
+    { name: 'Tủ sách', href: '/app/library', icon: BookOpen },
     { name: 'Giải trí', href: '/app/entertainment', icon: Tv },
   ] },
 ];

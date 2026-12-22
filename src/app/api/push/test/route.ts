@@ -26,11 +26,11 @@ export async function POST(request: Request) {
     if (!subscription) return NextResponse.json({ error: 'Thiết bị chưa đăng ký. Hãy bật thông báo rồi thử lại.' }, { status: 404 });
 
     const vapid = ensureVapidConfigured();
-    if (!vapid.ok) return NextResponse.json({ error: 'Bản SHI này chưa cấu hình thông báo thiết bị.' }, { status: 503 });
+    if (!vapid.ok) return NextResponse.json({ error: 'Bản HomeBase này chưa cấu hình thông báo thiết bị.' }, { status: 503 });
 
     const result = await sendWebPush(subscription, {
-      title: 'SHI · Thông báo thử',
-      body: 'Thiết bị này đã kết nối với thông báo SHI.',
+      title: 'HomeBase · Thông báo thử',
+      body: 'Thiết bị này đã kết nối với thông báo HomeBase.',
       url: '/app/today',
       tag: 'homebase-test',
     });

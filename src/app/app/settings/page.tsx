@@ -81,7 +81,7 @@ export default function SettingsPage() {
               </div>
               <div className="space-y-1.5 rounded-xl bg-secondary p-3.5">
                 <h3 className="flex items-center gap-2 text-sm font-semibold"><Laptop className="size-4 shrink-0" aria-hidden="true" /> MacBook</h3>
-                <p className="text-sm text-text-secondary">Trong Safari, chọn <strong>Tệp → Thêm vào Dock</strong> (File → Add to Dock) để mở SHI từ Dock.</p>
+                <p className="text-sm text-text-secondary">Trong Safari, chọn <strong>Tệp → Thêm vào Dock</strong> (File → Add to Dock) để mở HomeBase từ Dock.</p>
               </div>
             </div>
           </section>
