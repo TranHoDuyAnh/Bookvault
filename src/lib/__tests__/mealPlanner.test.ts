@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
+import { groupGroceryItems } from '../groceryGroups.ts';
 import {
   buildGroceryList, groceryQuantityLabel, parseMealQuantity, type MealRecipe, type PlannedMeal,
 } from '../mealPlanner.ts';
@@ -47,4 +48,25 @@ it('accepts local decimal input and unspecified amounts, and rejects invalid qua
   for (const value of ['0', '-1', '1,2,3', '0,0001', '1e3']) {
     assert.throws(() => parseMealQuantity(value));
   }
+});
+
+it('groups ingredients by aisle without changing their quantities, order within each aisle or checks', () => {
+  const ingredients = [
+    'Sốt cà chua', 'Cà chua', 'Cá hồi', 'ca-rot', 'Nấm', 'Đậu đũa', 'Bơ lạt', 'Bột mì',
+    'NƯỚC MẮM', 'Muối tôm', 'Bò viên', 'Tôm',
+  ].map((name) => ({ name, quantity: 50, unit: 'g' }));
+  const menu = [{ id: 'mixed', title: 'Mixed', ingredients }];
+  const meals = [meal('mixed')];
+  const tomato = buildGroceryList(menu, meals, []).find((item) => item.name === 'Cà chua')!;
+  const items = buildGroceryList(menu, meals, [{ item_key: tomato.key, amount_tag: tomato.amountTag }]);
+  const expected = [
+    ['produce', ['Cà chua', 'ca-rot', 'Đậu đũa', 'Nấm']],
+    ['meat-fish', ['Bò viên', 'Cá hồi', 'Tôm']],
+    ['seasonings', ['Muối tôm', 'NƯỚC MẮM', 'Sốt cà chua']],
+    ['other', ['Bơ lạt', 'Bột mì']],
+  ] as const;
+
+  assert.deepEqual(groupGroceryItems(items).map((group) => [group.id, group.items]),
+    expected.map(([id, names]) => [id, items.filter((item) => names.some((name) => name === item.name))]));
+  assert.deepEqual(groupGroceryItems(items.filter((item) => item.checked)).map((group) => group.id), ['produce']);
 });

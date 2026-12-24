@@ -38,7 +38,7 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 
 Chạy [SQL 31](./db/31-meal-planner.sql) trong Supabase SQL Editor. Trong **Thực đơn & Đi chợ**, bấm dấu **+** cạnh ngày muốn nấu rồi chạm món đã lưu để thêm. Với món mới, nhập nguyên liệu cho một lần nấu và bấm **Lưu và thêm món**. Mỗi lần thêm sẽ tính thêm lượng nguyên liệu của món.
 
-Trên iPhone, mở **Tất cả → Thực đơn & Đi chợ** để thấy danh sách của tuần đang chọn. Chạm cả dòng để tick hoặc bỏ tick, và dùng **Ẩn đã mua** nếu muốn chỉ xem đồ còn thiếu. Có thể ghim **Đi chợ** vào thanh điều hướng trong Cài đặt. Danh sách tự cộng nguyên liệu cùng tên và đơn vị, kể cả g với kg và ml với lít. Nếu số lượng thay đổi sau khi sửa thực đơn, nguyên liệu đó sẽ quay về danh sách cần mua. Việc tick đồng bộ theo tài khoản khi có mạng.
+Trên iPhone, mở **Tất cả → Thực đơn & Đi chợ** để thấy danh sách của tuần đang chọn. Nguyên liệu được tự chia theo tên vào các nhóm **Rau củ**, **Thịt cá**, **Gia vị** và **Khác**. Chạm cả dòng để tick hoặc bỏ tick, và dùng **Ẩn đã mua** nếu muốn chỉ xem đồ còn thiếu. Có thể ghim **Đi chợ** vào thanh điều hướng trong Cài đặt. Danh sách tự cộng nguyên liệu cùng tên và đơn vị, kể cả g với kg và ml với lít. Nếu số lượng thay đổi sau khi sửa thực đơn, nguyên liệu đó sẽ quay về danh sách cần mua. Việc tick đồng bộ theo tài khoản khi có mạng.
 
 ### Thu chi
 
