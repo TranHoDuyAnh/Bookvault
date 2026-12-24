@@ -11,6 +11,7 @@ export interface CalendarEvent {
   start: string;
   end: string;
   url: string | null;
+  color?: { background: string; foreground: string };
 }
 
 export function calendarDay(date: string) {
@@ -37,6 +38,19 @@ export function eventsOnDay(events: CalendarEvent[], day: string) {
   ).sort((a, b) => Number(b.allDay) - Number(a.allDay)
     || (a.allDay ? a.start.localeCompare(b.start) : Date.parse(a.start) - Date.parse(b.start))
     || a.title.localeCompare(b.title, 'vi'));
+}
+
+export function calendarNowAndNext(agenda: CalendarEvent[], now: number) {
+  const allDay = agenda.filter((event) => event.allDay);
+  const slots = agenda.filter((event) => {
+    if (event.allDay) return false;
+    const start = Date.parse(event.start);
+    return start >= now || Date.parse(event.end) > now;
+  }).slice(0, 2).map((event) => ({
+    event,
+    active: Date.parse(event.start) <= now && now < Date.parse(event.end),
+  }));
+  return { allDay, slots };
 }
 
 const eventTime = new Intl.DateTimeFormat('vi-VN', {

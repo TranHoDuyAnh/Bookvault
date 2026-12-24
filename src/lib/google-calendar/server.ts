@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { hexToRgb } from '../color.ts';
 import { CALENDAR_TIME_ZONE, type CalendarEvent } from './dates.ts';
 
 const scope = 'https://www.googleapis.com/auth/calendar.events.owned.readonly';
@@ -132,12 +133,39 @@ interface GoogleEvent {
   id: string;
   summary?: string;
   status?: string;
+  colorId?: string;
   htmlLink?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
 }
 
-function normalizeEvent(event: GoogleEvent): CalendarEvent | null {
+type GoogleEventColors = Record<string, { background?: string }>;
+
+async function loadEventColors(accessToken: string): Promise<GoogleEventColors> {
+  try {
+    const response = await fetch('https://www.googleapis.com/calendar/v3/colors', {
+      cache: 'no-store', signal: AbortSignal.timeout(2500), headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return {};
+    const data: { event?: GoogleEventColors } = await response.json();
+    return data.event ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function eventColor(colors: GoogleEventColors, id: string | undefined): CalendarEvent['color'] {
+  const background = id ? colors[id]?.background : undefined;
+  if (!background || !/^#[a-f0-9]{6}$/i.test(background)) return undefined;
+  const [r, g, b] = hexToRgb(background).map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { background, foreground: luminance > 0.179 ? '#000000' : '#ffffff' };
+}
+
+function normalizeEvent(event: GoogleEvent, colors: GoogleEventColors): CalendarEvent | null {
   if (!event.id || event.status === 'cancelled') return null;
   const allDay = !!event.start?.date;
   const start = allDay ? event.start?.date : event.start?.dateTime;
@@ -149,6 +177,7 @@ function normalizeEvent(event: GoogleEvent): CalendarEvent | null {
   return {
     id: event.id, allDay, start, end, title: event.summary?.trim() || 'Sự kiện không có tiêu đề',
     url: isCalendarLink && link.protocol === 'https:' ? link.href : null,
+    color: eventColor(colors, event.colorId),
   };
 }
 
@@ -159,9 +188,10 @@ export async function loadCalendarEvents(config: Config, userId: string, encrypt
   const url = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
   url.search = new URLSearchParams({
     ...range, singleEvents: 'true', orderBy: 'startTime', timeZone: CALENDAR_TIME_ZONE,
-    maxResults: '2500', fields: 'nextPageToken,items(id,summary,status,htmlLink,start(date,dateTime),end(date,dateTime))',
+    maxResults: '2500', fields: 'nextPageToken,items(id,summary,status,colorId,htmlLink,start(date,dateTime),end(date,dateTime))',
   }).toString();
-  const events: CalendarEvent[] = [];
+  const events: GoogleEvent[] = [];
+  let colors: Promise<GoogleEventColors> | undefined;
   for (let page = 0; page < 5; page++) {
     const response = await fetch(url, {
       cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${accessToken}` },
@@ -169,11 +199,18 @@ export async function loadCalendarEvents(config: Config, userId: string, encrypt
     if (response.status === 401) throw new CalendarReconnectError();
     if (!response.ok) throw new Error('Google Calendar event request failed');
     const data: { items?: GoogleEvent[]; nextPageToken?: string } = await response.json();
-    for (const item of data.items ?? []) {
-      const event = normalizeEvent(item);
-      if (event) events.push(event);
+    const items = data.items ?? [];
+    for (const item of items) events.push(item);
+    if (!colors && items.some((event) => event.colorId && event.status !== 'cancelled')) {
+      colors = loadEventColors(accessToken);
     }
-    if (!data.nextPageToken) return events;
+    if (!data.nextPageToken) {
+      const palette = await colors ?? {};
+      return events.flatMap((item) => {
+        const event = normalizeEvent(item, palette);
+        return event ? [event] : [];
+      });
+    }
     url.searchParams.set('pageToken', data.nextPageToken);
   }
   throw new Error('Google Calendar returned too many event pages');

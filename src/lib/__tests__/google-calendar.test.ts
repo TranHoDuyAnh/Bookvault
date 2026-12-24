@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { calendarEventTime, calendarRange, eventsOnDay, type CalendarEvent } from '../google-calendar/dates.ts';
+import { calendarEventTime, calendarNowAndNext, calendarRange, eventsOnDay, type CalendarEvent } from '../google-calendar/dates.ts';
 import {
   CalendarReconnectError, exchangeCalendarCode, getCalendarConnection, googleCalendarConfig, loadCalendarEvents,
   oauthCookieOptions, removeCalendarConnection, saveCalendarConnection, startGoogleAuthorization,
@@ -28,6 +28,24 @@ it('keeps all-day dates fixed and clips timed events to the selected Vietnam day
     ['night', '00:00 – 00:15'],
   ]);
   assert.deepEqual(eventsOnDay(events, '2027-02-02'), []);
+});
+
+it('rolls the compact agenda forward when a slot ends and keeps all-day events separate', () => {
+  const day = '2027-02-01';
+  const timed = (id: string, start: string, end: string): CalendarEvent => ({
+    id, title: id, allDay: false, start: `${day}T${start}:00+07:00`, end: `${day}T${end}:00+07:00`, url: null,
+  });
+  const events = eventsOnDay([
+    timed('focus', '08:00', '11:45'),
+    timed('lunch', '11:45', '12:30'),
+    timed('meeting', '13:00', '14:00'),
+    { id: 'holiday', title: 'Holiday', allDay: true, start: day, end: '2027-02-02', url: null },
+  ], day);
+  const preview = (time: string) => calendarNowAndNext(events, Date.parse(`${day}T${time}:00+07:00`));
+  assert.deepEqual(preview('11:44').slots.map(({ event, active }) => [event.id, active]), [['focus', true], ['lunch', false]]);
+  assert.deepEqual(preview('11:45').slots.map(({ event, active }) => [event.id, active]), [['lunch', true], ['meeting', false]]);
+  assert.deepEqual(preview('14:00').slots, []);
+  assert.deepEqual(preview('14:00').allDay.map((event) => event.id), ['holiday']);
 });
 
 it('exchanges a code, stores an account-bound credential and pages through primary calendar events', async (t) => {
@@ -66,6 +84,7 @@ it('exchanges a code, stores an account-bound credential and pages through prima
 
   let databaseToken: string | undefined;
   let revoked = false;
+  let colorsUnavailable = false;
   t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
     const url = new URL(input);
     if (url.hostname === 'oauth2.googleapis.com') {
@@ -96,18 +115,23 @@ it('exchanges a code, stores an account-bound credential and pages through prima
       return Response.json(databaseToken ? [{ refresh_token_ciphertext: databaseToken }] : []);
     }
 
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer new-access');
+    if (url.pathname === '/calendar/v3/colors') {
+      if (colorsUnavailable) return new Response(null, { status: 503 });
+      return Response.json({ event: { 7: { background: '#f4c542' }, 9: { background: '#242659' } } });
+    }
     assert.equal(url.href.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events?'), true);
     assert.equal(url.searchParams.get('singleEvents'), 'true');
-    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer new-access');
+    assert.match(url.searchParams.get('fields') ?? '', /colorId/);
     if (!url.searchParams.has('pageToken')) {
       return Response.json({ nextPageToken: 'next', items: [
         { id: 'removed', status: 'cancelled' },
-        { id: 'holiday', summary: 'Ngày nghỉ', start: { date: '2027-02-01' }, end: { date: '2027-02-02' }, htmlLink: 'https://www.google.com/calendar/event?eid=test' },
+        { id: 'holiday', summary: 'Ngày nghỉ', colorId: '7', start: { date: '2027-02-01' }, end: { date: '2027-02-02' }, htmlLink: 'https://www.google.com/calendar/event?eid=test' },
       ] });
     }
     assert.equal(url.searchParams.get('pageToken'), 'next');
     return Response.json({ items: [
-      { id: 'meeting', start: { dateTime: '2027-02-01T09:00:00+07:00' }, end: { dateTime: '2027-02-01T10:00:00+07:00' }, htmlLink: 'https://other.example/calendar' },
+      { id: 'meeting', colorId: '9', start: { dateTime: '2027-02-01T09:00:00+07:00' }, end: { dateTime: '2027-02-01T10:00:00+07:00' }, htmlLink: 'https://other.example/calendar' },
     ] });
   });
 
@@ -120,6 +144,15 @@ it('exchanges a code, stores an account-bound credential and pages through prima
   assert.deepEqual(events.map(({ id, allDay, url }) => [id, allDay, url]), [
     ['holiday', true, 'https://www.google.com/calendar/event?eid=test'],
     ['meeting', false, null],
+  ]);
+  assert.deepEqual(events.map(({ color }) => color), [
+    { background: '#f4c542', foreground: '#000000' },
+    { background: '#242659', foreground: '#ffffff' },
+  ]);
+  colorsUnavailable = true;
+  assert.deepEqual((await loadCalendarEvents(config, 'homebase-user', encrypted, range)).map(({ id, color }) => [id, color]), [
+    ['holiday', undefined],
+    ['meeting', undefined],
   ]);
   await assert.rejects(loadCalendarEvents(config, 'another-user', encrypted, range), CalendarReconnectError);
   revoked = true;
