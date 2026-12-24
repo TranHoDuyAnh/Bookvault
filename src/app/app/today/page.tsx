@@ -7,7 +7,7 @@ import { ArrowRight, CalendarCheck, LayoutList } from 'lucide-react';
 import { useUser } from '@/hooks/useUser';
 import { useMaintenanceItems } from '@/hooks/useMaintenance';
 import { useImportantDates } from '@/hooks/useImportantDates';
-import { useOpenWorkout, useRecentWorkouts, useWorkoutTemplates } from '@/hooks/useFitness';
+import { useOpenWorkout, useRecentWorkoutSessions, useWorkoutTemplates } from '@/hooks/useFitness';
 import { useRhythmHabits, useRhythmLogs } from '@/hooks/useRhythm';
 import { useLibrary } from '@/hooks/useLibrary';
 import { Select } from '@/components/ui/Select';
@@ -68,17 +68,17 @@ export default function TodayPage() {
   const dates = useImportantDates();
   const open = useOpenWorkout();
   const templates = useWorkoutTemplates();
-  const recent = useRecentWorkouts(14);
+  const recent = useRecentWorkoutSessions(14);
   const habits = useRhythmHabits();
-  const logs = useRhythmLogs();
+  const logs = useRhythmLogs(day.date);
   const books = useLibrary({ status: 'READING' });
 
   const groups = groupMaintenanceForToday(tasks.data ?? [], day.civil);
   const events = todayCalendarEntries(dates.data ?? [], day.civil);
-  const plan = todayWorkoutPlan(templates.data ?? [], recent.data?.sessions ?? [], day);
+  const plan = todayWorkoutPlan(templates.data ?? [], recent.data ?? [], day);
   const workoutLoading = templates.isLoading || open.isLoading || recent.isLoading;
   const workoutError = templates.isError || open.isError || recent.isError;
-  const logged = new Set(logs.data?.filter((log) => log.log_date === day.date).map((log) => log.habit_id));
+  const logged = new Set(logs.data?.map((log) => log.habit_id));
   const pendingHabits = habits.data?.filter((habit) => habit.is_active && !logged.has(habit.id)) ?? [];
   const latestBook = books.data?.reduce<(NonNullable<typeof books.data>)[number] | undefined>((latest, book) =>
     !latest || book.updated_at > latest.updated_at ? book : latest, undefined);

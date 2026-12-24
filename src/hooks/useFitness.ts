@@ -76,6 +76,16 @@ export function useRecentWorkouts(limit = 14) {
   });
 }
 
+export function useRecentWorkoutSessions(limit = 14) {
+  const { user } = useUser();
+  const userId = user?.id;
+  return useQuery({
+    queryKey: ['workout-recent', userId, limit, 'sessions'],
+    queryFn: () => userId ? getRecentWorkoutSessions(userId, limit) : Promise.resolve([]),
+    enabled: !!userId,
+  });
+}
+
 export function useStartWorkout() {
   const queryClient = useQueryClient();
   const { user } = useUser();

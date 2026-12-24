@@ -22,10 +22,10 @@ export async function getRhythmHabits(userId: string): Promise<RhythmHabit[]> {
 
 export async function getRhythmLogs(
   userId: string,
-  daysBack: number = RHYTHM_HISTORY_DAYS
+  date?: string
 ): Promise<RhythmLog[]> {
   const supabase = createClient();
-  const fromDate = shiftRhythmDate(rhythmToday(), -daysBack);
+  const fromDate = date ?? shiftRhythmDate(rhythmToday(), -RHYTHM_HISTORY_DAYS);
   const logs: RhythmLog[] = [];
   const pageSize = 500;
   for (let start = 0; ; start += pageSize) {
@@ -33,7 +33,7 @@ export async function getRhythmLogs(
       .from('rhythm_logs')
       .select('*')
       .eq('user_id', userId)
-      .gte('log_date', fromDate)
+      .filter('log_date', date ? 'eq' : 'gte', fromDate)
       .order('log_date', { ascending: false })
       .order('id')
       .range(start, start + pageSize - 1);

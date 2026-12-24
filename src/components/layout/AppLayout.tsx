@@ -1,22 +1,24 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
-import { CommandPalette } from './CommandPalette';
-import { QuickAddSheet } from './QuickAddSheet';
 import { PullToRefreshIndicator } from './PullToRefreshIndicator';
-import { BookSearchModal } from '@/components/books/BookSearchModal';
-import { AddBookModal } from '@/components/books/AddBookModal';
 import { useAppBadge } from '@/hooks/useAppBadge';
 import type { Book } from '@/types/database';
+
+const CommandPalette = dynamic(() => import('./CommandPalette').then((module) => module.CommandPalette));
+const QuickAddSheet = dynamic(() => import('./QuickAddSheet').then((module) => module.QuickAddSheet));
+const BookSearchModal = dynamic(() => import('@/components/books/BookSearchModal').then((module) => module.BookSearchModal));
+const AddBookModal = dynamic(() => import('@/components/books/AddBookModal').then((module) => module.AddBookModal));
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   useAppBadge();
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchState, setSearchState] = useState<'unloaded' | 'open' | 'closed'>('unloaded');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addPrefill, setAddPrefill] = useState<Partial<Book> | undefined>(undefined);
 
@@ -27,7 +29,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     setAddPrefill(undefined);
     setIsAddOpen(true);
   }, []);
-  const openLookup = useCallback(() => setIsSearchOpen(true), []);
+  const openLookup = useCallback(() => setSearchState('open'), []);
 
   const handleOpenAddWithPrefill = (prefill?: Partial<Book>) => {
     setAddPrefill(prefill);
@@ -51,34 +53,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       <PullToRefreshIndicator />
 
-      <QuickAddSheet
-        isOpen={isQuickAddOpen}
-        onClose={() => setIsQuickAddOpen(false)}
-        onAddBook={openAdd}
-      />
-
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onClose={closePalette}
-        onAddBook={openAdd}
-        onLookupBook={openLookup}
-      />
-
-      {/* Bookstore lookup: reached from the command palette */}
-      <BookSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onOpenAddModal={handleOpenAddWithPrefill}
-      />
-
-      <AddBookModal
-        isOpen={isAddOpen}
-        onClose={() => {
+      {isQuickAddOpen && <QuickAddSheet isOpen onClose={() => setIsQuickAddOpen(false)} onAddBook={openAdd} />}
+      {isPaletteOpen && <CommandPalette isOpen onClose={closePalette} onAddBook={openAdd} onLookupBook={openLookup} />}
+      {searchState !== 'unloaded' && (
+        <BookSearchModal isOpen={searchState === 'open'} onClose={() => setSearchState('closed')} onOpenAddModal={handleOpenAddWithPrefill} />
+      )}
+      {isAddOpen && (
+        <AddBookModal isOpen initialData={addPrefill} onClose={() => {
           setIsAddOpen(false);
           setAddPrefill(undefined);
-        }}
-        initialData={addPrefill}
-      />
+        }} />
+      )}
     </div>
   );
 }

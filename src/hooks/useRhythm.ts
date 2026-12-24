@@ -22,11 +22,11 @@ export function useRhythmHabits() {
   });
 }
 
-export function useRhythmLogs() {
+export function useRhythmLogs(date?: string) {
   const { user } = useUser();
   return useQuery({
-    queryKey: ['rhythm-logs', user?.id],
-    queryFn: () => (user?.id ? getRhythmLogs(user.id) : Promise.resolve([])),
+    queryKey: ['rhythm-logs', user?.id, date],
+    queryFn: () => (user?.id ? getRhythmLogs(user.id, date) : Promise.resolve([])),
     enabled: !!user?.id,
   });
 }

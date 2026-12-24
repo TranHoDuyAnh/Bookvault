@@ -13,12 +13,12 @@ import type { RhythmLogStatus } from '@/types/database';
 
 export function TodayHabits({ bare = false, today = rhythmToday() }: { bare?: boolean; today?: string }) {
   const habitQuery = useRhythmHabits();
-  const logQuery = useRhythmLogs();
+  const logQuery = useRhythmLogs(today);
   const setStatus = useSetRhythmLogStatus();
   const headingId = useId();
   const [expanded, setExpanded] = useState(bare);
   const active = (habitQuery.data ?? []).filter((habit) => habit.is_active);
-  const logByHabit = new Map((logQuery.data ?? []).filter((log) => log.log_date === today).map((log) => [log.habit_id, log]));
+  const logByHabit = new Map((logQuery.data ?? []).map((log) => [log.habit_id, log]));
   const doneCount = active.filter((habit) => logByHabit.get(habit.id)?.status === 'DONE').length;
   const restCount = active.filter((habit) => logByHabit.get(habit.id)?.status === 'REST').length;
   const loading = habitQuery.isLoading || logQuery.isLoading;
