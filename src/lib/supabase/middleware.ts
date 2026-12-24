@@ -1,5 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server.js';
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -21,7 +21,7 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -30,6 +30,9 @@ export async function updateSession(request: NextRequest) {
           });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
+          );
+          Object.entries(headers).forEach(([name, value]) =>
+            supabaseResponse.headers.set(name, value)
           );
         },
       },
@@ -48,20 +51,24 @@ export async function updateSession(request: NextRequest) {
 
   const isAppRoute = request.nextUrl.pathname.startsWith('/app');
 
-  // If user is not authenticated and trying to access /app/* -> redirect to /login
+  const url = request.nextUrl.clone();
   if (!user && isAppRoute) {
-    const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('redirect', request.nextUrl.pathname);
-    return NextResponse.redirect(url);
-  }
-
-  // If user is authenticated and trying to access auth pages -> redirect to /app/today
-  if (user && isAuthRoute) {
-    const url = request.nextUrl.clone();
+  } else if (user && isAuthRoute) {
     url.pathname = '/app/today';
-    return NextResponse.redirect(url);
+  } else {
+    return supabaseResponse;
   }
 
-  return supabaseResponse;
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of supabaseResponse.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  redirect.headers.set('Cache-Control', 'private, no-store');
+  for (const name of ['Cache-Control', 'Expires', 'Pragma']) {
+    const value = supabaseResponse.headers.get(name);
+    if (value !== null) redirect.headers.set(name, value);
+  }
+  return redirect;
 }
