@@ -1,20 +1,22 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, Check, Laptop, Loader2, LogOut, Monitor, Navigation, Smartphone, User } from 'lucide-react';
+import { Bell, CalendarDays, Check, Laptop, Loader2, LogOut, Monitor, Navigation, Smartphone, User } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateProfile, signOut } from '@/services/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AppearanceSettings } from '@/components/settings/AppearanceSettings';
 import { PushNotificationCard } from '@/components/settings/PushNotificationCard';
+import { GoogleCalendarSettings } from '@/components/calendar/GoogleCalendarSettings';
 import { toast } from 'sonner';
 
 const SECTIONS = [
   { id: 'appearance', label: 'Giao diện', icon: Monitor },
   { id: 'navigation', label: 'Điều hướng', icon: Navigation },
   { id: 'push', label: 'Thông báo', icon: Bell },
+  { id: 'google-calendar', label: 'Google Calendar', icon: CalendarDays },
   { id: 'installation', label: 'Cài ứng dụng', icon: Smartphone },
   { id: 'account', label: 'Tài khoản', icon: User },
 ];
@@ -72,6 +74,9 @@ export default function SettingsPage() {
         <div className="min-w-0 max-w-3xl space-y-4">
           <AppearanceSettings />
           <PushNotificationCard />
+          <Suspense>
+            <GoogleCalendarSettings userId={user?.id} />
+          </Suspense>
           <section id="installation" aria-labelledby="installation-title" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-6">
             <h2 id="installation-title" className="text-lg font-bold">Cài ứng dụng</h2>
             <div className="grid gap-3 md:grid-cols-2">

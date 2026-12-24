@@ -18,6 +18,7 @@ import { TodayHabits } from '@/components/today/TodayHabits';
 import { TodayReading } from '@/components/today/TodayReading';
 import { TodayUpcoming } from '@/components/today/TodayUpcoming';
 import { TodayWorkout } from '@/components/today/TodayWorkout';
+import { GoogleCalendarDaybook } from '@/components/calendar/GoogleCalendarDaybook';
 import {
   chooseTodayFocus, groupMaintenanceForToday, PERSONAL_PRIORITIES,
   todayCalendarEntries, todayInVietnam, todayWorkoutPlan, TODAY_WORKOUT_SLOTS,
@@ -132,6 +133,7 @@ export default function TodayPage() {
           <ArrowRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
         </Link>
       )}
+      {now && <GoogleCalendarDaybook key={user?.id} today={day.date} userId={user?.id} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-4">
           <TodayTodos today={day.date} />

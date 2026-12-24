@@ -70,6 +70,19 @@ Màn **Giải trí** cần bảng `public.media_entries`. Script SQL tạo bản
 
 ## PWA và thông báo
 
+### Google Calendar
+
+**Cài đặt → Google Calendar** kết nối lịch chính của một tài khoản Google với tài khoản HomeBase. **Hôm nay** có lịch tháng và danh sách sự kiện theo ngày, hiển thị theo giờ Việt Nam. Kết nối dùng chung giữa các thiết bị đăng nhập cùng tài khoản HomeBase. Trên iPhone, nếu thao tác kết nối từ biểu tượng màn hình chính hết phiên, hãy thực hiện bước cấp quyền trong Safari rồi mở lại app.
+
+1. Chạy [SQL 30](./db/30-google-calendar.sql) trong Supabase SQL Editor.
+2. Trong Google Cloud, bật **Google Calendar API**, cấu hình **Google Auth Platform** và tạo OAuth client loại **Web application**. Thêm URI `https://ten-mien-homebase/api/google-calendar/callback` vào **Authorized redirect URIs**. Khi phát triển cục bộ, thêm `http://localhost:3000/api/google-calendar/callback`. Nếu External đang ở chế độ Testing, thêm tài khoản Google vào **Test users**. Quyền thử nghiệm sẽ hết hạn sau 7 ngày. [Thiết lập OAuth cho ứng dụng web](https://developers.google.com/identity/protocols/oauth2/web-server) · [Google Auth Platform Audience](https://support.google.com/cloud/answer/15549945)
+3. Đặt `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI` và `GOOGLE_CALENDAR_TOKEN_KEY` trên máy chủ. Dùng đúng URI đã đăng ký và mở HomeBase ở cùng tên miền đó. Tạo khóa mã hóa bằng `openssl rand -hex 32` và giữ khóa ổn định giữa các lần triển khai. Máy chủ cũng cần `SUPABASE_SERVICE_ROLE_KEY`.
+4. Triển khai lại HomeBase rồi mở **Cài đặt → Google Calendar → Kết nối Google Calendar**. App dùng quyền đọc sự kiện `calendar.events.owned.readonly`.
+
+**Ngắt kết nối** xóa thông tin kết nối trên HomeBase. Để thu hồi quyền cấp cho ứng dụng ở Google, mở [Kết nối với bên thứ ba trong Tài khoản Google](https://myaccount.google.com/connections).
+
+### Cài đặt PWA
+
 - Trên **iPhone**, trong Safari chọn **Chia sẻ → Thêm vào MH chính**, bật **Mở dưới dạng ứng dụng web** nếu có tùy chọn đó, rồi mở HomeBase từ màn hình chính và đăng nhập. Để nhận thông báo trên iOS 16.4 trở lên, vào **Cài đặt → Thông báo** và bật cho thiết bị này.
 - Trên **MacBook**, trong Safari chọn **Tệp → Thêm vào Dock** để mở HomeBase từ Dock.
 - **Chuông trong app** hiển thị việc đến hạn và lời nhắc ngày quan trọng. **Web push** gửi một bản tổng hợp khi có việc cần chú ý, sự kiện đến mốc nhắc hoặc thói quen chưa check-in. Số trên biểu tượng app hiển thị số việc quá hạn hoặc đến hạn hôm nay trên thiết bị hỗ trợ.
