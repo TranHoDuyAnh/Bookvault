@@ -1,24 +1,34 @@
 'use client';
 
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { format, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil, Plus, ShoppingBasket, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ShoppingBasket } from 'lucide-react';
+import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/ErrorState';
+import { GroceryChecklist } from '@/components/meals/GroceryChecklist';
+import { MealWeek } from '@/components/meals/MealWeek';
 import { RecipeEditor } from '@/components/meals/RecipeEditor';
+import { RecipePicker } from '@/components/meals/RecipePicker';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useMealPlanner } from '@/hooks/useMealPlanner';
 import { useUser } from '@/hooks/useUser';
-import { buildGroceryList, groceryQuantityLabel, type GroceryItem, type MealRecipe } from '@/lib/mealPlanner';
+import { buildGroceryList, type GroceryItem, type MealRecipe, type PlannedMeal } from '@/lib/mealPlanner';
 import { rhythmToday, rhythmWeekDates, shiftRhythmDate } from '@/lib/rhythm';
-import { cn } from '@/lib/utils';
 import { addPlannedMeal, removePlannedMeal, saveMealRecipe } from '@/services/mealPlanner';
 
 type View = 'plan' | 'shop';
+type MealTarget = { id: string; date: string };
+type Overlay =
+  | { kind: 'pick'; target: MealTarget; activeRecipe?: string }
+  | { kind: 'edit'; recipe?: MealRecipe; target?: MealTarget; backToPicker?: MealTarget; savedRecipeId?: string };
+
 const mobileMedia = '(pointer: coarse) and (hover: none), (width < 40rem)';
-const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const views = [
+  { id: 'plan', label: 'Thực đơn', icon: CalendarDays },
+  { id: 'shop', label: 'Đi chợ', icon: ShoppingBasket },
+] as const;
 
 function subscribeScreen(update: () => void) {
   const media = window.matchMedia(mobileMedia);
@@ -26,35 +36,74 @@ function subscribeScreen(update: () => void) {
   return () => media.removeEventListener('change', update);
 }
 
+function mealDateLabel(date: string) {
+  return format(parseISO(date), 'EEEE, dd/MM', { locale: vi });
+}
+
 export default function MealsPage() {
   const { user, loading } = useUser();
   const mobile = useSyncExternalStore(subscribeScreen, () => window.matchMedia(mobileMedia).matches, () => false);
   const [view, setView] = useState<View | null>(null);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [recipeId, setRecipeId] = useState('');
-  const [editor, setEditor] = useState<{ recipe?: MealRecipe } | null>(null);
+  const [weekAnchor, setWeekAnchor] = useState<string | null>(null);
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
   const today = rhythmToday();
-  const day = selectedDay ?? today;
-  const days = rhythmWeekDates(day);
+  const anchor = weekAnchor ?? today;
+  const days = rhythmWeekDates(anchor);
   const monday = days[0];
   const sunday = days[6];
-  const thisWeek = today >= monday && today <= sunday;
+  const thisWeek = days.includes(today);
   const mode = view ?? (mobile ? 'shop' : 'plan');
   const { plan, change, toggle, pendingChecks } = useMealPlanner(user?.id, monday, sunday);
   const recipes = plan.data?.recipes ?? [];
   const meals = plan.data?.meals ?? [];
   const catalog = new Map(recipes.map((recipe) => [recipe.id, recipe]));
-  const selectedRecipe = catalog.get(recipeId);
-  const dayMeals = meals.filter((meal) => meal.meal_date === day);
   const shopping = buildGroceryList(recipes, meals, plan.data?.checks ?? []);
-  const bought = shopping.filter((item) => item.checked);
-  const toBuy = shopping.filter((item) => !item.checked);
+  const ready = !!user && plan.isSuccess;
 
-  function addMeal(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!user || !selectedRecipe || change.isPending) return;
-    const meal = { id: crypto.randomUUID(), meal_date: day, recipe_id: selectedRecipe.id };
-    change.mutate(() => addPlannedMeal(user.id, meal));
+  function beginAdding(date: string) {
+    if (!ready || change.isPending) return;
+    const target = { id: crypto.randomUUID(), date };
+    setOverlay(recipes.length ? { kind: 'pick', target } : { kind: 'edit', target });
+  }
+
+  function addSavedMeal(recipe: MealRecipe) {
+    if (!user || overlay?.kind !== 'pick' || change.isPending) return;
+    const target = overlay.activeRecipe && overlay.activeRecipe !== recipe.id ? { ...overlay.target, id: crypto.randomUUID() } : overlay.target;
+    setOverlay({ kind: 'pick', target, activeRecipe: recipe.id });
+    change.mutate(() => addPlannedMeal(user.id, { id: target.id, meal_date: target.date, recipe_id: recipe.id }), {
+      onSuccess: () => {
+        setOverlay(null);
+        toast.success(`Đã thêm ${recipe.title}.`);
+      },
+    });
+  }
+
+  async function saveRecipe(draft: Omit<MealRecipe, 'id'>) {
+    if (!user || overlay?.kind !== 'edit' || change.isPending) return;
+    await change.mutateAsync(async () => {
+      const saved = await saveMealRecipe(user.id, draft, overlay.savedRecipeId ?? overlay.recipe?.id);
+      if (overlay.target) {
+        const { date, id } = overlay.target;
+        setOverlay({ ...overlay, savedRecipeId: saved.id });
+        try {
+          await addPlannedMeal(user.id, { id, meal_date: date, recipe_id: saved.id });
+        } catch {
+          throw new Error('Đã lưu món. Chưa thêm được vào thực đơn, hãy bấm thử lại.');
+        }
+      }
+      return saved;
+    });
+    setOverlay(overlay.backToPicker ? { kind: 'pick', target: overlay.backToPicker } : null);
+    toast.success(overlay.target ? `Đã thêm ${draft.title}.` : 'Đã lưu món.');
+  }
+
+  function removeMeal(meal: PlannedMeal) {
+    if (!user || change.isPending) return;
+    change.mutate(() => removePlannedMeal(user.id, meal.id), {
+      onSuccess: () => toast.success('Đã bỏ món khỏi ngày này.', {
+        action: { label: 'Hoàn tác', onClick: () => change.mutate(() => addPlannedMeal(user.id, meal)) },
+      }),
+    });
   }
 
   function toggleItem(item: GroceryItem) {
@@ -62,165 +111,74 @@ export default function MealsPage() {
     toggle.mutate({ check: { item_key: item.key, amount_tag: item.amountTag }, bought: !item.checked });
   }
 
+  function dismissOverlay() {
+    if (change.isPending) return;
+    setOverlay(overlay?.kind === 'edit' && overlay.backToPicker ? { kind: 'pick', target: overlay.backToPicker } : null);
+  }
+
   return (
-    <div className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
-      <h1 className="app-page-title">Thực đơn &amp; Đi chợ</h1>
-      <div className="flex items-center justify-between gap-1 rounded-2xl border border-border bg-card px-1 py-1">
-        <Button type="button" variant="ghost" size="icon" aria-label="Tuần trước" onClick={() => setSelectedDay(shiftRhythmDate(day, -7))}>
-          <ChevronLeft aria-hidden="true" className="size-4" />
-        </Button>
-        <div className="text-center">
-          <p className="text-sm font-semibold tabular-nums" aria-live="polite">
-            {format(parseISO(monday), 'dd/MM')} – {format(parseISO(sunday), 'dd/MM/yyyy')}
-          </p>
-          {thisWeek ? <p className="text-xs text-text-muted">Tuần này</p> : (
-            <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setSelectedDay(null)}>Về tuần này</button>
-          )}
+    <div className="mx-auto max-w-2xl space-y-2.5">
+      <header className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Thực đơn &amp; Đi chợ</h1>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-0.5 sm:w-60" role="group" aria-label="Chế độ xem">
+          {views.map(({ id, label, icon: Icon }) => (
+            <Button key={id} type="button" variant={mode === id ? 'default' : 'ghost'} size="sm" aria-pressed={mode === id}
+              className="min-h-11 rounded-[10px] sm:min-h-9" onClick={() => setView(id)}>
+              <Icon aria-hidden="true" className="size-4" /> {label}
+            </Button>
+          ))}
         </div>
-        <Button type="button" variant="ghost" size="icon" aria-label="Tuần sau" onClick={() => setSelectedDay(shiftRhythmDate(day, 7))}>
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </Button>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1" role="group" aria-label="Chế độ xem">
-        <Button type="button" variant={mode === 'plan' ? 'default' : 'ghost'} size="sm" aria-pressed={mode === 'plan'} onClick={() => setView('plan')}>
-          <CalendarDays aria-hidden="true" className="size-4" /> Thực đơn
-        </Button>
-        <Button type="button" variant={mode === 'shop' ? 'default' : 'ghost'} size="sm" aria-pressed={mode === 'shop'} onClick={() => setView('shop')}>
-          <ShoppingBasket aria-hidden="true" className="size-4" /> Đi chợ
-        </Button>
-      </div>
-
-      {plan.isError ? (
-        <ErrorState title="Chưa tải được thực đơn" description={plan.error.message} onRetry={() => void plan.refetch()} />
-      ) : (loading && !user) || plan.isLoading ? (
-        <Skeleton className="h-28 rounded-2xl" />
-      ) : !user ? (
-        <ErrorState title="Bạn cần đăng nhập lại" />
-      ) : mode === 'plan' ? (
-        <section aria-labelledby="meal-plan-date" className="space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
-          <div className="grid grid-cols-7 gap-1" aria-label="Ngày trong tuần" role="group">
-            {days.map((date, index) => (
-              <button key={date} type="button" aria-pressed={day === date} aria-current={date === today ? 'date' : undefined}
-                aria-label={format(parseISO(date), 'EEEE, dd/MM/yyyy', { locale: vi })}
-                className={cn('grid min-h-11 cursor-pointer place-content-center rounded-xl text-center text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring',
-                  date === day ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-accent')}
-                onClick={() => { setSelectedDay(date); setRecipeId(''); }}>
-                <span>{weekdays[index]}</span>
-                <span className="text-sm font-bold">{Number(date.slice(-2))}</span>
-                <span aria-hidden="true" className={cn('mx-auto h-1 w-1 rounded-full', meals.some((meal) => meal.meal_date === date) && 'bg-current')} />
-              </button>
-            ))}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex min-w-0 items-center justify-between gap-1 border-b border-border px-3 py-0.5 sm:px-4">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="text-sm font-semibold tabular-nums" aria-live="polite">
+              {format(parseISO(monday), 'dd/MM')} – {format(parseISO(sunday), thisWeek ? 'dd/MM' : 'dd/MM/yyyy')}
+            </span>
+            {thisWeek && <span className="text-xs text-text-muted">Tuần này</span>}
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="meal-plan-date" className="text-sm font-semibold first-letter:uppercase">{format(parseISO(day), 'EEEE, dd/MM', { locale: vi })}</h2>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditor({})}>
-              <Plus aria-hidden="true" className="size-4" /> Tạo món
+          <div className="flex shrink-0 items-center">
+            {!thisWeek && (
+              <Button type="button" variant="ghost" size="sm" className="min-h-11 px-1.5 text-xs text-primary"
+                aria-label="Về tuần này" onClick={() => setWeekAnchor(null)}>Tuần này</Button>
+            )}
+            <Button type="button" variant="ghost" size="icon" aria-label="Tuần trước" className="min-h-11 min-w-11"
+              onClick={() => setWeekAnchor(shiftRhythmDate(anchor, -7))}>
+              <ChevronLeft aria-hidden="true" className="size-[18px]" />
+            </Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="Tuần sau" className="min-h-11 min-w-11"
+              onClick={() => setWeekAnchor(shiftRhythmDate(anchor, 7))}>
+              <ChevronRight aria-hidden="true" className="size-[18px]" />
             </Button>
           </div>
+        </div>
+        {plan.isError ? (
+          <div className="p-2"><ErrorState title="Chưa tải được thực đơn" description={plan.error.message} onRetry={() => void plan.refetch()} /></div>
+        ) : (loading && !user) || plan.isLoading ? (
+          <div className="p-3"><Skeleton className="h-14 rounded-xl" /></div>
+        ) : !user ? (
+          <div className="p-2"><ErrorState title="Bạn cần đăng nhập lại" /></div>
+        ) : mode === 'plan' ? (
+          <MealWeek days={days} today={today} meals={meals} recipes={catalog} busy={change.isPending}
+            onAdd={beginAdding} onEdit={(recipe) => setOverlay({ kind: 'edit', recipe })} onRemove={removeMeal} />
+        ) : (
+          <GroceryChecklist key={monday} items={shopping} pending={pendingChecks} busy={change.isPending}
+            onToggle={toggleItem} onAddMeal={() => beginAdding(thisWeek ? today : monday)} />
+        )}
+      </div>
 
-          {recipes.length > 0 ? (
-            <form onSubmit={addMeal} className="flex items-center gap-1.5">
-              <Select aria-label="Chọn món" value={selectedRecipe ? recipeId : ''} disabled={change.isPending}
-                onChange={(event) => setRecipeId(event.target.value)}>
-                <option value="">Chọn món…</option>
-                {recipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.title}</option>)}
-              </Select>
-              {selectedRecipe && (
-                <Button type="button" variant="ghost" size="icon" aria-label={`Sửa ${selectedRecipe.title}`}
-                  onClick={() => setEditor({ recipe: selectedRecipe })}>
-                  <Pencil aria-hidden="true" className="size-4" />
-                </Button>
-              )}
-              <Button type="submit" size="sm" disabled={!selectedRecipe || change.isPending}>Thêm</Button>
-            </form>
-          ) : <p className="text-sm text-text-muted">Tạo món đầu tiên và nhập nguyên liệu, rồi thêm món vào ngày bạn sẽ nấu.</p>}
-
-          {dayMeals.length > 0 && (
-            <ul aria-label="Món đã lên lịch" className="divide-y divide-border border-t border-border">
-              {dayMeals.map((meal) => {
-                const recipe = catalog.get(meal.recipe_id);
-                if (!recipe) return null;
-                return (
-                  <li key={meal.id} className="flex items-center gap-2">
-                    <p className="min-w-0 flex-1 wrap-break-word py-2 text-sm font-medium">{recipe.title}</p>
-                    <Button type="button" variant="ghost" size="icon" aria-label={`Bỏ ${recipe.title} khỏi ngày này`}
-                      disabled={change.isPending} onClick={() => change.mutate(() => removePlannedMeal(user.id, meal.id))}>
-                      <X aria-hidden="true" className="size-4" />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      ) : (
-        <section aria-labelledby="grocery-heading" className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4">
-            <h2 id="grocery-heading" className="text-sm font-semibold">Danh sách đi chợ</h2>
-            {shopping.length > 0 && (
-              <p role="status" className="text-xs tabular-nums text-text-muted">
-                {pendingChecks.length > 0 ? 'Đang lưu…' : `${bought.length}/${shopping.length} đã mua`}
-              </p>
-            )}
-          </div>
-          {!shopping.length ? (
-            <div className="space-y-2 px-3 pb-4 sm:px-4">
-              <p className="text-sm text-text-muted">Thêm món vào thực đơn tuần để tạo danh sách đi chợ.</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => setView('plan')}>Mở thực đơn</Button>
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {toBuy.length > 0 ? <GroceryRows items={toBuy} pending={pendingChecks} onToggle={toggleItem} /> : (
-                <p className="px-3 py-3 text-sm text-success sm:px-4">Đã mua đủ cho tuần này.</p>
-              )}
-              {bought.length > 0 && (
-                <details>
-                  <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-medium text-text-muted sm:px-4">Đã mua ({bought.length})</summary>
-                  <GroceryRows items={bought} pending={pendingChecks} onToggle={toggleItem} />
-                </details>
-              )}
-            </div>
-          )}
-        </section>
+      {overlay?.kind === 'pick' && (
+        <RecipePicker dateLabel={mealDateLabel(overlay.target.date)} recipes={recipes} busy={change.isPending}
+          activeRecipe={overlay.activeRecipe} onClose={dismissOverlay} onPick={addSavedMeal}
+          onEdit={(recipe) => setOverlay({ kind: 'edit', recipe, backToPicker: overlay.target })}
+          onCreate={() => setOverlay({ kind: 'edit', target: overlay.target })} />
       )}
-
-      {editor && user && (
-        <RecipeEditor key={editor.recipe?.id ?? 'new'} recipe={editor.recipe} saving={change.isPending}
-          onClose={() => { if (!change.isPending) setEditor(null); }}
-          onSave={async (draft) => {
-            const recipe = await change.mutateAsync(() => saveMealRecipe(user.id, draft, editor.recipe?.id));
-            if (recipe) setRecipeId(recipe.id);
-            setEditor(null);
-          }} />
+      {overlay?.kind === 'edit' && user && (
+        <RecipeEditor key={overlay.recipe?.id ?? overlay.target?.id} recipe={overlay.recipe}
+          dateLabel={overlay.target ? mealDateLabel(overlay.target.date) : undefined}
+          saving={change.isPending} onClose={dismissOverlay} onSave={saveRecipe} />
       )}
     </div>
-  );
-}
-
-function GroceryRows({ items, pending, onToggle }: {
-  items: GroceryItem[];
-  pending: (string | undefined)[];
-  onToggle: (item: GroceryItem) => void;
-}) {
-  return (
-    <ul className="divide-y divide-border px-3 sm:px-4">
-      {items.map((item) => {
-        const quantity = groceryQuantityLabel(item);
-        return (
-          <li key={item.key}>
-            <button type="button" role="checkbox" aria-checked={item.checked} disabled={pending.includes(item.key)}
-              className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait"
-              onClick={() => onToggle(item)}>
-              <span className={cn('grid size-5 shrink-0 place-items-center rounded-md border', item.checked ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>
-                {item.checked && <Check aria-hidden="true" className="size-3.5" />}
-              </span>
-              <span className={cn('min-w-0 flex-1 wrap-break-word text-sm', item.checked && 'text-text-muted line-through')}>{item.name}</span>
-              {quantity && <span className="max-w-28 text-right text-xs tabular-nums text-text-muted">{quantity}</span>}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
