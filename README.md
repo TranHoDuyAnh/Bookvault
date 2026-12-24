@@ -54,6 +54,8 @@ Dùng công tắc **Hiển thị ngân sách tuần** để bật hoặc tắt t
 
 Trong **Cài đặt → Giao diện**, chọn chế độ Sáng, Tối hoặc Hệ thống rồi chọn chủ đề màu. Có thể chỉnh màu nền và màu nhấn bằng bảng màu, mã HEX hoặc RGB. Màu tùy chỉnh lưu riêng cho chế độ Sáng và Tối trong trình duyệt.
 
+Màn **Hôm nay** ưu tiên **Lịch**, **Việc hôm nay** và **Đi chợ**. Trên iPhone, bấm **Xem thêm** để mở các phần còn lại. Dùng nút **Tùy chỉnh Hôm nay** ở đầu trang để đổi ba vị trí. Tùy chọn bố cục lưu theo tài khoản trong từng trình duyệt, nên iPhone và MacBook có thể dùng thứ tự khác nhau.
+
 ## Cài đặt và chạy cục bộ
 
 Dùng Node.js 24, npm và một dự án Supabase.

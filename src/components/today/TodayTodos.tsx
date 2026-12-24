@@ -13,10 +13,11 @@ import { cn } from '@/lib/utils';
 import { vietnamDateKey } from '@/lib/vietnamCalendar';
 import { addTodo, getTodos, removeTodo, setTodoDone, type Todo } from '@/services/todos';
 
-export function TodayTodos({ today }: { today: string }) {
+export function TodayTodos({ today, compact = false }: { today: string; compact?: boolean }) {
   const { user } = useUser();
   const client = useQueryClient();
   const [title, setTitle] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const todos = useQuery({
     queryKey: ['todos', user?.id, today],
     queryFn: () => getTodos(user!.id, today),
@@ -63,12 +64,13 @@ export function TodayTodos({ today }: { today: string }) {
             <Button type="submit" aria-label="Thêm việc hôm nay" disabled={!user || !title.trim() || change.isPending} className="shrink-0"><Plus aria-hidden="true" className="size-4" /></Button>
           </form>
           {todos.isLoading ? <Skeleton className="h-10 w-full" /> : rows.length > 0 && (
-            <ul className="divide-y divide-border">
-              {rows.map((todo) => {
+            <ul id="today-todo-list" className="divide-y divide-border">
+              {rows.map((todo, index) => {
                 const done = !!todo.done_at;
                 const created = vietnamDateKey(new Date(todo.created_at));
                 return (
-                  <li key={todo.id} className="flex items-center gap-2">
+                  <li key={todo.id} className={cn('items-center gap-2', compact && !expanded && index >= 3
+                    ? 'hidden sm:[@media(hover:hover)_and_(pointer:fine)]:flex lg:flex' : 'flex')}>
                     <button type="button" role="checkbox" aria-checked={done} aria-label={todo.title} disabled={change.isPending}
                       onClick={() => user && change.mutate(() => setTodoDone(user.id, todo.id, !done))}
                       className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring">
@@ -88,6 +90,12 @@ export function TodayTodos({ today }: { today: string }) {
                 );
               })}
             </ul>
+          )}
+          {compact && !todos.isLoading && rows.length > 3 && (
+            <Button type="button" size="sm" variant="ghost" className="min-h-11 sm:[@media(hover:hover)_and_(pointer:fine)]:hidden lg:hidden"
+              aria-controls="today-todo-list" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? 'Thu gọn việc hôm nay' : `Xem thêm ${rows.length - 3} việc`}
+            </Button>
           )}
         </>
       )}

@@ -2,17 +2,19 @@
 
 import { Suspense, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, CalendarDays, Check, Laptop, Loader2, LogOut, Monitor, Navigation, Smartphone, User } from 'lucide-react';
+import { Bell, CalendarDays, Check, Laptop, LayoutList, Loader2, LogOut, Monitor, Navigation, Smartphone, User } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateProfile, signOut } from '@/services/auth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AppearanceSettings } from '@/components/settings/AppearanceSettings';
 import { PushNotificationCard } from '@/components/settings/PushNotificationCard';
+import { TodayLayoutSettings } from '@/components/settings/TodayLayoutSettings';
 import { GoogleCalendarSettings } from '@/components/calendar/GoogleCalendarSettings';
 import { toast } from 'sonner';
 
 const SECTIONS = [
+  { id: 'today-layout', label: 'Hôm nay', icon: LayoutList },
   { id: 'appearance', label: 'Giao diện', icon: Monitor },
   { id: 'navigation', label: 'Điều hướng', icon: Navigation },
   { id: 'push', label: 'Thông báo', icon: Bell },
@@ -72,6 +74,7 @@ export default function SettingsPage() {
         </nav>
 
         <div className="min-w-0 max-w-3xl space-y-4">
+          <TodayLayoutSettings userId={user?.id} />
           <AppearanceSettings />
           <PushNotificationCard />
           <Suspense>
