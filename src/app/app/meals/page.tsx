@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { addPlannedMeal, removePlannedMeal, saveMealRecipe } from '@/services/mealPlanner';
 
 type View = 'plan' | 'shop';
-const mobileMedia = '(width < 64rem)';
+const mobileMedia = '(pointer: coarse) and (hover: none), (width < 40rem)';
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 function subscribeScreen(update: () => void) {
