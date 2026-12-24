@@ -34,6 +34,8 @@ it('exchanges a code, stores an account-bound credential and pages through prima
   const env = {
     GOOGLE_CALENDAR_CLIENT_ID: 'test-client',
     GOOGLE_CALENDAR_CLIENT_SECRET: 'test-secret',
+    AUTH_GOOGLE_ID: 'existing-client',
+    AUTH_GOOGLE_SECRET: 'existing-secret',
     GOOGLE_CALENDAR_REDIRECT_URI: 'https://homebase.example/api/google-calendar/callback',
     GOOGLE_CALENDAR_TOKEN_KEY: '01'.repeat(32),
     NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co',
@@ -49,6 +51,12 @@ it('exchanges a code, stores an account-bound credential and pages through prima
   });
   const config = googleCalendarConfig();
   assert.ok(config);
+  assert.equal(config.clientId, 'test-client');
+  delete process.env.GOOGLE_CALENDAR_CLIENT_SECRET;
+  assert.equal(googleCalendarConfig(), null);
+  delete process.env.GOOGLE_CALENDAR_CLIENT_ID;
+  assert.equal(googleCalendarConfig()?.clientId, 'existing-client');
+  assert.equal(googleCalendarConfig()?.clientSecret, 'existing-secret');
   const oauth = startGoogleAuthorization(config);
   assert.match(oauth.url.searchParams.get('scope') ?? '', /calendar\.events\.owned\.readonly$/);
   assert.equal(oauth.url.searchParams.get('access_type'), 'offline');

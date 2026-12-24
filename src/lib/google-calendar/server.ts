@@ -8,9 +8,13 @@ const callbackPath = '/api/google-calendar/callback';
 const privateHeaders = { 'Cache-Control': 'private, no-store' };
 
 export function googleCalendarConfig() {
-  const { GOOGLE_CALENDAR_CLIENT_ID: clientId, GOOGLE_CALENDAR_CLIENT_SECRET: clientSecret,
+  const { GOOGLE_CALENDAR_CLIENT_ID: calendarClientId, GOOGLE_CALENDAR_CLIENT_SECRET: calendarClientSecret,
+    AUTH_GOOGLE_ID: existingClientId, AUTH_GOOGLE_SECRET: existingClientSecret,
     GOOGLE_CALENDAR_REDIRECT_URI: callback, GOOGLE_CALENDAR_TOKEN_KEY: tokenKey,
     NEXT_PUBLIC_SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: supabaseKey } = process.env;
+  const [clientId, clientSecret] = calendarClientId || calendarClientSecret
+    ? [calendarClientId, calendarClientSecret]
+    : [existingClientId, existingClientSecret];
   if (!clientId || !clientSecret || !callback || !tokenKey || !supabaseUrl || !supabaseKey || !/^[a-fA-F0-9]{64}$/.test(tokenKey)) return null;
   const redirect = URL.parse(callback);
   if (!redirect || redirect.pathname !== callbackPath || redirect.search || redirect.hash

@@ -79,6 +79,8 @@ Màn **Giải trí** cần bảng `public.media_entries`. Script SQL tạo bản
 3. Đặt `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI` và `GOOGLE_CALENDAR_TOKEN_KEY` trên máy chủ. Dùng đúng URI đã đăng ký và mở HomeBase ở cùng tên miền đó. Tạo khóa mã hóa bằng `openssl rand -hex 32` và giữ khóa ổn định giữa các lần triển khai. Máy chủ cũng cần `SUPABASE_SERVICE_ROLE_KEY`.
 4. Triển khai lại HomeBase rồi mở **Cài đặt → Google Calendar → Kết nối Google Calendar**. App dùng quyền đọc sự kiện `calendar.events.owned.readonly`.
 
+Nếu máy chủ đã có cặp `AUTH_GOOGLE_ID` và `AUTH_GOOGLE_SECRET`, có thể dùng lại OAuth client đó. Đăng ký thêm URI callback của Calendar rồi để trống cả hai biến `GOOGLE_CALENDAR_CLIENT_ID` và `GOOGLE_CALENDAR_CLIENT_SECRET`.
+
 **Ngắt kết nối** xóa thông tin kết nối trên HomeBase. Để thu hồi quyền cấp cho ứng dụng ở Google, mở [Kết nối với bên thứ ba trong Tài khoản Google](https://myaccount.google.com/connections).
 
 ### Cài đặt PWA
