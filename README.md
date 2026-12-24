@@ -9,6 +9,7 @@ HomeBase là ứng dụng cá nhân cho người Việt, tập trung lịch vi�
 | Hôm nay | `/app/today` | Xem việc đến hạn, ngày quan trọng sắp tới và thời tiết TP.HCM. Đánh dấu xong, hoãn hoặc hoàn tác ngay tại trang. Chọn ưu tiên cho lịch tập, thói quen và sách đang đọc trong **Nhịp cá nhân**. |
 | Tổng kết tuần | `/app/week` | Chi tiêu, việc đã làm và đang trễ, buổi tập, thói quen và sách của tuần này hoặc tuần trước. Số ngày đọc lấy từ thói quen có chữ “đọc” trong Nhịp sống; số trang là trang đang đọc tới. Chủ nhật và thứ Hai có lối tắt ở trang Hôm nay. |
 | Việc hôm nay | `/app/today` | Gõ việc làm một lần rồi tick khi xong; việc chưa xong chuyển sang ngày sau. [SQL](./db/28-todos.md) |
+| Thực đơn & Đi chợ | `/app/meals` | Lưu món, lên thực đơn theo tuần và tick danh sách nguyên liệu tự gộp trên iPhone. [SQL](./db/31-meal-planner.sql) |
 | Việc | `/app/maintenance` | Thêm việc lặp từ ngày hoàn thành hoặc theo lịch cố định, có thể kết hợp mốc km. Dùng mẫu, hoãn, tạm ngưng, xem lịch sử và lọc theo danh mục. |
 | Ngày quan trọng | `/app/dates` | Lịch tháng và danh sách sự kiện một lần hoặc hằng năm theo dương lịch hay âm lịch Việt Nam. Có thể bật hoặc tắt nhắc cho từng sự kiện. |
 | Nhịp sống | `/app/rhythm` | Lên lịch thói quen, check-in, ghi nhật ký và xem tiến độ tuần hoặc lịch hoạt động dạng heatmap. |
@@ -32,6 +33,12 @@ Các đường dẫn `/`, `/app` và `/app/dashboard` chuyển về `/app/today`
 - **⌘K** hoặc **Ctrl+K** mở ô lệnh để tìm sách, việc, ngày quan trọng, mục giải trí và chuyển trang. Nhập `+20` để ghi 20 trang cho sách đang đọc gần đây nhất, `xong cắt tóc` để ghi nhận việc hoặc ISBN để mở tra cứu sách.
 - Nút **+** mở **Thêm nhanh** để đánh dấu xong việc, ghi số trang, check-in thói quen hoặc mở form thêm mới, chẳng hạn ghi cân nặng và thu chi.
 - Trên màn hình cảm ứng, kéo xuống ở đầu trang để làm mới. Trong danh sách việc ở **Hôm nay**, vuốt sang phải để ghi nhận hoặc vuốt sang trái để hoãn một ngày khi việc cho phép hoãn.
+
+### Thực đơn & Đi chợ
+
+Chạy [SQL 31](./db/31-meal-planner.sql) trong Supabase SQL Editor. Trên MacBook, vào **Thực đơn & Đi chợ**, chọn một ngày, tạo món với nguyên liệu cho một lần nấu rồi thêm món vào ngày đó. Mỗi lần thêm món sẽ tính thêm lượng nguyên liệu của món.
+
+Trên iPhone, mở **Tất cả → Thực đơn & Đi chợ** để thấy danh sách của tuần đang chọn và tick khi mua. Có thể ghim **Đi chợ** vào thanh điều hướng trong Cài đặt. Danh sách tự cộng nguyên liệu cùng tên và đơn vị, kể cả g với kg và ml với lít. Nếu số lượng thay đổi sau khi sửa thực đơn, món đó sẽ quay về danh sách cần mua. Việc tick đồng bộ theo tài khoản khi có mạng.
 
 ### Thu chi
 

@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CalendarCheck, CalendarHeart, Dumbbell, Home, Settings, ShoppingBag, Tv, Wallet, Wrench } from 'lucide-react';
+import { Activity, BookOpen, CalendarCheck, CalendarHeart, Dumbbell, Home, Settings, ShoppingBag, ShoppingBasket, Tv, Wallet, Wrench } from 'lucide-react';
 
 export const HOME_HREF = '/app/today';
 export const SETTINGS_ITEM = { name: 'Cài đặt', href: '/app/settings', icon: Settings };
@@ -8,6 +8,7 @@ export const NAV_GROUPS = [
     { name: 'Hôm nay', href: HOME_HREF, icon: Home },
     { name: 'Tổng kết tuần', shortName: 'Tuần', href: '/app/week', icon: CalendarCheck },
     { name: 'Thu chi', shortName: 'Thu chi', href: '/app/money', icon: Wallet },
+    { name: 'Thực đơn & Đi chợ', shortName: 'Đi chợ', href: '/app/meals', icon: ShoppingBasket },
     { name: 'Ngày quan trọng', shortName: 'Ngày nhớ', href: '/app/dates', icon: CalendarHeart },
   ] },
   { name: 'Cá nhân', items: [

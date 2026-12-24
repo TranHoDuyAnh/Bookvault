@@ -31,6 +31,7 @@ Các khối SQL được chia theo tính năng trong thư mục [db/](./db/).
 | 28 | [Việc hôm nay](./db/28-todos.md) | Supabase Auth |
 | 29 | [Calo của buổi tập](./db/29-workout-calories.md) | 09 |
 | 30 | [Kết nối Google Calendar](./db/30-google-calendar.sql) | Supabase Auth |
+| 31 | [Thực đơn & Đi chợ](./db/31-meal-planner.sql) | Supabase Auth |
 
 Màn **Giải trí & Văn hoá** cần bảng `public.media_entries`. SQL tạo bảng này hiện chưa có trong repo.
 
